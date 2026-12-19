@@ -15,6 +15,7 @@ import remarkGfm from 'remark-gfm';
 import { parseSameProjectAttachmentUrl } from '@/shared/attachments';
 import type { Id } from '@/shared/contracts';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ids from './styles';
 
 const DeletedAttachmentUrlsContext = createContext<ReadonlySet<string> | null>(null);
 
@@ -347,7 +348,7 @@ function CopyCodeButton({ text }: { text: string }): ReactElement {
   return (
     <button
       type="button"
-      className="item-md-code-copy"
+      className={ids.mdCodeCopy}
       aria-label={copied ? t('dtl.md.copiedCode') : t('dtl.md.copyCode')}
       onClick={handleCopy}
     >
@@ -441,9 +442,9 @@ const baseMarkdownComponents: Components = {
     const langMatch = codeProps?.className?.match(/language-([^\s]+)/);
     const codeText = extractReactText(codeProps?.children ?? children).replace(/\n$/, '');
     return (
-      <div className="item-md-code-wrap">
-        <div className="item-md-code-bar">
-          <span className="item-md-code-lang">
+      <div className={ids.mdCodeWrap}>
+        <div className={ids.mdCodeBar}>
+          <span className={ids.mdCodeLang}>
             <CodeBlockLang lang={langMatch ? langMatch[1] : undefined} />
           </span>
           <CopyCodeButton text={codeText} />
@@ -454,7 +455,7 @@ const baseMarkdownComponents: Components = {
   },
   table({ children }) {
     return (
-      <div className="item-md-table-scroll" tabIndex={0}>
+      <div className={ids.mdTableScroll} tabIndex={0}>
         <table>{children}</table>
       </div>
     );

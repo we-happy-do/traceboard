@@ -10,8 +10,11 @@ import {
 import type { Id, StatusColor } from '@/shared/contracts';
 import type { BuiltinRequiredFieldKey, CustomFieldDef, CustomFieldType } from '@/shared/work-item-types';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { cn } from '@/lib/utils';
+import * as ms from '@/ui/management/styles';
 import { SortableList } from '@/ui/workspace/sortable-list';
 import { statusColorOptions } from '@/ui/workspace/status-colors';
+import * as ws from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
 import { colorLabelKeys, fieldTypeLabelKeys } from './settings-labels';
 import {
@@ -114,16 +117,16 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
   }
 
   return (
-    <section className="app-card scroll-mt-20" id="project-custom-fields">
-      <div className="app-card-header">
-        <h2 className="app-card-title">{t('set.cfp.title')}</h2>
-        <span className="app-card-meta">
+    <section className={cn(ws.appCard, 'scroll-mt-20')} id="project-custom-fields">
+      <div className={ws.appCardHeader}>
+        <h2 className={ws.appCardTitle}>{t('set.cfp.title')}</h2>
+        <span className={ws.appCardMeta}>
           {t('set.cfp.meta', { enabled: enabledCount, max: MAX_ENABLED_FIELDS, total: fields.length })}
         </span>
       </div>
-      <div className="app-card-body flex flex-col gap-4">
+      <div className={cn(ws.appCardBody, 'flex flex-col gap-4')}>
         {error && (
-          <p ref={errorRef} className="ws-alert scroll-mt-20 m-0" role="alert">
+          <p ref={errorRef} className={cn(ws.wsAlert, 'scroll-mt-20 m-0')} role="alert">
             {error}
           </p>
         )}
@@ -136,12 +139,12 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
           onRun={run}
         />
 
-        <form onSubmit={handleCreate} className="mgmt-create-strip mgmt-cf-form mb-0">
+        <form onSubmit={handleCreate} className={cn(ms.mgmtCreateStrip, ms.mgmtCfForm, 'mb-0')}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
-            <label className="app-field">
-              <span className="app-label">{t('set.cf.fieldName')}</span>
+            <label className={ws.appField}>
+              <span className={ws.appLabel}>{t('set.cf.fieldName')}</span>
               <input
-                className="app-input"
+                className={ws.appInput}
                 name="name"
                 value={newName}
                 onChange={(event) => setNewName(event.currentTarget.value)}
@@ -151,10 +154,10 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
                 disabled={isDisabled}
               />
             </label>
-            <label className="app-field">
-              <span className="app-label">{t('set.cf.fieldType')}</span>
+            <label className={ws.appField}>
+              <span className={ws.appLabel}>{t('set.cf.fieldType')}</span>
               <select
-                className="app-select"
+                className={ws.appSelect}
                 name="fieldType"
                 value={newType}
                 onChange={(event) => setNewType(event.currentTarget.value as CustomFieldType)}
@@ -168,7 +171,7 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <label className="mgmt-workflow-check">
+              <label className={ms.mgmtWorkflowCheck}>
                 <input
                   type="checkbox"
                   checked={newShowInTable}
@@ -177,7 +180,7 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
                 />
                 {t('set.cf.showTable')}
               </label>
-              <label className="mgmt-workflow-check">
+              <label className={ms.mgmtWorkflowCheck}>
                 <input
                   type="checkbox"
                   checked={newShowInBoard}
@@ -186,7 +189,7 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
                 />
                 {t('set.cf.showBoard')}
               </label>
-              <label className="mgmt-workflow-check">
+              <label className={ms.mgmtWorkflowCheck}>
                 <input
                   type="checkbox"
                   checked={newRequired}
@@ -198,7 +201,7 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
             </div>
             <button
               type="submit"
-              className="ws-btn ws-btn-primary h-9"
+              className={ws.wsBtn({ variant: 'primary', size: 'inline' })}
               disabled={isDisabled || enabledCount >= MAX_ENABLED_FIELDS}
               title={enabledCount >= MAX_ENABLED_FIELDS ? t('set.cfp.maxTip', { max: MAX_ENABLED_FIELDS }) : undefined}
             >
@@ -207,23 +210,23 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
           </div>
 
           {newType !== 'number' && (
-            <div className="mgmt-cf-options">
-              <div className="mgmt-cf-options-head">
-                <span className="app-label">{t('set.cfp.options')}</span>
+            <div className={ms.mgmtCfOptions}>
+              <div className={ms.mgmtCfOptionsHead}>
+                <span className={ws.appLabel}>{t('set.cfp.options')}</span>
                 <button
                   type="button"
-                  className="ws-btn"
+                  className={ws.wsBtn()}
                   disabled={isDisabled}
                   onClick={() => setNewOptions((prev) => [...prev, emptyOptionDraft()])}
                 >
                   {t('set.cf.addOption')}
                 </button>
               </div>
-              <div className="mgmt-cf-option-list">
+              <div className={ms.mgmtCfOptionList}>
                 {newOptions.map((opt, index) => (
-                  <div key={opt.key} className="mgmt-cf-option-row">
+                  <div key={opt.key} className={ms.mgmtCfOptionRow}>
                     <input
-                      className="app-input min-w-[160px] flex-1"
+                      className={cn(ws.appInput, 'min-w-[160px] flex-1')}
                       aria-label={t('set.cfp.newOptName', { n: index + 1 })}
                       value={opt.label}
                       maxLength={60}
@@ -237,7 +240,7 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
                       }}
                     />
                     <select
-                      className="app-select w-full sm:w-[140px] sm:flex-none"
+                      className={cn(ws.appSelect, 'w-full sm:w-[140px] sm:flex-none')}
                       aria-label={t('set.cfp.newOptColor', { n: index + 1 })}
                       value={opt.color}
                       disabled={isDisabled}
@@ -257,7 +260,7 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
                     </select>
                     <button
                       type="button"
-                      className="ws-btn h-9"
+                      className={ws.wsBtn({ size: 'inline' })}
                       disabled={isDisabled || newOptions.length <= 1}
                       onClick={() => setNewOptions((prev) => prev.filter((row) => row.key !== opt.key))}
                     >
@@ -271,13 +274,13 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
         </form>
 
         {fields.length === 0 ? (
-          <ol className="mgmt-list">
-            <li className="mgmt-empty-row">{t('set.cfp.empty')}</li>
+          <ol className={ms.mgmtList}>
+            <li className={ms.mgmtEmptyRow}>{t('set.cfp.empty')}</li>
           </ol>
         ) : (
           <SortableList
             as="ol"
-            className="mgmt-list"
+            className={ms.mgmtList}
             items={fields}
             getId={(field) => field.id}
             disabled={isDisabled}

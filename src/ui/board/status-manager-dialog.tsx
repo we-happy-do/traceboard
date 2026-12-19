@@ -23,7 +23,10 @@ import { SortableHandle, SortableList, SortableRow } from '@/ui/workspace/sortab
 import { resolveStatusColor, statusColorOptions } from '@/ui/workspace/status-colors';
 import type { ProjectWorkflowConfig } from '@/shared/workflow-helpers';
 
+import { cn } from '@/lib/utils';
+import { wsAlert, wsBtn, wsDialogBody, wsStatusDot, wsStatusPill } from '@/ui/workspace/styles';
 import { StatusTypeFields } from '../workspace/status-type-fields';
+import * as bs from './styles';
 
 type ManageStatusFn = (raw: ManageProjectStatusInput) => Promise<{ ok: true } | { ok: false; error: string }>;
 
@@ -121,14 +124,14 @@ export function StatusManagerDialog({
   return (
     <Dialog open={open} preventClose={pending} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="board-status-dialog w-[min(44rem,calc(100vw-1.5rem))]"
+        className="w-[min(44rem,calc(100vw-1.5rem))] max-h-[calc(100vh-2rem)]"
         initialFocus={focusAdd ? addInputRef : undefined}
       >
         <DialogHeader>
           <DialogTitle>{t('shl.bd.sm.title')}</DialogTitle>
           <button
             type="button"
-            className="ws-btn board-btn-icon"
+            className={wsBtn(undefined, bs.btnIcon)}
             aria-label={t('shl.bd.sm.close')}
             disabled={pending}
             onClick={handleRequestClose}
@@ -137,22 +140,26 @@ export function StatusManagerDialog({
           </button>
         </DialogHeader>
 
-        <div className="ws-dialog-body board-status-dialog-body" tabIndex={0}>
+        <div className={cn(wsDialogBody, 'max-h-[calc(100vh-10rem)] overflow-y-auto')} tabIndex={0}>
           {error && (
-            <p role="alert" className="ws-alert m-0">
+            <p role="alert" className={cn(wsAlert, 'm-0')}>
               {error}
             </p>
           )}
 
-          <form ref={addFormRef} className="board-status-add-strip" onSubmit={handleAddSubmit}>
+          <form
+            ref={addFormRef}
+            className="flex flex-col gap-2 rounded-[var(--ws-radius-md)] border border-border bg-[var(--ws-surface-subtle)] px-3 py-2.5"
+            onSubmit={handleAddSubmit}
+          >
             <StatusTypeFields disabled={pending} />
-            <div className="board-status-add-fields">
-              <label className="board-status-field board-status-field-grow">
-                <span className="board-status-label">{t('shl.bd.sm.newName')}</span>
+            <div className="flex flex-wrap items-end gap-2">
+              <label className={cn(bs.statusField, 'flex-[1_1_11rem]')}>
+                <span className={bs.statusLabelText}>{t('shl.bd.sm.newName')}</span>
                 <input
                   ref={addInputRef}
                   type="text"
-                  className="board-status-input"
+                  className={bs.statusInput}
                   aria-label={t('shl.bd.sm.newName')}
                   placeholder={t('shl.bd.sm.namePlaceholder')}
                   maxLength={120}
@@ -161,10 +168,10 @@ export function StatusManagerDialog({
                   onChange={(event) => setNewName(event.currentTarget.value)}
                 />
               </label>
-              <label className="board-status-field">
-                <span className="board-status-label">{t('shl.bd.sm.category')}</span>
+              <label className={bs.statusField}>
+                <span className={bs.statusLabelText}>{t('shl.bd.sm.category')}</span>
                 <select
-                  className="board-status-select"
+                  className={bs.statusSelect}
                   aria-label={t('shl.bd.sm.newCategoryAria')}
                   value={newCategory}
                   disabled={pending}
@@ -177,13 +184,13 @@ export function StatusManagerDialog({
                   ))}
                 </select>
               </label>
-              <button type="submit" className="ws-btn ws-btn-primary" disabled={pending}>
+              <button type="submit" className={wsBtn({ variant: 'primary' })} disabled={pending}>
                 <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
                 {t('shl.bd.sm.add')}
               </button>
             </div>
-            <div className="board-status-add-colors">
-              <span className="board-status-label">{t('shl.bd.sm.color')}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={bs.statusLabelText}>{t('shl.bd.sm.color')}</span>
               <ColorSwatchPicker
                 value={newColor}
                 category={newCategory}
@@ -196,7 +203,7 @@ export function StatusManagerDialog({
 
           <SortableList
             as="ol"
-            className="board-status-list"
+            className="m-0 flex list-none flex-col gap-2 p-0"
             items={statuses}
             getId={(status) => status.id}
             disabled={pending}
@@ -224,11 +231,11 @@ export function StatusManagerDialog({
         </div>
 
         <DialogFooter className="flex-wrap">
-          <Link href={`/projects/${projectId}/settings#workflow-rules`} className="ws-btn">
+          <Link href={`/projects/${projectId}/settings#workflow-rules`} className={wsBtn()}>
             {t('shl.bd.sm.goSettings')}
             <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
           </Link>
-          <button type="button" className="ws-btn" disabled={pending} onClick={handleRequestClose}>
+          <button type="button" className={wsBtn()} disabled={pending} onClick={handleRequestClose}>
             {t('shl.bd.sm.done')}
           </button>
         </DialogFooter>
@@ -302,50 +309,48 @@ function StatusManagerRow({
       id={status.id}
       handleLabel={t('shl.bd.sm.dragAria', { name: displayName })}
       customHandle
-      className={status.enabled ? 'board-status-row' : 'board-status-row board-status-row-muted'}
+      className={cn(bs.statusRow, !status.enabled && 'bg-[var(--ws-surface-subtle)] opacity-85')}
     >
-      <div className="board-status-row-top flex-col items-stretch gap-2">
+      <div className="flex flex-col items-stretch gap-2">
         <form
           key={status.applicableTypes.join()}
-          className="board-status-rename-form flex-none basis-auto flex-col items-stretch gap-2"
+          className="flex min-w-0 flex-none basis-auto flex-col items-stretch gap-2"
           onSubmit={saveRename}
         >
           <div className="flex items-center gap-2">
             <SortableHandle />
-            <span className="ws-status-dot shrink-0" data-status-color={effectiveColor} aria-hidden="true" />
+            <span className={wsStatusDot} data-status-color={effectiveColor} aria-hidden="true" />
             <input
               type="text"
-              className="board-status-input board-status-name-input min-w-0 flex-1"
+              className={cn(bs.statusInput, 'board-status-name-input h-7 min-w-0 flex-1')}
               aria-label={t('shl.bd.sm.nameAria', { name: displayName })}
               maxLength={120}
               value={draftName ?? displayName}
               disabled={pending}
               onChange={(event) => setDraftName(event.currentTarget.value)}
             />
-            <button type="submit" className="ws-btn board-btn-sm shrink-0" disabled={pending}>
+            <button type="submit" className={wsBtn(undefined, cn(bs.btnSm, 'shrink-0'))} disabled={pending}>
               {t('shl.bd.sm.save')}
             </button>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pl-7">
             <StatusTypeFields types={status.applicableTypes} disabled={pending} />
-            <div className="board-status-badges">
-              <span className="ws-status-pill" data-category={status.category} data-status-color={effectiveColor}>
+            <div className="inline-flex flex-wrap items-center gap-1.5">
+              <span className={wsStatusPill} data-category={status.category} data-status-color={effectiveColor}>
                 {t(categoryKeys[status.category])}
               </span>
               {defaultTypes.map((type) => (
-                <span key={type} className="board-status-chip board-status-chip-primary">
+                <span key={type} className={bs.statusChipPrimary}>
                   {t('shl.bd.sm.typeDefault', { type: typeLabels[type] })}
                 </span>
               ))}
-              {!status.enabled && (
-                <span className="board-status-chip board-status-chip-muted">{t('shl.bd.sm.disabled')}</span>
-              )}
+              {!status.enabled && <span className={bs.statusChipMuted}>{t('shl.bd.sm.disabled')}</span>}
             </div>
           </div>
         </form>
       </div>
 
-      <div className="board-status-row-bottom">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <ColorSwatchPicker
           value={draftColor}
           category={status.category}
@@ -354,10 +359,10 @@ function StatusManagerRow({
           onChange={pickColor}
         />
 
-        <div className="board-status-row-actions">
+        <div className="inline-flex flex-wrap items-center gap-1">
           <button
             type="button"
-            className="ws-btn board-btn-sm"
+            className={wsBtn(undefined, bs.btnSm)}
             aria-label={`${status.enabled ? t('shl.bd.sm.disable') : t('shl.bd.sm.enable')} ${displayName}`}
             disabled={pending || (status.enabled && defaultTypes.length > 0)}
             onClick={() => onMutate({ kind: 'toggle', id: status.id, enabled: !status.enabled })}
@@ -370,7 +375,7 @@ function StatusManagerRow({
             status.applicableTypes.includes('task') && (
               <button
                 type="button"
-                className="ws-btn board-btn-sm"
+                className={wsBtn(undefined, bs.btnSm)}
                 aria-label={t('shl.bd.sm.setDefaultAria', { name: displayName })}
                 disabled={pending}
                 onClick={() => onMutate({ kind: 'default', id: status.id })}
@@ -401,10 +406,10 @@ function ColorSwatchPicker({
   const defaultColor = resolveStatusColor(null, category);
   const colorName = (value: StatusColor) => t(`shl.bd.color.${value}` as MessageKey);
   return (
-    <div className="board-swatch-group" role="group" aria-label={labelPrefix}>
+    <div className="inline-flex flex-wrap items-center gap-1" role="group" aria-label={labelPrefix}>
       <button
         type="button"
-        className="board-swatch-default"
+        className="h-[22px] cursor-pointer rounded-full border border-border bg-card px-[7px] text-[11px] text-[var(--ws-text-secondary)] data-[active=true]:border-primary data-[active=true]:bg-accent data-[active=true]:font-semibold data-[active=true]:text-primary"
         data-active={value === null ? 'true' : undefined}
         aria-pressed={value === null}
         title={t('shl.bd.sm.defaultByCategory', { color: colorName(defaultColor) })}
@@ -419,7 +424,7 @@ function ColorSwatchPicker({
           <button
             key={option.value}
             type="button"
-            className="board-swatch-btn"
+            className="inline-flex size-[22px] cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent p-0 data-[active=true]:border-foreground data-[active=true]:bg-muted"
             data-active={active ? 'true' : undefined}
             aria-label={`${labelPrefix} ${colorName(option.value)}`}
             aria-pressed={active}
@@ -427,7 +432,7 @@ function ColorSwatchPicker({
             disabled={disabled}
             onClick={() => onChange(option.value)}
           >
-            <span className="board-swatch-dot" style={{ backgroundColor: option.swatch }} aria-hidden="true" />
+            <span className="block size-3 rounded-full" style={{ backgroundColor: option.swatch }} aria-hidden="true" />
           </button>
         );
       })}

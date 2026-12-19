@@ -7,7 +7,9 @@ import { setProjectArchivedAction } from '@/actions/project-lifecycle';
 import type { ProjectRef } from '@/server/projects/access';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { DeleteProjectDialog } from '@/ui/projects/delete-project-dialog';
+import { cn } from '@/lib/utils';
 import { ConfirmActionButton } from '@/ui/settings/confirm-action-button';
+import * as ws from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
 
 export type ProjectDangerPanelProps = {
@@ -42,12 +44,12 @@ export function ProjectDangerPanel({ project, workspaceAdmin }: ProjectDangerPan
   }
 
   return (
-    <section className="app-card border-danger-border">
-      <div className="app-card-header border-danger-border bg-danger-surface">
-        <h2 className="app-card-title text-destructive">{t('set.danger.title')}</h2>
+    <section className={cn(ws.appCard, 'border-danger-border')}>
+      <div className={cn(ws.appCardHeader, 'border-danger-border bg-danger-surface')}>
+        <h2 className={cn(ws.appCardTitle, 'text-destructive')}>{t('set.danger.title')}</h2>
         <span className="text-xs text-destructive">{t('set.danger.hint')}</span>
       </div>
-      <div className="app-card-body flex flex-col gap-4">
+      <div className={cn(ws.appCardBody, 'flex flex-col gap-4')}>
         <div className="flex flex-col items-start gap-3 rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-bg)] p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
             <h3 className="m-0 text-sm font-semibold text-[var(--ws-text)]">
@@ -58,13 +60,18 @@ export function ProjectDangerPanel({ project, workspaceAdmin }: ProjectDangerPan
             </p>
           </div>
           {isArchived ? (
-            <button type="button" className="ws-btn shrink-0" disabled={pending} onClick={handleToggleArchive}>
+            <button
+              type="button"
+              className={ws.wsBtn(undefined, 'shrink-0')}
+              disabled={pending}
+              onClick={handleToggleArchive}
+            >
               <ArchiveRestore size={14} strokeWidth={1.75} aria-hidden="true" />
               {pending ? t('set.danger.restoring') : t('set.danger.restoreBtn')}
             </button>
           ) : (
             <ConfirmActionButton
-              triggerClassName="ws-btn shrink-0"
+              triggerClassName={ws.wsBtn(undefined, 'shrink-0')}
               disabled={pending}
               pending={pending}
               triggerLabel={
@@ -83,7 +90,7 @@ export function ProjectDangerPanel({ project, workspaceAdmin }: ProjectDangerPan
         </div>
 
         {error && (
-          <p role="alert" className="ws-alert m-0">
+          <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
             {error}
           </p>
         )}

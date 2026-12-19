@@ -3,6 +3,7 @@
 import { itemTypeSchema, type ItemType } from '@/shared/contracts';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { getTypeLabelsT } from '@/ui/table/config';
+import { wsStatusTypes } from './styles';
 
 export function StatusTypeFields({
   types = itemTypeSchema.options,
@@ -13,7 +14,7 @@ export function StatusTypeFields({
 }) {
   const { t } = useLocale();
   return (
-    <fieldset className="ws-status-types" disabled={disabled}>
+    <fieldset className={wsStatusTypes} disabled={disabled}>
       <legend>{t('shl.wk.applicableTypes')}</legend>
       {itemTypeSchema.options.map((type) => (
         <label key={type}>

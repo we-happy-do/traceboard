@@ -3,6 +3,7 @@
 import { Plus } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { wsBtn } from '@/ui/workspace/styles';
 
 type Props = {
   statusName: string;
@@ -42,14 +43,19 @@ export function ColumnQuickCreate({ statusName, busy, disabledReason, onSubmit }
     });
   }
 
+  const quickBtnClass = 'h-[26px] px-2.5 text-[12px]';
+
   return (
-    <div className="board-quick-add">
+    <div className="mt-1.5">
       {open && !disabledReason ? (
-        <form className="board-quick-add-form" onSubmit={handleSubmit}>
+        <form
+          className="flex flex-col gap-1.5 rounded-[var(--ws-radius-sm)] border border-primary bg-card p-2"
+          onSubmit={handleSubmit}
+        >
           <input
             ref={inputRef}
             type="text"
-            className="board-quick-add-input"
+            className="h-[30px] w-full rounded-[var(--ws-radius-sm)] border border-[var(--ws-border-strong)] bg-card px-2 text-[13px] text-foreground"
             aria-label={t('board.quickCreateInColumnAria', { status: statusName })}
             aria-invalid={localError ? true : undefined}
             placeholder={t('board.quickCreatePlaceholder')}
@@ -73,11 +79,11 @@ export function ColumnQuickCreate({ statusName, busy, disabledReason, onSubmit }
               {localError}
             </p>
           )}
-          <div className="board-quick-add-actions">
-            <button type="submit" className="ws-btn ws-btn-primary board-quick-add-btn-sm" disabled={busy}>
+          <div className="flex items-center gap-1.5">
+            <button type="submit" className={wsBtn({ variant: 'primary' }, quickBtnClass)} disabled={busy}>
               {t('board.create')}
             </button>
-            <button type="button" className="ws-btn board-quick-add-btn-sm" disabled={busy} onClick={cancel}>
+            <button type="button" className={wsBtn(undefined, quickBtnClass)} disabled={busy} onClick={cancel}>
               {t('board.cancel')}
             </button>
           </div>
@@ -86,7 +92,7 @@ export function ColumnQuickCreate({ statusName, busy, disabledReason, onSubmit }
         <button
           ref={triggerRef}
           type="button"
-          className="board-quick-add-trigger disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-[30px] w-full cursor-pointer items-center rounded-[var(--ws-radius-sm)] border border-transparent bg-transparent px-2 text-[12px] font-medium text-[var(--ws-text-secondary)] hover:border-primary hover:bg-card hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
           aria-label={disabledReason ?? t('board.quickCreateAria')}
           title={disabledReason}
           disabled={busy || Boolean(disabledReason)}

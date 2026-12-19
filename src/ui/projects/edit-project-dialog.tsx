@@ -7,7 +7,9 @@ import { updateProjectProfileAction } from '@/actions/project-lifecycle';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { ProjectRef } from '@/server/projects/access';
 import type { ProjectColor } from '@/shared/contracts';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ws from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
 import { ProjectColorPicker } from './project-color-picker';
 
@@ -23,7 +25,7 @@ export type EditProjectDialogProps = {
 export function EditProjectDialog({
   project,
   triggerLabel,
-  triggerClassName = 'ws-btn',
+  triggerClassName = ws.wsBtn(),
   disabled = false,
   disabledTitle,
   onSaved,
@@ -101,7 +103,7 @@ export function EditProjectDialog({
                 <DialogTitle>{t('shl.pj.editTitle')}</DialogTitle>
                 <button
                   type="button"
-                  className="ws-btn px-2"
+                  className={ws.wsBtn(undefined, 'px-2')}
                   aria-label={t('shl.pj.closeDialog')}
                   disabled={pending}
                   onClick={() => handleOpenChange(false)}
@@ -112,13 +114,13 @@ export function EditProjectDialog({
               <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-4" tabIndex={0}>
                 <div className="flex items-center justify-between rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-bg)] px-3 py-2 text-xs">
                   <span className="text-[var(--ws-text-secondary)]">{t('shl.pj.codeReadonly')}</span>
-                  <span className="ws-project-code">{project.code}</span>
+                  <span className={ws.wsProjectCode}>{project.code}</span>
                 </div>
-                <label className="app-field" htmlFor={`${baseId}-name`}>
-                  <span className="app-label">{t('shl.pj.name')}</span>
+                <label className={ws.appField} htmlFor={`${baseId}-name`}>
+                  <span className={ws.appLabel}>{t('shl.pj.name')}</span>
                   <input
                     id={`${baseId}-name`}
-                    className="app-input"
+                    className={ws.appInput}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     maxLength={120}
@@ -126,16 +128,16 @@ export function EditProjectDialog({
                     disabled={pending}
                   />
                 </label>
-                <label className="app-field" htmlFor={`${baseId}-desc`}>
+                <label className={ws.appField} htmlFor={`${baseId}-desc`}>
                   <span className="flex items-center justify-between">
-                    <span className="app-label">{t('shl.pj.descOptional')}</span>
+                    <span className={ws.appLabel}>{t('shl.pj.descOptional')}</span>
                     <span className="text-xs text-[var(--ws-text-secondary)]" aria-hidden="true">
                       {description.length}/500
                     </span>
                   </span>
                   <textarea
                     id={`${baseId}-desc`}
-                    className="app-input min-h-[84px] resize-y py-2"
+                    className={cn(ws.appInput, 'h-auto min-h-[84px] resize-y py-2')}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     maxLength={500}
@@ -146,16 +148,16 @@ export function EditProjectDialog({
                 </label>
                 <ProjectColorPicker value={color} onChange={setColor} disabled={pending} />
                 {error && (
-                  <p role="alert" className="ws-alert m-0">
+                  <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
                     {error}
                   </p>
                 )}
               </div>
               <DialogFooter>
-                <button type="button" className="ws-btn" disabled={pending} onClick={() => handleOpenChange(false)}>
+                <button type="button" className={ws.wsBtn()} disabled={pending} onClick={() => handleOpenChange(false)}>
                   {t('shl.pj.cancel')}
                 </button>
-                <button type="submit" className="ws-btn ws-btn-primary" disabled={pending}>
+                <button type="submit" className={ws.wsBtn({ variant: 'primary' })} disabled={pending}>
                   {pending ? t('shl.pj.saving') : t('shl.pj.saveChanges')}
                 </button>
               </DialogFooter>

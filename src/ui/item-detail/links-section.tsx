@@ -22,8 +22,11 @@ import { statusLabel } from '@/shared/i18n/status';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { getTypeLabelsT } from '@/ui/table/config';
 import type { DetailT } from './detail-i18n';
+import { cn } from '@/lib/utils';
 import { resolveStatusColor } from '@/ui/workspace/status-colors';
+import * as ws from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
+import * as ds from './styles';
 
 type Props = {
   mode: 'page' | 'drawer';
@@ -204,14 +207,14 @@ export function LinksSection({ mode, projectId, item, links, readOnly = false, o
     .filter((group) => group.items.length > 0);
 
   return (
-    <section className="app-card item-collaboration-card" aria-labelledby={headingId}>
-      <div className="app-card-header">
+    <section className={cn(ws.appCardFlush, ds.itemCollaborationCard)} aria-labelledby={headingId}>
+      <div className={ws.appCardHeaderFlush}>
         <div className="flex min-w-0 items-center gap-2">
-          <h2 id={headingId} className="app-card-title">
+          <h2 id={headingId} className={ws.appCardTitle}>
             {t('dtl.link.heading')}
           </h2>
           {links.length > 0 && (
-            <span className="app-chip tabular-nums" aria-label={t('dtl.link.totalAria')}>
+            <span className={ws.appChip(undefined, 'tabular-nums')} aria-label={t('dtl.link.totalAria')}>
               {links.length}
             </span>
           )}
@@ -219,7 +222,7 @@ export function LinksSection({ mode, projectId, item, links, readOnly = false, o
         {!readOnly && !pickerOpen && !atLimit && (
           <button
             type="button"
-            className="ws-btn"
+            className={ws.wsBtn()}
             aria-label={t('dtl.link.addAria')}
             disabled={pending}
             onClick={handleOpenPicker}
@@ -230,9 +233,9 @@ export function LinksSection({ mode, projectId, item, links, readOnly = false, o
         )}
       </div>
 
-      <div className="app-card-body item-collaboration-body @container">
+      <div className={cn(ws.appCardBodyFlush, ds.itemCollaborationBody, '@container')}>
         {error && (
-          <p role="alert" className="ws-alert m-0">
+          <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
             {error}
           </p>
         )}
@@ -245,7 +248,7 @@ export function LinksSection({ mode, projectId, item, links, readOnly = false, o
           <div className="grid grid-cols-1 gap-2 rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-surface-subtle)] p-2.5 @min-[38rem]:grid-cols-[14rem_minmax(0,1fr)]">
             <select
               aria-label={t('dtl.link.directionAria')}
-              className="app-select h-[34px] w-full text-[13px]"
+              className={cn(ws.appSelect, 'h-[34px] w-full text-[13px] leading-[1.45]')}
               value={direction}
               disabled={pending}
               onChange={(event) => {
@@ -292,11 +295,11 @@ export function LinksSection({ mode, projectId, item, links, readOnly = false, o
                     className="h-[34px] min-w-[9rem] flex-1"
                     disabled={pending}
                   />
-                  <button type="submit" className="ws-btn" disabled={pending || searching}>
+                  <button type="submit" className={ws.wsBtn()} disabled={pending || searching}>
                     <Search size={14} strokeWidth={1.75} aria-hidden="true" />
                     {t('dtl.search')}
                   </button>
-                  <button type="button" className="ws-btn" disabled={pending} onClick={closePicker}>
+                  <button type="button" className={ws.wsBtn()} disabled={pending} onClick={closePicker}>
                     {t('dtl.cancel')}
                   </button>
                 </form>
@@ -318,7 +321,7 @@ export function LinksSection({ mode, projectId, item, links, readOnly = false, o
                                 {candidate.shortNumber}
                               </span>
                               <span className="truncate font-medium">{candidate.title}</span>
-                              <span className="app-chip shrink-0">
+                              <span className={ws.appChip(undefined, 'shrink-0')}>
                                 {scopeLabel(candidate.scope, candidate.iterationName, t)}
                               </span>
                               <span className="shrink-0 text-xs text-muted-foreground">
@@ -332,7 +335,7 @@ export function LinksSection({ mode, projectId, item, links, readOnly = false, o
                         <div className="mt-1 border-t border-[var(--ws-border)] pt-1 text-center">
                           <button
                             type="button"
-                            className="ws-btn h-7 w-full justify-center text-xs"
+                            className={ws.wsBtn(undefined, 'h-7 w-full justify-center text-xs')}
                             disabled={searching || pending}
                             onClick={() => void loadCandidates(search, direction, nextCursor)}
                           >
@@ -349,7 +352,7 @@ export function LinksSection({ mode, projectId, item, links, readOnly = false, o
         )}
 
         {groups.length === 0 ? (
-          <p className="item-collaboration-empty">{readOnly ? t('dtl.link.emptyReadOnly') : t('dtl.link.empty')}</p>
+          <p className={ds.itemCollaborationEmpty}>{readOnly ? t('dtl.link.emptyReadOnly') : t('dtl.link.empty')}</p>
         ) : (
           <div className="flex flex-col gap-3">
             {groups.map((group) => (
@@ -390,18 +393,18 @@ export function LinksSection({ mode, projectId, item, links, readOnly = false, o
 
                         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                           <span
-                            className="ws-status-pill"
+                            className={ws.wsStatusPill}
                             data-category={link.target.statusCategory}
                             data-status-color={color}
                           >
-                            <span className="ws-status-dot" data-status-color={color} aria-hidden="true" />
+                            <span className={ws.wsStatusDot} data-status-color={color} aria-hidden="true" />
                             {statusLabel(link.target.statusName, t)}
                           </span>
-                          <span className="app-chip">{typeLabels[link.target.type]}</span>
-                          <span className="app-chip">
+                          <span className={ws.appChip()}>{typeLabels[link.target.type]}</span>
+                          <span className={ws.appChip()}>
                             {scopeLabel(link.target.scope, link.target.iterationName, t)}
                           </span>
-                          {isArchived && <span className="ws-badge ws-badge-archived">{t('dtl.archived')}</span>}
+                          {isArchived && <span className={ws.wsBadgeArchived}>{t('dtl.archived')}</span>}
                           {!readOnly && (
                             <button
                               type="button"

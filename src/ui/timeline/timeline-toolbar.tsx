@@ -24,6 +24,7 @@ import { WorkspacePopover } from '@/ui/workspace/popover';
 import { SERVER_QUERY_OPTIONS, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
 import { QuickFilterBar } from '@/ui/workspace/quick-filter-bar';
 import { syncHrefSearchQuery, useWorkspaceSearchSync } from '@/ui/workspace/use-workspace-search-sync';
+import { wsBtn } from '@/ui/workspace/styles';
 
 type Props = {
   project: ProjectRef;
@@ -56,8 +57,8 @@ const groupOptions: readonly { value: TimelineGroupBy; labelKey: MessageKey }[] 
   { value: 'assignee', labelKey: 'ins.tl.groupAssignee' },
 ];
 
-const smallBtnClass = 'ws-btn h-6.5 px-2 text-xs';
-const smallPrimaryBtnClass = 'ws-btn ws-btn-primary h-6.5 px-2 text-xs';
+const smallBtnClass = wsBtn(undefined, 'h-6.5 px-2 text-xs');
+const smallPrimaryBtnClass = wsBtn({ variant: 'primary' }, 'h-6.5 px-2 text-xs');
 const fieldsetClass = 'm-0 rounded-sm border border-border px-2 py-1.5';
 const legendClass = 'px-1 text-xs font-semibold text-[var(--ws-text-secondary)]';
 const checkLabelClass = 'inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-foreground';
@@ -170,7 +171,7 @@ export function TimelineToolbar({
                 </button>
               )}
             </span>
-            <button type="submit" className="ws-btn">
+            <button type="submit" className={wsBtn()}>
               {t('ins.tl.search')}
             </button>
           </form>
@@ -409,7 +410,7 @@ export function TimelineToolbar({
 
           <button
             type="button"
-            className="ws-btn"
+            className={wsBtn()}
             disabled={!hasTodayInViewport}
             title={hasTodayInViewport ? t('ins.tl.scrollToday') : t('ins.tl.noTodayInRange')}
             onClick={onScrollToday}

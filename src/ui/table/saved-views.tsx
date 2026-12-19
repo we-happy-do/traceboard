@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/u
 import type { SavedView } from '@/server/views/preferences';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { useDetailNavigation } from '@/ui/item-detail/detail-navigation';
+import { wsBtn } from '@/ui/workspace/styles';
 
 type Props = {
   path: string;
@@ -28,7 +29,7 @@ const inputClass =
 
 const labelClass = 'flex flex-col gap-1.5 text-xs font-medium text-[var(--ws-text-secondary)]';
 const sectionDividerClass = 'flex flex-col gap-2 border-t border-border pt-2.5';
-const actionBtnClass = 'ws-btn h-7 px-2.5 text-xs';
+const actionBtnClass = wsBtn(undefined, 'h-7 px-2.5 text-xs');
 
 export function SavedViews({
   path,
@@ -166,7 +167,7 @@ export function SavedViews({
             <input type="hidden" name="kind" value="personal" />
           )}
           <div className="flex flex-wrap items-center gap-1.5">
-            <button type="submit" className="ws-btn ws-btn-primary h-7 px-2.5 text-xs" disabled={pending}>
+            <button type="submit" className={wsBtn({ variant: 'primary' }, 'h-7 px-2.5 text-xs')} disabled={pending}>
               {t('tbl.tb.sv.save')}
             </button>
           </div>
@@ -187,7 +188,10 @@ export function SavedViews({
               formAction={wrapAction(remove)}
               formNoValidate
               disabled={pending}
-              className="ws-btn h-7 border-[var(--ws-danger-border)] bg-[var(--ws-danger-bg)] px-2.5 text-xs text-[var(--ws-danger-fg)] hover:border-[var(--ws-danger-fg)] hover:bg-[var(--ws-danger-bg)]"
+              className={wsBtn(
+                undefined,
+                'h-7 border-[var(--ws-danger-border)] bg-[var(--ws-danger-bg)] px-2.5 text-xs text-[var(--ws-danger-fg)] hover:border-[var(--ws-danger-fg)] hover:bg-[var(--ws-danger-bg)]',
+              )}
             >
               {t('tbl.tb.sv.delete')}
             </button>

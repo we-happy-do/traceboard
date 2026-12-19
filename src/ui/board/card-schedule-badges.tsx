@@ -2,7 +2,9 @@
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { BoardCard, CardFieldPrefs } from '@/shared/board-model';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as bs from './styles';
 
 export function CardScheduleBadges({
   item,
@@ -22,10 +24,8 @@ export function CardScheduleBadges({
   const scheduleText = showDueInSchedule
     ? `${scheduleOverdue ? t('shl.bd.overduePrefix') : ''}${item.startDate} ~ ${item.dueDate}`
     : t('shl.bd.sched.from', { date: item.startDate ?? '' });
-  const scheduleCls = scheduleOverdue
-    ? 'board-chip board-chip-schedule board-card-due-overdue'
-    : 'board-chip board-chip-schedule';
-  const dueCls = overdue ? 'board-card-due board-card-due-overdue' : 'board-card-due';
+  const scheduleCls = cn(bs.chipSchedule, scheduleOverdue && bs.dueOverdue);
+  const dueCls = cn(bs.due, overdue && bs.dueOverdue);
   return (
     <>
       {hasStart &&

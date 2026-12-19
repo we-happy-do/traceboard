@@ -3,9 +3,12 @@
 import { createContext, useActionState, useContext, useState } from 'react';
 import { administerWorkspace, type AdminState } from '@/actions/admin';
 import type { Id } from '@/shared/contracts';
+import { cn } from '@/lib/utils';
 import { notifySuccess } from '@/ui/workspace/toast';
+import * as ws from '@/ui/workspace/styles';
 import { domainLabel } from '@/shared/i18n/domain';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ms from './styles';
 
 export const AdminCreateCloseContext = createContext<(() => void) | null>(null);
 export const AdminCreatePendingContext = createContext<((pending: boolean) => void) | null>(null);
@@ -60,18 +63,18 @@ export function AdminCreateProjectForm({ readyAccounts, templates, sourceProject
   }, {});
 
   return (
-    <form action={action} className="mgmt-admin-form flex flex-col gap-3.5">
+    <form action={action} className={cn(ms.mgmtAdminForm, 'flex flex-col gap-3.5')}>
       <input type="hidden" name="operation" value="create-project" />
       <input type="hidden" name="initMode" value={initMode} />
 
       <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={t('adm.create.modeAria')}>
-        <span className="app-label mr-1">{t('adm.create.modeLabel')}</span>
-        <div className="report-segment">
+        <span className={cn(ws.appLabel, 'mr-1')}>{t('adm.create.modeLabel')}</span>
+        <div className={ws.reportSegment}>
           <button
             type="button"
             role="radio"
             aria-checked={initMode === 'template'}
-            className="report-segment-btn"
+            className={ws.reportSegmentBtn}
             data-active={initMode === 'template' ? 'true' : undefined}
             disabled={pending}
             onClick={() => setInitMode('template')}
@@ -82,7 +85,7 @@ export function AdminCreateProjectForm({ readyAccounts, templates, sourceProject
             type="button"
             role="radio"
             aria-checked={initMode === 'clone'}
-            className="report-segment-btn"
+            className={ws.reportSegmentBtn}
             data-active={initMode === 'clone' ? 'true' : undefined}
             disabled={pending || sourceProjects.length === 0}
             onClick={() => setInitMode('clone')}
@@ -93,17 +96,17 @@ export function AdminCreateProjectForm({ readyAccounts, templates, sourceProject
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="app-field">
-          <span className="app-label">{t('adm.create.code')}</span>
-          <input className="app-input" name="code" pattern="[A-Z0-9]{1,12}" required disabled={pending} />
+        <label className={ws.appField}>
+          <span className={ws.appLabel}>{t('adm.create.code')}</span>
+          <input className={ws.appInput} name="code" pattern="[A-Z0-9]{1,12}" required disabled={pending} />
         </label>
-        <label className="app-field">
-          <span className="app-label">{t('adm.create.name')}</span>
-          <input className="app-input" name="name" maxLength={120} required disabled={pending} />
+        <label className={ws.appField}>
+          <span className={ws.appLabel}>{t('adm.create.name')}</span>
+          <input className={ws.appInput} name="name" maxLength={120} required disabled={pending} />
         </label>
-        <label className="app-field">
-          <span className="app-label">{t('adm.create.firstAdmin')}</span>
-          <select className="app-select" name="userId" required defaultValue="" disabled={pending}>
+        <label className={ws.appField}>
+          <span className={ws.appLabel}>{t('adm.create.firstAdmin')}</span>
+          <select className={ws.appSelect} name="userId" required defaultValue="" disabled={pending}>
             <option value="" disabled>
               {t('adm.create.choose')}
             </option>
@@ -116,9 +119,9 @@ export function AdminCreateProjectForm({ readyAccounts, templates, sourceProject
         </label>
 
         {initMode === 'template' ? (
-          <label className="app-field">
-            <span className="app-label">{t('adm.create.template')}</span>
-            <select className="app-select" name="templateId" defaultValue={defaultTemplateId} disabled={pending}>
+          <label className={ws.appField}>
+            <span className={ws.appLabel}>{t('adm.create.template')}</span>
+            <select className={ws.appSelect} name="templateId" defaultValue={defaultTemplateId} disabled={pending}>
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.isBuiltin ? domainLabel(t.name, locale) : t.name}
@@ -127,10 +130,10 @@ export function AdminCreateProjectForm({ readyAccounts, templates, sourceProject
             </select>
           </label>
         ) : (
-          <label className="app-field">
-            <span className="app-label">{t('adm.create.source')}</span>
+          <label className={ws.appField}>
+            <span className={ws.appLabel}>{t('adm.create.source')}</span>
             <select
-              className="app-select"
+              className={ws.appSelect}
               name="cloneFromProjectId"
               required
               defaultValue={sourceProjects[0]?.id ?? ''}
@@ -170,18 +173,18 @@ export function AdminCreateProjectForm({ readyAccounts, templates, sourceProject
       )}
 
       <div className="flex justify-end pt-1">
-        <button type="submit" className="ws-btn ws-btn-primary" disabled={pending}>
+        <button type="submit" className={ws.wsBtn({ variant: 'primary' })} disabled={pending}>
           {pending ? t('adm.create.creating') : t('adm.create.submit')}
         </button>
       </div>
 
       {state.error && (
-        <p role="alert" className="ws-alert mgmt-admin-form-feedback">
+        <p role="alert" className={cn(ws.wsAlert, ms.mgmtAdminFormFeedback)}>
           {state.error}
         </p>
       )}
       {state.success && !state.error && !onCreated && !closeModal && (
-        <p role="status" className="app-status-banner mgmt-admin-form-feedback">
+        <p role="status" className={ws.appStatusBanner('default', ms.mgmtAdminFormFeedback)}>
           {t('adm.create.done')}
         </p>
       )}

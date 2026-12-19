@@ -6,7 +6,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { toggleProjectFavoriteAction } from '@/actions/project-lifecycle';
 import type { ProjectCardSummary } from '@/server/projects/favorites';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ms from '@/ui/management/styles';
+import * as ws from '@/ui/workspace/styles';
 import { FavoriteButton, getProgressPercent, ProjectQuickTabs, resolveBannerTone } from './project-card-parts';
 import { resolveProjectColorBgClass } from './project-color-picker';
 
@@ -156,7 +159,7 @@ export function ProjectsHome({ projects }: ProjectsHomeProps) {
             />
             <input
               type="search"
-              className="app-input w-full pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden"
+              className={cn(ws.appInput, 'w-full pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden')}
               aria-label={t('projects.searchAria')}
               placeholder={t('projects.searchPlaceholder')}
               value={query}
@@ -204,14 +207,14 @@ export function ProjectsHome({ projects }: ProjectsHomeProps) {
       </div>
 
       {error && (
-        <p role="alert" className="ws-alert m-0">
+        <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
           {error}
         </p>
       )}
 
       {filteredProjects.length > 0 ? (
         viewMode === 'card' ? (
-          <ul className="projects-grid grid grid-cols-2 gap-4 border-t-0 lg:grid-cols-3">
+          <ul className={cn(ms.projectsGrid, 'grid grid-cols-2 gap-4 border-t-0 lg:grid-cols-3')}>
             {filteredProjects.map((project) => {
               const busy = togglingId === project.id;
               const banner = resolveBannerTone(project.color);
@@ -252,7 +255,7 @@ export function ProjectsHome({ projects }: ProjectsHomeProps) {
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                             <span className="text-xs tracking-wide text-muted-foreground">{project.code}</span>
                             {project.archivedAt && (
-                              <span className="app-chip app-chip-warn">{t('projects.archivedBadge')}</span>
+                              <span className={ws.appChip('warn')}>{t('projects.archivedBadge')}</span>
                             )}
                           </div>
                         </div>
@@ -304,7 +307,7 @@ export function ProjectsHome({ projects }: ProjectsHomeProps) {
             })}
           </ul>
         ) : (
-          <ul className="projects-grid">
+          <ul className={ms.projectsGrid}>
             {filteredProjects.map((project) => {
               const busy = togglingId === project.id;
               const colorBg = resolveProjectColorBgClass(project.color);
@@ -333,7 +336,7 @@ export function ProjectsHome({ projects }: ProjectsHomeProps) {
                         </h2>
                         <span className="text-xs tracking-wide text-muted-foreground">{project.code}</span>
                         {project.archivedAt && (
-                          <span className="app-chip app-chip-warn">{t('projects.archivedBadge')}</span>
+                          <span className={ws.appChip('warn')}>{t('projects.archivedBadge')}</span>
                         )}
                       </div>
                       {project.description && (
@@ -382,8 +385,8 @@ export function ProjectsHome({ projects }: ProjectsHomeProps) {
           </ul>
         )
       ) : (
-        <div className="projects-empty flex flex-col items-center gap-3">
-          <p className="projects-empty-text m-0">
+        <div className={cn(ms.projectsEmpty, 'flex flex-col items-center gap-3')}>
+          <p className={cn(ms.projectsEmptyText, 'm-0')}>
             {query.trim()
               ? t('projects.emptySearch', { query: query.trim() })
               : tab === 'favorites'
@@ -393,7 +396,7 @@ export function ProjectsHome({ projects }: ProjectsHomeProps) {
                   : t('projects.emptyActive')}
           </p>
           {(query.trim() || tab !== 'active') && (
-            <button type="button" className="ws-btn" onClick={resetFilters}>
+            <button type="button" className={ws.wsBtn()} onClick={resetFilters}>
               {t('projects.clearFilters')}
             </button>
           )}

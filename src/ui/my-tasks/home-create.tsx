@@ -65,9 +65,17 @@ export function HomeCreate({
   return (
     <>
       {createState.status === 'error' && (
-        <div role="alert" className="mt-alert">
+        <div
+          role="alert"
+          className="mb-3.5 flex items-center justify-between gap-2.5 rounded-[var(--ws-radius-md)] border border-danger-border bg-danger-surface px-3.5 py-2.5 text-[13px] text-destructive"
+        >
           <span>{createState.error}</span>
-          <button type="button" className="mt-alert-dismiss" aria-label={t('mt.create.dismissAria')} onClick={onClose}>
+          <button
+            type="button"
+            className="cursor-pointer border-0 bg-transparent px-1 py-0.5 text-base leading-none text-current"
+            aria-label={t('mt.create.dismissAria')}
+            onClick={onClose}
+          >
             ×
           </button>
         </div>
@@ -97,7 +105,7 @@ export function HomeCreate({
             </Link>
             <button
               type="button"
-              className="mt-alert-dismiss"
+              className="cursor-pointer border-0 bg-transparent px-1 py-0.5 text-base leading-none text-current"
               aria-label={t('mt.create.dismissResultAria')}
               onClick={onDismissCreated}
             >

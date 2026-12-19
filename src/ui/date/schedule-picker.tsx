@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
 
 import { RequiredMark } from '@/ui/workspace/required-field-helpers';
+import { appField } from '@/ui/workspace/styles';
+import { itemRailLabel } from '@/ui/item-detail/styles';
 import { formatIsoDate, parseIsoDateStrict } from './date-utils';
 import {
   EMPTY_SCHEDULE,
@@ -99,8 +101,8 @@ export function SchedulePicker({
           const required = first ? requireStartDate : requireDueDate;
           const id = baseId + (first ? '-start-date' : '-due-date');
           return (
-            <div key={field} className={form ? 'app-field' : 'flex min-w-0 flex-col gap-1.5 text-[13px] font-medium'}>
-              <label className={form ? 'item-rail-label' : undefined} htmlFor={id}>
+            <div key={field} className={form ? appField : 'flex min-w-0 flex-col gap-1.5 text-[13px] font-medium'}>
+              <label className={form ? itemRailLabel : undefined} htmlFor={id}>
                 {label}
                 {required && <RequiredMark />}
               </label>

@@ -2,9 +2,12 @@
 
 import { useActionState, useId, useRef, useState } from 'react';
 import { issueProjectToken, revokeProjectToken } from '@/actions/project-tokens';
+import { cn } from '@/lib/utils';
 import { DateTimePicker } from '@/ui/date/date-time-picker';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ms from '@/ui/management/styles';
 import { ConfirmDialog } from '@/ui/settings/confirm-action-button';
+import * as ws from '@/ui/workspace/styles';
 
 export function IssueToken({ projectId }: { projectId: string }) {
   const { t } = useLocale();
@@ -13,21 +16,21 @@ export function IssueToken({ projectId }: { projectId: string }) {
   const [hidden, setHidden] = useState<string>();
 
   return (
-    <form action={action} className="mgmt-token-form">
-      <div className="app-inline-form">
-        <label className="app-field mgmt-field-grow">
-          <span className="app-label">{t('tokens.nameLabel')}</span>
-          <input className="app-input" name="name" maxLength={120} required disabled={pending} />
+    <form action={action} className={ms.mgmtTokenForm}>
+      <div className={ws.appInlineForm}>
+        <label className={cn(ws.appField, ms.mgmtFieldGrow)}>
+          <span className={ws.appLabel}>{t('tokens.nameLabel')}</span>
+          <input className={ws.appInput} name="name" maxLength={120} required disabled={pending} />
         </label>
-        <label className="app-field sm:min-w-[14rem]">
-          <span className="app-label">{t('tokens.scopeLabel')}</span>
-          <select className="app-select" name="scope" defaultValue="read_only" disabled={pending}>
+        <label className={cn(ws.appField, 'sm:min-w-[14rem]')}>
+          <span className={ws.appLabel}>{t('tokens.scopeLabel')}</span>
+          <select className={ws.appSelect} name="scope" defaultValue="read_only" disabled={pending}>
             <option value="read_only">{t('tokens.scopeReadOnly')}</option>
             <option value="read_write">{t('tokens.scopeReadWrite')}</option>
           </select>
         </label>
-        <div className="app-field mgmt-field-grow sm:min-w-[16.5rem]">
-          <label htmlFor={expiresAtId} className="app-label">
+        <div className={cn(ws.appField, ms.mgmtFieldGrow, 'sm:min-w-[16.5rem]')}>
+          <label htmlFor={expiresAtId} className={ws.appLabel}>
             {t('tokens.expiresAtLabel')}
           </label>
           <DateTimePicker
@@ -40,27 +43,27 @@ export function IssueToken({ projectId }: { projectId: string }) {
             ariaLabel={t('tokens.expiresAtLabel')}
           />
         </div>
-        <label className="mgmt-workflow-check">
+        <label className={ms.mgmtWorkflowCheck}>
           <input type="checkbox" name="allowComments" disabled={pending} /> {t('tokens.allowComments')}
         </label>
-        <button type="submit" className="ws-btn ws-btn-primary" disabled={pending}>
+        <button type="submit" className={ws.wsBtn({ variant: 'primary' })} disabled={pending}>
           {pending ? t('tokens.issuing') : t('tokens.create')}
         </button>
       </div>
       {state.error && (
-        <p role="alert" className="ws-alert mgmt-form-feedback">
+        <p role="alert" className={cn(ws.wsAlert, ms.mgmtFormFeedback)}>
           {state.error}
         </p>
       )}
       {state.secret && state.secret !== hidden && (
-        <div role="status" className="app-secret-box mgmt-form-feedback">
-          <div className="app-secret-box-head">
+        <div role="status" className={cn(ws.appSecretBox, ms.mgmtFormFeedback)}>
+          <div className={ws.appSecretBoxHead}>
             <span>{t('tokens.secretNotice')}</span>
-            <button type="button" className="ws-btn" onClick={() => setHidden(state.secret)}>
+            <button type="button" className={ws.wsBtn()} onClick={() => setHidden(state.secret)}>
               {t('tokens.hideSecret')}
             </button>
           </div>
-          <code className="app-secret-value">{state.secret}</code>
+          <code className={ws.appSecretValue}>{state.secret}</code>
         </div>
       )}
     </form>
@@ -83,10 +86,10 @@ export function RevokeToken({
   const formattedName = tokenName ? (locale === 'zh-CN' ? `「${tokenName}」` : ` "${tokenName}"`) : '';
 
   return (
-    <form ref={formRef} action={action} className="mgmt-revoke-form">
+    <form ref={formRef} action={action} className={ms.mgmtRevokeForm}>
       <button
         type="button"
-        className="ws-btn app-btn-danger"
+        className={ws.wsBtn({ variant: 'danger' })}
         disabled={pending || state.revoked}
         onClick={() => setConfirmOpen(true)}
       >
@@ -107,7 +110,7 @@ export function RevokeToken({
         }}
       />
       {state.error && (
-        <p role="alert" className="ws-alert mgmt-form-feedback">
+        <p role="alert" className={cn(ws.wsAlert, ms.mgmtFormFeedback)}>
           {state.error}
         </p>
       )}

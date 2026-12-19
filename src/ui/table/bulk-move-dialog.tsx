@@ -10,6 +10,8 @@ import type { Id, Scope } from '@/shared/contracts';
 import type { TableRow } from '@/shared/view-config';
 import type { Iteration } from '@/shared/work-item-types';
 import { statusLabel } from '@/shared/i18n/status';
+import { cn } from '@/lib/utils';
+import { appChip, wsAlert, wsBtn } from '@/ui/workspace/styles';
 import { useLocale } from '@/ui/i18n/locale-context';
 
 export type BulkMoveMode = 'scope' | 'parent' | 'unlink';
@@ -28,7 +30,7 @@ type Props = {
   onReparent: (parentId: Id | null, syncScopeWithParent: boolean) => Promise<{ ok: boolean; error?: string }>;
 };
 
-const tabClass = (active: boolean) => `ws-btn h-8 px-3 text-xs ${active ? 'ws-btn-primary' : ''}`;
+const tabClass = (active: boolean) => wsBtn({ variant: active ? 'primary' : 'default' }, 'h-8 px-3 text-xs');
 
 export function BulkMoveDialog({
   open,
@@ -205,7 +207,7 @@ export function BulkMoveDialog({
             </DialogTitle>
             <button
               type="button"
-              className="ws-btn h-7 px-2"
+              className={wsBtn(undefined, 'h-7 px-2')}
               aria-label={t('tbl.bulk.close')}
               disabled={pending}
               onClick={() => onOpenChange(false)}
@@ -215,7 +217,7 @@ export function BulkMoveDialog({
           </DialogHeader>
           <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4.5 py-4">
             {error && (
-              <p role="alert" className="ws-alert m-0">
+              <p role="alert" className={cn(wsAlert, 'm-0')}>
                 {error}
               </p>
             )}
@@ -328,7 +330,7 @@ export function BulkMoveDialog({
                       />
                       <button
                         type="button"
-                        className="ws-btn h-9"
+                        className={wsBtn(undefined, 'h-9')}
                         disabled={pending || searching}
                         onClick={() => {
                           setPopupOpen(true);
@@ -357,7 +359,7 @@ export function BulkMoveDialog({
                                   {projectCode}-{candidate.number}
                                 </span>
                                 <span className="truncate font-medium">{candidate.title}</span>
-                                <span className="app-chip shrink-0">{scopeLabel(candidate.scope)}</span>
+                                <span className={appChip(undefined, 'shrink-0')}>{scopeLabel(candidate.scope)}</span>
                                 <span className="shrink-0 text-xs text-muted-foreground">
                                   {statusLabel(candidate.statusName, t)}
                                 </span>
@@ -403,12 +405,12 @@ export function BulkMoveDialog({
             )}
           </div>
           <DialogFooter>
-            <button type="button" className="ws-btn" disabled={pending} onClick={() => onOpenChange(false)}>
+            <button type="button" className={wsBtn()} disabled={pending} onClick={() => onOpenChange(false)}>
               {t('tbl.bulk.cancel')}
             </button>
             <button
               type="submit"
-              className="ws-btn ws-btn-primary"
+              className={wsBtn({ variant: 'primary' })}
               disabled={
                 pending ||
                 (mode === 'scope' && scopeOptions.length === 0) ||

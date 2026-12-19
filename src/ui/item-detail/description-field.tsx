@@ -11,9 +11,12 @@ import {
   insertTextAtSelection,
   uploadItemAttachment,
 } from './attachment-upload';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { RequiredMark } from '@/ui/workspace/required-field-helpers';
+import * as ws from '@/ui/workspace/styles';
 import { SafeMarkdown } from './safe-markdown';
+import * as ds from './styles';
 
 type Props = {
   projectId: Id;
@@ -138,9 +141,14 @@ export function DescriptionField({
   }
 
   return (
-    <div className="app-field flex-1 min-h-[90px] has-[.item-description-header]:min-h-[124px] [&_textarea]:min-h-0 [&_textarea]:flex-1 [&_.item-description-preview]:min-h-0 [&_.item-description-preview]:flex-1 [&_.item-description-preview]:overflow-y-auto">
-      <div className={onPreviewChange ? 'item-description-header' : 'sr-only'}>
-        <label id={`${descId}-label`} className="app-label" htmlFor={preview ? undefined : descId}>
+    <div
+      className={cn(
+        ws.appField,
+        'flex-1 min-h-[90px] has-[.item-description-header]:min-h-[124px] [&_textarea]:min-h-0 [&_textarea]:flex-1 [&_.item-description-preview]:min-h-0 [&_.item-description-preview]:flex-1 [&_.item-description-preview]:overflow-y-auto',
+      )}
+    >
+      <div className={onPreviewChange ? ds.itemDescriptionHeader : 'sr-only'}>
+        <label id={`${descId}-label`} className={ws.appLabel} htmlFor={preview ? undefined : descId}>
           {t('dtl.desc.label')}
           {required && <RequiredMark />}
         </label>
@@ -148,7 +156,7 @@ export function DescriptionField({
       </div>
 
       {preview ? (
-        <div className="item-description-preview" role="region" aria-labelledby={`${descId}-label`}>
+        <div className={ds.itemDescriptionPreview} role="region" aria-labelledby={`${descId}-label`}>
           {description.trim() ? (
             <SafeMarkdown
               source={description}
@@ -157,18 +165,18 @@ export function DescriptionField({
               onPreviewImage={onPreviewImage}
             />
           ) : (
-            <p className="item-collaboration-empty">{t('dtl.desc.empty')}</p>
+            <p className={ds.itemCollaborationEmpty}>{t('dtl.desc.empty')}</p>
           )}
         </div>
       ) : (
         <textarea
           id={descId}
           ref={textareaRef}
-          className={
-            draggingFile
-              ? 'app-textarea item-detail-desc-textarea border-[var(--ws-primary)] bg-[var(--ws-primary-soft)]'
-              : 'app-textarea item-detail-desc-textarea'
-          }
+          className={cn(
+            ws.appTextarea,
+            ds.itemDetailDescTextarea,
+            draggingFile && 'border-[var(--ws-primary)] bg-[var(--ws-primary-soft)]',
+          )}
           name="description"
           value={description}
           onChange={(event) => onChange(event.currentTarget.value)}
@@ -190,7 +198,7 @@ export function DescriptionField({
         </span>
       )}
       {uploadError && (
-        <p role="alert" className="ws-alert m-0">
+        <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
           {uploadError}
         </p>
       )}
@@ -207,11 +215,21 @@ export function DescriptionToggle({
 }) {
   const { t } = useLocale();
   return (
-    <div className="item-description-toggle" role="group" aria-label={t('dtl.desc.modeAria')}>
-      <button type="button" aria-pressed={!preview} onClick={() => onPreviewChange(false)}>
+    <div className={ds.itemDescriptionToggle} role="group" aria-label={t('dtl.desc.modeAria')}>
+      <button
+        type="button"
+        className={ds.itemDescriptionToggleBtn}
+        aria-pressed={!preview}
+        onClick={() => onPreviewChange(false)}
+      >
         {t('dtl.edit')}
       </button>
-      <button type="button" aria-pressed={preview} onClick={() => onPreviewChange(true)}>
+      <button
+        type="button"
+        className={ds.itemDescriptionToggleBtn}
+        aria-pressed={preview}
+        onClick={() => onPreviewChange(true)}
+      >
         {t('dtl.desc.preview')}
       </button>
     </div>

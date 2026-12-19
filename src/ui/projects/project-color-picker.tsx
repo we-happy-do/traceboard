@@ -3,6 +3,7 @@
 import type { ProjectColor } from '@/shared/contracts';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { statusColorLabelKeys, statusColorOptions } from '@/ui/workspace/status-colors';
+import { appLabel } from '@/ui/workspace/styles';
 
 const projectColorBgClasses: Record<ProjectColor, string> = {
   slate: 'bg-[var(--ws-slate-dot)]',
@@ -31,7 +32,7 @@ export function ProjectColorPicker({ value, onChange, disabled = false, label }:
   const groupLabel = label ?? t('shl.pj.themeColor');
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="app-label">{groupLabel}</span>
+      <span className={appLabel}>{groupLabel}</span>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={groupLabel}>
         <button
           type="button"

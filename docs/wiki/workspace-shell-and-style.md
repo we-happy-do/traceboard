@@ -1,7 +1,7 @@
 ---
 title: 工作区导航壳层、视觉令牌与前端底座
 category: 工作台与视图
-summary: 桌面双视口边界、76px 窄侧栏与默认首页、项目共用页头、--ws-* 令牌与 Tailwind v4/@layer legacy 前端底座
+summary: 桌面双视口边界、76px 窄侧栏与默认首页、项目共用页头、--ws-* 令牌与 Tailwind v4 四层级联前端底座
 ---
 
 # 工作区导航壳层、视觉令牌与前端底座
@@ -37,8 +37,10 @@ summary: 桌面双视口边界、76px 窄侧栏与默认首页、项目共用页
 
 - **固定浅色视觉系统**：全站严格遵守 [网页配色规范](../../DESIGN.md)，不提供深色模式切换；全部色值、圆角与阴影由 `--ws-*` 单一驱动，状态、优先级与风险始终配文字或符号而非单靠颜色（[2026-12-04 @e14d626]、[2026-12-07 @a588fc8]）。
 - **Portal 变量可见性与对比度**：全部 `--ws-*` 令牌定义于 `:root`，且 8 组 `[data-status-color="..."]` 不绑定 `.ws-page` 祖先，确保挂载至 `<body>` 的 Base UI 浮层读取同一色板；次级正文色 `--ws-text-muted: #5c6470` 在全站浅灰/白底满足 WCAG 2.0 AA `≥ 4.5:1`（[2026-12-07 @a588fc8]）。
-- **`@layer legacy` 级联分层**（`src/app/globals.css`、`src/app/layout.tsx`）：
-  - 显式声明 `@layer theme, base, legacy, components, utilities;`：10 个既有 `src/ui/**/*.css` 文件统一在 `src/app/globals.css` 以 `layer(legacy)` 导入（优先级 `base < legacy < components < utilities`），**严禁在任何 TSX 中零散导入 `.css`**，且不增加 legacy CSS 棘轮行数（[2026-12-07 @a588fc8]）。
+- **四层级联与单入口全局样式**（`src/app/globals.css`、`src/app/layout.tsx`、`src/ui/workspace/styles.ts`）：
+  - 显式声明 `@layer theme, base, components, utilities;`（零 `@layer legacy`、零 `src/ui/**/*.css` 文件，`src/app/globals.css` 行数受机器守卫锁定 `≤ 800` 行）：`@layer base` 承载 `:root` `--ws-*` 令牌、8 组 `[data-status-color]` 与基础元素重置；`@layer components` 承载 `.item-markdown` 排版与原生伪元素（如滚动条、`progress`、下拉箭头）；`@layer utilities` 承载跨祖先状态与语言覆盖；**严禁在任何 TSX 中零散导入 `.css`**（[2026-12-20]）。
+  - 跨页面复用样式收口于无框架依赖的静态配方模块 `src/ui/workspace/styles.ts`（`wsBtn` / `appChip` / `appStatusBanner` 等 `cva` 配方统一经 `cn()` 合并），复杂领域（`workload`、`reporting`、`board`、`table`、`item-detail`、`management`）各自维护纯叶子 `styles.ts`（[2026-12-20]）。
+  > 演进：[2026-12-20] 取代 P6 过渡期「在 `src/app/globals.css` 以 `@layer legacy` 导入 10 个 `src/ui/**/*.css` 文件」方案，全部 10 个遗留 CSS 文件已彻底迁出并清零 `legacyCssMaxLines` 棘轮。
   - **100% 离线打包**：字体通过 `@fontsource-variable/inter` 随 Next.js `standalone` 镜像打包，严禁请求 Google Fonts 或任何外网 CDN（[2026-12-07 @a588fc8]）。
 
 ## 前端底座与共享交互原语

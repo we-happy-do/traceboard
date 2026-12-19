@@ -328,7 +328,7 @@ export function MyTasksWorkbench({
 
       <div className="flex min-w-0 flex-col items-start gap-4 min-[960px]:flex-row">
         <div
-          className="mt-list-panel w-full min-w-0 flex-1 rounded-[var(--ws-radius-md)] border border-[var(--ws-border)] bg-card px-5 py-4"
+          className="mt-list-panel @container w-full min-w-0 flex-1 rounded-[var(--ws-radius-md)] border border-[var(--ws-border)] bg-card px-5 py-4"
           tabIndex={-1}
           data-detail-fallback-focus=""
         >
@@ -346,11 +346,14 @@ export function MyTasksWorkbench({
           />
 
           {error && (
-            <div role="alert" className="mt-alert">
+            <div
+              role="alert"
+              className="mb-3.5 flex items-center justify-between gap-2.5 rounded-[var(--ws-radius-md)] border border-danger-border bg-danger-surface px-3.5 py-2.5 text-[13px] text-destructive"
+            >
               <span>{error}</span>
               <button
                 type="button"
-                className="mt-alert-dismiss"
+                className="cursor-pointer border-0 bg-transparent px-1 py-0.5 text-base leading-none text-current"
                 aria-label={t('mt.act.dismiss')}
                 onClick={() => setError(null)}
               >

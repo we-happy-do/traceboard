@@ -9,6 +9,7 @@ import type { MyTasksSummary } from '@/server/work-items/my-tasks';
 import { buildAgendaDays } from '@/shared/my-task-dates';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { resolveProjectColorBgClass } from '@/ui/projects/project-color-picker';
+import { wsBtn } from '@/ui/workspace/styles';
 
 type Props = {
   today: string;
@@ -119,7 +120,7 @@ export function MyTasksSidebar({ today, selectedDueOn, summary, projectCards, on
               href="/projects"
               data-detail-guarded="true"
               onClick={(event) => onGuardedNavigate(event, '/projects')}
-              className="ws-btn mt-3 inline-flex"
+              className={wsBtn(undefined, 'mt-3 inline-flex')}
             >
               {t('mt.list.toProjects')}
             </Link>

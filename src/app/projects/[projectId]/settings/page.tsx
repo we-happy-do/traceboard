@@ -23,6 +23,9 @@ import { withProjectAccessScope } from '@/server/projects/access';
 import { loadProjectWorkspaceMeta } from '@/server/projects/workspace-meta';
 import type { Iteration } from '@/server/work-items/types';
 import { resolveStatusColor, statusColorOptions } from '@/ui/workspace/status-colors';
+import { cn } from '@/lib/utils';
+import * as ms from '@/ui/management/styles';
+import * as ws from '@/ui/workspace/styles';
 import { requirePageActor } from '@/actions/session';
 import { changeSettings } from '@/actions/project';
 
@@ -109,26 +112,29 @@ export default async function SettingsPage({
       canAdmin={workspaceAdmin}
       className="flex h-dvh flex-col overflow-hidden"
     >
-      <header className="app-subbar z-40 min-h-14 shrink-0">
-        <div className="app-subbar-inner min-h-full max-w-[1160px] py-2">
-          <div className="app-subbar-left min-w-0">
-            <Link href={`/projects/${projectId}`} className="app-subbar-back min-h-[36px] px-3 text-sm">
+      <header className={cn(ws.appSubbar, 'z-40 min-h-14 shrink-0')}>
+        <div className={cn(ws.appSubbarInner, 'min-h-full max-w-[1160px] py-2')}>
+          <div className={cn(ws.appSubbarLeft, 'min-w-0')}>
+            <Link href={`/projects/${projectId}`} className={cn(ws.appSubbarBack, 'min-h-[36px] px-3 text-sm')}>
               {t('set.page.back')}
             </Link>
-            <span className="app-subbar-sep" aria-hidden="true">
+            <span className={ws.appSubbarSep} aria-hidden="true">
               /
             </span>
             <h1
-              className="app-subbar-title min-w-0 truncate text-base"
+              className={cn(ws.appSubbarTitle, 'min-w-0 truncate text-base')}
               title={t('set.page.title', { name: project.name })}
             >
               {t('set.page.title', { name: project.name })}
             </h1>
-            <span className="ws-project-code">{project.code}</span>
-            {projectArchived && <span className="app-chip app-chip-warn">{t('set.page.archived')}</span>}
+            <span className={ws.wsProjectCode}>{project.code}</span>
+            {projectArchived && <span className={ws.appChip('warn')}>{t('set.page.archived')}</span>}
           </div>
-          <div className="app-subbar-right">
-            <Link href={`/projects/${projectId}/settings/tokens`} className="ws-btn min-h-[36px] px-3.5 text-sm">
+          <div className={ws.appSubbarRight}>
+            <Link
+              href={`/projects/${projectId}/settings/tokens`}
+              className={ws.wsBtn(undefined, 'min-h-[36px] px-3.5 text-sm')}
+            >
               {t('set.page.manageTokens')}
             </Link>
           </div>
@@ -142,64 +148,70 @@ export default async function SettingsPage({
           autoScrollSectionId={selectedType && !error ? 'settings-statuses' : undefined}
         >
           {error && (
-            <p role="alert" className="ws-alert mb-4">
+            <p role="alert" className={cn(ws.wsAlert, 'mb-4')}>
               {error === 'conflict' ? t('set.page.errConflict') : t('set.page.errGeneric')}
             </p>
           )}
 
           {projectArchived && (
-            <div role="status" className="app-status-banner app-status-banner-warn mb-4">
+            <div role="status" className={ws.appStatusBanner('warn', 'mb-4')}>
               <span>{t('set.page.archivedBanner')}</span>
             </div>
           )}
 
-          <div className="mgmt-stack gap-6">
+          <div className={cn(ms.mgmtStack, 'gap-6')}>
             <div id="settings-general" className="scroll-mt-6">
               <ProjectGeneralPanel project={project} />
             </div>
 
             <fieldset disabled={projectArchived} className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0">
-              <section id="settings-iterations" className="app-card scroll-mt-6">
-                <div className="app-card-header">
-                  <h2 className="app-card-title">{t('set.page.iterations')}</h2>
-                  <span className="app-card-meta">{t('set.page.iterCount', { n: iterations.length })}</span>
+              <section id="settings-iterations" className={cn(ws.appCard, 'scroll-mt-6')}>
+                <div className={ws.appCardHeader}>
+                  <h2 className={ws.appCardTitle}>{t('set.page.iterations')}</h2>
+                  <span className={ws.appCardMeta}>{t('set.page.iterCount', { n: iterations.length })}</span>
                 </div>
-                <div className="app-card-body">
+                <div className={ws.appCardBody}>
                   <SettingsSectionProvider>
-                    <div className="mgmt-create-strip">
-                      <SettingsActionForm action={action('iteration')} resetOnSuccess className="app-inline-form">
+                    <div className={ms.mgmtCreateStrip}>
+                      <SettingsActionForm action={action('iteration')} resetOnSuccess className={ws.appInlineForm}>
                         {iterationFields()}
                         <PendingSubmitButton
-                          className="ws-btn ws-btn-primary h-9"
+                          className={ws.wsBtn({ variant: 'primary', size: 'inline' })}
                           pendingLabel={t('set.page.creating')}
                         >
                           {t('set.page.createIter')}
                         </PendingSubmitButton>
                       </SettingsActionForm>
                     </div>
-                    <ul className="mgmt-list">
+                    <ul className={ms.mgmtList}>
                       {iterations.length === 0 ? (
-                        <li className="mgmt-empty-row">{t('set.page.noIter')}</li>
+                        <li className={ms.mgmtEmptyRow}>{t('set.page.noIter')}</li>
                       ) : (
                         iterations.map((i) => (
                           <li
                             key={i.id}
-                            className={
-                              i.archivedAt
-                                ? 'mgmt-row mgmt-row-muted flex-col items-stretch gap-3 p-4'
-                                : 'mgmt-row flex-col items-stretch gap-3 p-4'
-                            }
+                            className={cn(
+                              ms.mgmtRow,
+                              i.archivedAt && ms.mgmtRowMuted,
+                              'flex-col items-stretch gap-3 p-4',
+                            )}
                           >
-                            <SettingsActionForm action={action('iteration', i.id)} className="app-inline-form w-full">
+                            <SettingsActionForm
+                              action={action('iteration', i.id)}
+                              className={cn(ws.appInlineForm, 'w-full')}
+                            >
                               {iterationFields(i)}
-                              <PendingSubmitButton className="ws-btn h-9" pendingLabel={t('set.common.saving')}>
+                              <PendingSubmitButton
+                                className={ws.wsBtn({ size: 'inline' })}
+                                pendingLabel={t('set.common.saving')}
+                              >
                                 {t('set.page.saveIter')}
                               </PendingSubmitButton>
                             </SettingsActionForm>
                             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2.5">
                               <div className="flex items-center gap-2">
                                 {i.archivedAt ? (
-                                  <span className="app-chip app-chip-warn">{t('set.page.archived')}</span>
+                                  <span className={ws.appChip('warn')}>{t('set.page.archived')}</span>
                                 ) : (
                                   <span className="text-xs text-[var(--ws-text-muted)]">
                                     {t('set.page.activeIter')}
@@ -225,21 +237,24 @@ export default async function SettingsPage({
                 </div>
               </section>
 
-              <section id="settings-statuses" className="app-card relative scroll-mt-6">
-                <div className="app-card-header">
-                  <h2 className="app-card-title scroll-mt-6" id="project-statuses">
+              <section id="settings-statuses" className={cn(ws.appCard, 'relative scroll-mt-6')}>
+                <div className={ws.appCardHeader}>
+                  <h2 className={cn(ws.appCardTitle, 'scroll-mt-6')} id="project-statuses">
                     {t('set.page.statuses')}
                   </h2>
-                  <span className="app-card-meta">
+                  <span className={ws.appCardMeta}>
                     {t('set.page.statusMeta', { n: visibleStatuses.length })}
                     {selectedType ? t('set.page.statusMetaFiltered') : ''}
                   </span>
                 </div>
-                <div className="app-card-body">
+                <div className={ws.appCardBody}>
                   <SettingsSectionProvider>
-                    <nav className="mgmt-workflow-types mgmt-status-filter" aria-label={t('set.page.statusFilterAria')}>
+                    <nav
+                      className={cn(ms.mgmtWorkflowTypes, ms.mgmtStatusFilter)}
+                      aria-label={t('set.page.statusFilterAria')}
+                    >
                       <Link
-                        className="ws-btn"
+                        className={ws.wsBtn()}
                         scroll={false}
                         aria-current={selectedType ? undefined : 'true'}
                         href={`/projects/${projectId}/settings#project-statuses`}
@@ -248,7 +263,7 @@ export default async function SettingsPage({
                       </Link>
                       {itemTypeSchema.options.map((type) => (
                         <Link
-                          className="ws-btn"
+                          className={ws.wsBtn()}
                           scroll={false}
                           key={type}
                           aria-current={type === selectedType ? 'true' : undefined}
@@ -259,27 +274,31 @@ export default async function SettingsPage({
                       ))}
                     </nav>
 
-                    <div className="mgmt-status-grid app-label mb-1.5" aria-hidden="true">
+                    <div className={cn(ms.mgmtStatusGrid, ws.appLabel, 'mb-1.5')} aria-hidden="true">
                       <span>{t('set.page.statusName')}</span>
                       <span>{t('set.page.statusCategory')}</span>
                       <span>{t('set.page.statusColor')}</span>
                       <span>{t('shl.wk.applicableTypes')}</span>
                       <span className="col-span-2">{t('tbl.row.actions')}</span>
                     </div>
-                    <SettingsActionForm action={action('status')} resetOnSuccess className="mgmt-status-grid mb-3">
-                      <label className="app-field">
+                    <SettingsActionForm
+                      action={action('status')}
+                      resetOnSuccess
+                      className={cn(ms.mgmtStatusGrid, 'mb-3')}
+                    >
+                      <label className={ws.appField}>
                         <span className="sr-only">{t('set.page.newStatusName')}</span>
                         <input
-                          className="app-input"
+                          className={ws.appInput}
                           name="name"
                           required
                           maxLength={120}
                           placeholder={t('set.page.newStatusPh')}
                         />
                       </label>
-                      <label className="app-field">
+                      <label className={ws.appField}>
                         <span className="sr-only">{t('set.page.statusCategory')}</span>
-                        <select className="app-select" name="category">
+                        <select className={ws.appSelect} name="category">
                           {statusCategorySchema.options.map((c) => (
                             <option key={c} value={c}>
                               {t(categoryNameKeys[c])}
@@ -287,9 +306,9 @@ export default async function SettingsPage({
                           ))}
                         </select>
                       </label>
-                      <label className="app-field">
+                      <label className={ws.appField}>
                         <span className="sr-only">{t('set.page.statusColor')}</span>
-                        <select className="app-select" name="color" defaultValue="">
+                        <select className={ws.appSelect} name="color" defaultValue="">
                           <option value="">{t('set.page.colorDefault')}</option>
                           {statusColorOptions.map((c) => (
                             <option key={c.value} value={c.value}>
@@ -301,42 +320,37 @@ export default async function SettingsPage({
 
                       <StatusTypeFields key={selectedType} types={selectedType ? [selectedType] : undefined} />
                       <PendingSubmitButton
-                        className="ws-btn ws-btn-primary col-span-2 justify-self-start"
+                        className={ws.wsBtn({ variant: 'primary' }, 'col-span-2 justify-self-start')}
                         pendingLabel={t('set.page.adding')}
                       >
                         {t('set.page.addStatus')}
                       </PendingSubmitButton>
                     </SettingsActionForm>
-                    <ol className="mgmt-list">
+                    <ol className={ms.mgmtList}>
                       {visibleStatuses.map((s) => (
-                        <li
-                          key={s.id}
-                          className={
-                            s.enabled ? 'mgmt-row mgmt-status-grid' : 'mgmt-row mgmt-status-grid mgmt-row-muted'
-                          }
-                        >
+                        <li key={s.id} className={cn(ms.mgmtStatusGridRow, !s.enabled && ms.mgmtRowMuted)}>
                           <SettingsActionForm action={action('status', s.id)} className="contents">
-                            <label className="app-field">
+                            <label className={ws.appField}>
                               <span className="sr-only">{t('set.page.statusName')}</span>
                               <StatusNameInput key={s.name} name={s.name} />
                             </label>
                             <span
-                              className="ws-status-pill justify-self-start"
+                              className={cn(ws.wsStatusPill, 'justify-self-start')}
                               data-category={s.category}
                               data-status-color={resolveStatusColor(s.color, s.category)}
                             >
                               <span
-                                className="ws-status-dot"
+                                className={ws.wsStatusDot}
                                 data-status-color={resolveStatusColor(s.color, s.category)}
                                 aria-hidden="true"
                               />
                               {t(categoryNameKeys[s.category])}
                             </span>
-                            <label className="app-field">
+                            <label className={ws.appField}>
                               <span className="sr-only">{t('set.page.color')}</span>
                               <select
                                 key={s.color ?? ''}
-                                className="app-select"
+                                className={ws.appSelect}
                                 name="color"
                                 defaultValue={s.color ?? ''}
                               >
@@ -350,7 +364,7 @@ export default async function SettingsPage({
                             </label>
                             <StatusTypeFields key={s.applicableTypes.join()} types={s.applicableTypes} />
                             <PendingSubmitButton
-                              className="ws-btn justify-self-start"
+                              className={ws.wsBtn(undefined, 'justify-self-start')}
                               pendingLabel={t('set.common.saving')}
                             >
                               {t('set.page.save')}
@@ -381,11 +395,11 @@ export default async function SettingsPage({
                             {itemTypeSchema.options
                               .filter((type) => workflow.typeDefaults[type] === s.id)
                               .map((type) => (
-                                <span key={type} className="app-chip app-chip-primary">
+                                <span key={type} className={ws.appChip('primary')}>
                                   {t('set.page.typeDefault', { type: typeLabels[type] })}
                                 </span>
                               ))}
-                            {!s.enabled && <span className="app-chip app-chip-muted">{t('set.cf.disabledChip')}</span>}
+                            {!s.enabled && <span className={ws.appChip('muted')}>{t('set.cf.disabledChip')}</span>}
                           </div>
                         </li>
                       ))}
@@ -394,31 +408,34 @@ export default async function SettingsPage({
                 </div>
               </section>
 
-              <section id="settings-members" className="app-card scroll-mt-6">
-                <div className="app-card-header">
-                  <h2 className="app-card-title">{t('set.page.members')}</h2>
-                  <span className="app-card-meta">{t('set.page.memberCount', { n: activeMembersCount })}</span>
+              <section id="settings-members" className={cn(ws.appCard, 'scroll-mt-6')}>
+                <div className={ws.appCardHeader}>
+                  <h2 className={ws.appCardTitle}>{t('set.page.members')}</h2>
+                  <span className={ws.appCardMeta}>{t('set.page.memberCount', { n: activeMembersCount })}</span>
                 </div>
-                <div className="app-card-body">
+                <div className={ws.appCardBody}>
                   <SettingsSectionProvider>
-                    <div className="mgmt-create-strip">
-                      <SettingsActionForm action={action('member-add')} resetOnSuccess className="app-inline-form">
-                        <label className="app-field mgmt-field-grow">
-                          <span className="app-label">{t('set.page.memberLogin')}</span>
+                    <div className={ms.mgmtCreateStrip}>
+                      <SettingsActionForm action={action('member-add')} resetOnSuccess className={ws.appInlineForm}>
+                        <label className={cn(ws.appField, ms.mgmtFieldGrow)}>
+                          <span className={ws.appLabel}>{t('set.page.memberLogin')}</span>
                           <input
-                            className="app-input"
+                            className={ws.appInput}
                             name="login"
                             maxLength={120}
                             required
                             placeholder={t('set.page.memberLoginPh')}
                           />
                         </label>
-                        <PendingSubmitButton className="ws-btn ws-btn-primary h-9" pendingLabel={t('set.page.adding')}>
+                        <PendingSubmitButton
+                          className={ws.wsBtn({ variant: 'primary', size: 'inline' })}
+                          pendingLabel={t('set.page.adding')}
+                        >
                           {t('set.page.addMember')}
                         </PendingSubmitButton>
                       </SettingsActionForm>
                     </div>
-                    <ul className="mgmt-list">
+                    <ul className={ms.mgmtList}>
                       {members.map((m) => {
                         const roleLabel = m.active
                           ? m.role === 'admin'
@@ -426,18 +443,12 @@ export default async function SettingsPage({
                             : t('set.page.roleMember')
                           : t('set.page.roleLeft');
                         return (
-                          <li key={m.id} className={m.active ? 'mgmt-row' : 'mgmt-row mgmt-row-muted'}>
-                            <div className="mgmt-row-main">
-                              <span className="mgmt-row-title">{m.displayName}</span>
-                              <span className="mgmt-dot-sep">{' · '}</span>
+                          <li key={m.id} className={cn(ms.mgmtRow, !m.active && ms.mgmtRowMuted)}>
+                            <div className={ms.mgmtRowMain}>
+                              <span className={ms.mgmtRowTitle}>{m.displayName}</span>
+                              <span className={ms.mgmtDotSep}>{' · '}</span>
                               <span
-                                className={
-                                  m.active
-                                    ? m.role === 'admin'
-                                      ? 'app-chip app-chip-primary'
-                                      : 'app-chip'
-                                    : 'app-chip app-chip-muted'
-                                }
+                                className={ws.appChip(!m.active ? 'muted' : m.role === 'admin' ? 'primary' : 'default')}
                               >
                                 {roleLabel}
                               </span>

@@ -9,7 +9,9 @@ import { useLocale } from '@/ui/i18n/locale-context';
 import { MemberCombobox } from '@/ui/workspace/member-combobox';
 import { PrioritySelect } from '@/ui/workspace/priority-select';
 import { StatusSelect } from '@/ui/workspace/status-select';
+import { wsBtn } from '@/ui/workspace/styles';
 import { BulkCustomFieldPopover } from './bulk-custom-field-popover';
+import * as ts from './styles';
 
 type Props = {
   slot?: HTMLElement | null;
@@ -45,8 +47,11 @@ export function BulkActionBar({
     ? 'h-8 px-2 text-xs @max-[900px]:min-w-0 @max-[900px]:gap-0.5 @max-[900px]:px-1 @min-[1000px]:h-9 @min-[1000px]:px-2.5 @min-[1000px]:text-[13px]'
     : undefined;
   const button = slot
-    ? 'ws-btn h-8 px-2 text-xs @max-[900px]:px-1 @min-[1000px]:h-9 @min-[1000px]:px-2.5 @min-[1000px]:text-[13px]'
-    : 'ws-btn ws-btn-sm';
+    ? wsBtn(
+        undefined,
+        'h-8 px-2 text-xs @max-[900px]:px-1 @min-[1000px]:h-9 @min-[1000px]:px-2.5 @min-[1000px]:text-[13px]',
+      )
+    : wsBtn({ size: 'sm' });
 
   const bar = (
     <div
@@ -67,7 +72,8 @@ export function BulkActionBar({
       >
         <span
           className={cn(
-            'ws-bulk-count shrink-0',
+            ts.wsBulkCount,
+            'shrink-0',
             slot &&
               'inline-flex h-7 items-center rounded-full bg-[var(--ws-primary)] px-2.5 text-xs font-semibold text-primary-foreground @max-[900px]:px-1.5',
           )}
@@ -122,7 +128,7 @@ export function BulkActionBar({
         </button>
         <button
           type="button"
-          className={cn(button, 'ws-bulk-archive')}
+          className={cn(button, ts.wsBulkArchive)}
           disabled={pending}
           onClick={() => onQuickUpdate({ kind: 'archive' })}
         >
@@ -131,7 +137,7 @@ export function BulkActionBar({
       </div>
       <button
         type="button"
-        className={cn(button, 'ws-bulk-clear shrink-0')}
+        className={cn(button, ts.wsBulkClear, 'shrink-0')}
         disabled={pending}
         onClick={onClearSelection}
       >

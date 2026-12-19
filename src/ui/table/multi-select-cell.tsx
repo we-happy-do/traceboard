@@ -9,6 +9,7 @@ import { useLocale } from '../i18n/locale-context';
 import type { Id } from '@/shared/contracts';
 import type { CustomFieldDef, CustomFieldOption } from '@/shared/work-item-types';
 import { CustomFieldDot, CustomFieldTag } from '../workspace/custom-field-tag';
+import { wsBtn } from '../workspace/styles';
 
 type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
 const defaultT: Translate = (key, params) => translate('zh-CN', key, params);
@@ -336,7 +337,7 @@ export function MultiSelectCell({ def, selectedIds, ariaLabel, disabled = false,
           <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
             <button
               type="button"
-              className="ws-btn h-[26px] px-2 text-xs"
+              className={wsBtn(undefined, 'h-[26px] px-2 text-xs')}
               disabled={isBusy || def.required}
               title={def.required ? t('tbl.row.requiredNoClear') : undefined}
               onClick={() => {
@@ -350,7 +351,7 @@ export function MultiSelectCell({ def, selectedIds, ariaLabel, disabled = false,
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                className="ws-btn h-[26px] px-2 text-xs"
+                className={wsBtn(undefined, 'h-[26px] px-2 text-xs')}
                 disabled={isBusy}
                 onClick={() => setOpen(false)}
               >
@@ -358,7 +359,7 @@ export function MultiSelectCell({ def, selectedIds, ariaLabel, disabled = false,
               </button>
               <button
                 type="button"
-                className="ws-btn ws-btn-primary h-[26px] px-2 text-xs"
+                className={wsBtn({ variant: 'primary' }, 'h-[26px] px-2 text-xs')}
                 disabled={isBusy || Boolean(requiredAlert)}
                 onClick={() => {
                   void handleSave();

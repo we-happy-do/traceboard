@@ -9,6 +9,7 @@ import type { CustomFieldDef } from '@/shared/work-item-types';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { getColumnHeaderLabels, getColumnLabels } from './config';
 import { SortableColumnHeader } from './sortable-column-header';
+import * as ts from './styles';
 import { TriCheckbox } from './table-controls';
 import type { ResizeHandleBindings } from './use-column-resize';
 
@@ -78,9 +79,9 @@ export function WorkTableHeader({
 
   return (
     <div role="rowgroup" className="work-table-head">
-      <div role="row" className="work-table-row work-table-header-row">
+      <div role="row" className={cn(ts.workTableRow, 'work-table-header-row')}>
         {!locked && (
-          <div role="columnheader" className="work-table-th work-col-check">
+          <div role="columnheader" className={cn(ts.workTableTh, ts.workColCheck)}>
             <TriCheckbox
               state={selectionState}
               ariaLabel={t('tbl.row.selectAllList')}
@@ -115,10 +116,10 @@ export function WorkTableHeader({
               aria-sort={ariaSort}
               title={sortable ? undefined : fullLabel}
               className={cn(
-                'work-table-th',
+                ts.workTableTh,
                 isTitle && 'work-title',
                 isTitle && titlePinned && 'work-table-pinned',
-                isCentered && 'work-col-center',
+                isCentered && ts.workColCenter,
               )}
             >
               {sortable ? (
@@ -136,10 +137,10 @@ export function WorkTableHeader({
             </div>
           );
         })}
-        <div role="columnheader" className="work-table-th work-col-action">
+        <div role="columnheader" className={cn(ts.workTableTh, ts.workColAction)}>
           <span className="sr-only">{t('tbl.row.actions')}</span>
         </div>
-        <div aria-hidden="true" className="work-table-filler" />
+        <div aria-hidden="true" className={ts.workTableFillerHead} />
       </div>
     </div>
   );

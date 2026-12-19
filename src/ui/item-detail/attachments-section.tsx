@@ -11,7 +11,9 @@ import type { Id } from '@/shared/contracts';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { LocalTime } from '@/ui/reporting/local-time';
 import { notifySuccess } from '@/ui/workspace/toast';
+import * as ws from '@/ui/workspace/styles';
 import type { LightboxImage } from './attachment-lightbox';
+import * as ds from './styles';
 import {
   extractDroppedFiles,
   hasTransferFiles,
@@ -213,19 +215,19 @@ export function AttachmentsSection({
 
   return (
     <section
-      className="app-card item-collaboration-card"
+      className={cn(ws.appCardFlush, ds.itemCollaborationCard)}
       aria-labelledby={headingId}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div className="app-card-header">
+      <div className={ws.appCardHeaderFlush}>
         <div className="flex min-w-0 items-center gap-2">
-          <h2 id={headingId} className="app-card-title">
+          <h2 id={headingId} className={ws.appCardTitle}>
             {t('dtl.att.heading')}
           </h2>
-          <span className="app-card-meta tabular-nums">
+          <span className={cn(ws.appCardMeta, 'tabular-nums')}>
             {attachments.length} / {ATTACHMENT_MAX_COUNT_PER_ITEM}
           </span>
         </div>
@@ -260,7 +262,7 @@ export function AttachmentsSection({
         )}
       </div>
 
-      <div className="app-card-body flex min-w-0 flex-col gap-3 has-[>.sr-only:only-child]:p-0">
+      <div className={cn(ws.appCardBodyFlush, 'flex min-w-0 flex-col gap-3 has-[>.sr-only:only-child]:p-0')}>
         {dragging && canUpload && (
           <div className="rounded-[var(--ws-radius-sm)] border-2 border-dashed border-[var(--ws-primary)] bg-[var(--ws-primary-soft)] px-3 py-2 text-center text-xs font-medium text-[var(--ws-primary)]">
             {t('dtl.att.dropHint')}
@@ -274,13 +276,13 @@ export function AttachmentsSection({
         )}
 
         {error && (
-          <p role="alert" className="ws-alert m-0">
+          <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
             {error}
           </p>
         )}
 
         {attachments.length === 0 ? (
-          <p className={readOnly ? 'item-collaboration-empty' : 'sr-only'}>
+          <p className={readOnly ? ds.itemCollaborationEmpty : 'sr-only'}>
             {readOnly ? t('dtl.att.emptyReadOnly') : t('dtl.att.empty')}
           </p>
         ) : (
@@ -407,7 +409,7 @@ export function AttachmentsSection({
                 <DialogTitle>{t('dtl.att.confirmTitle')}</DialogTitle>
                 <button
                   type="button"
-                  className="ws-btn shrink-0 px-2"
+                  className={ws.wsBtn(undefined, 'shrink-0 px-2')}
                   aria-label={t('dtl.att.closeDialog')}
                   disabled={deleting}
                   onClick={() => {
@@ -430,7 +432,7 @@ export function AttachmentsSection({
                   </p>
                 )}
                 {deleteError && (
-                  <p role="alert" className="ws-alert m-0">
+                  <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
                     {deleteError}
                   </p>
                 )}

@@ -3,7 +3,9 @@
 import type { WorkItem } from '@/shared/work-item-types';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { getColumnLabels, getPriorityLabelsT, getTypeLabelsT } from '@/ui/table/config';
+import { appField } from '@/ui/workspace/styles';
 import { ExternalSourceField } from './external-source-field';
+import * as ds from './styles';
 
 type Props = {
   inline?: boolean;
@@ -44,9 +46,9 @@ export function ReadonlyRailFields({
   return (
     <>
       {rows.map(([label, value, title]) => (
-        <div key={label} className="app-field">
-          <span className="item-rail-label">{label}</span>
-          <div className="item-readonly-value" title={title}>
+        <div key={label} className={appField}>
+          <span className={ds.itemRailLabel}>{label}</span>
+          <div className={ds.itemReadonlyValue} title={title}>
             {label === t('dtl.ed.scope') ? <span className="truncate">{value}</span> : value}
           </div>
         </div>

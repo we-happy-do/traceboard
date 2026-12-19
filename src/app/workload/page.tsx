@@ -15,6 +15,7 @@ import {
 import { loadItemDetailPayload } from '@/server/work-items/detail';
 import { AppTopBar } from '@/ui/shell/app-topbar';
 import { WorkloadDashboard, type WorkloadAlertFilter } from '@/ui/workload/workload-dashboard';
+import { wlContainer } from '@/ui/workload/styles';
 import { getPageWorkspaceAdmin, requirePageActor } from '@/actions/session';
 import {
   changeWorkloadItemArchiveAction,
@@ -252,7 +253,7 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
       visibleIds={workload.visibleProjects.map((project) => project.id)}
     >
       <AppTopBar title={translate(locale, 'app.title')} />
-      <main className="wl-container">
+      <main className={wlContainer}>
         <Suspense fallback={null}>
           <WorkloadDashboard
             workload={workload}

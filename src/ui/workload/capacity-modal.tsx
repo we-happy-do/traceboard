@@ -13,7 +13,10 @@ import {
 } from '@/components/ui/dialog';
 import type { Id } from '@/shared/contracts';
 import type { MonthCapacitySnapshot } from '@/server/reporting/capacity';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { appInput, wsBtn, wsScrollX } from '@/ui/workspace/styles';
+import { wlLinkBtn, wlModalBox, wlModalSection, wlModalSectionTitle, wlModalTable } from './styles';
 
 export type CapacityModalMember = {
   userId: Id;
@@ -235,20 +238,23 @@ export function CapacityModal({
     }
   };
 
+  const suffixInputClass = cn(appInput, 'w-full pr-12 tabular-nums');
+  const suffixClass = 'pointer-events-none absolute right-2.5 text-[12px] text-muted-foreground';
+
   return (
     <Dialog open={open} preventClose={submitting} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[calc(100vh-3rem)] w-[calc(100vw-2rem)] max-w-[640px]">
-        <form className="wl-modal-form" noValidate onSubmit={handleSubmit}>
-          <DialogHeader className="wl-modal-header items-start px-4 pt-5 pb-4 sm:px-6">
+        <form className="flex max-h-[calc(100vh-48px)] flex-col" noValidate onSubmit={handleSubmit}>
+          <DialogHeader className="flex items-start justify-between gap-3 border-b border-border px-4 pt-5 pb-4 sm:px-6">
             <div>
-              <DialogTitle className="wl-modal-title text-lg font-bold">{t('wl.cap.title')}</DialogTitle>
-              <DialogDescription className="wl-modal-subtitle mt-1 text-xs">
+              <DialogTitle className="m-0 text-lg font-bold text-foreground">{t('wl.cap.title')}</DialogTitle>
+              <DialogDescription className="mt-1 mb-0 text-xs text-[var(--ws-text-secondary)]">
                 {period === 'week' ? t('wl.cap.descWeek', { month }) : t('wl.cap.descMonth', { month })}
               </DialogDescription>
             </div>
             <button
               type="button"
-              className="wl-modal-close"
+              className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[var(--ws-radius-sm)] border-0 bg-transparent text-[20px] leading-none text-muted-foreground hover:bg-muted hover:text-foreground"
               aria-label={t('wl.cap.close')}
               disabled={submitting}
               onClick={handleRequestClose}
@@ -259,25 +265,34 @@ export function CapacityModal({
 
           {error && (
             <div className="px-4 pt-3 sm:px-6">
-              <div className="wl-modal-error" role="alert">
+              <div
+                className="rounded-[var(--ws-radius-sm)] border border-danger-border bg-danger-surface px-3 py-2.5 text-[13px] text-destructive"
+                role="alert"
+              >
                 {error}
               </div>
             </div>
           )}
 
-          <div className="wl-modal-body px-4 sm:px-6" tabIndex={0}>
-            {!snapshot.canEditWorkspace && <div className="wl-modal-permission-note">{t('wl.cap.permissionNote')}</div>}
+          <div className="flex flex-col gap-[18px] overflow-y-auto px-4 py-[18px] sm:px-6" tabIndex={0}>
+            {!snapshot.canEditWorkspace && (
+              <div className="wl-modal-permission-note rounded-[var(--ws-radius-sm)] border border-[var(--ws-status-started-border)] bg-accent px-3 py-[9px] text-[12px] text-[var(--ws-status-started-fg)]">
+                {t('wl.cap.permissionNote')}
+              </div>
+            )}
 
             {/* Section 1: Company Defaults */}
-            <section className="wl-modal-section">
-              <h3 className="wl-modal-section-title">{t('wl.cap.sectionDefaults')}</h3>
-              <div className="wl-modal-box wl-modal-defaults-grid">
-                <label className="wl-modal-field">
-                  <span className="wl-modal-label">{t('wl.cap.defaultMonthlyLabel')}</span>
-                  <div className="wl-input-suffix-wrap">
+            <section className={wlModalSection}>
+              <h3 className={wlModalSectionTitle}>{t('wl.cap.sectionDefaults')}</h3>
+              <div className={cn(wlModalBox, 'grid grid-cols-2 gap-3')}>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-[12px] font-medium text-[var(--ws-text-secondary)]">
+                    {t('wl.cap.defaultMonthlyLabel')}
+                  </span>
+                  <div className="relative flex items-center">
                     <input
                       type="number"
-                      className="app-input wl-modal-num-input"
+                      className={suffixInputClass}
                       min="0.01"
                       max="31"
                       step="0.01"
@@ -285,15 +300,17 @@ export function CapacityModal({
                       disabled={!snapshot.canEditWorkspace || submitting}
                       onChange={(e) => setDefaultMonthly(e.target.value)}
                     />
-                    <span className="wl-input-suffix">{t('wl.cap.perMonth')}</span>
+                    <span className={suffixClass}>{t('wl.cap.perMonth')}</span>
                   </div>
                 </label>
-                <label className="wl-modal-field">
-                  <span className="wl-modal-label">{t('wl.cap.defaultWeeklyLabel')}</span>
-                  <div className="wl-input-suffix-wrap">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-[12px] font-medium text-[var(--ws-text-secondary)]">
+                    {t('wl.cap.defaultWeeklyLabel')}
+                  </span>
+                  <div className="relative flex items-center">
                     <input
                       type="number"
-                      className="app-input wl-modal-num-input"
+                      className={suffixInputClass}
                       min="0.01"
                       max="7"
                       step="0.01"
@@ -301,21 +318,23 @@ export function CapacityModal({
                       disabled={!snapshot.canEditWorkspace || submitting}
                       onChange={(e) => setDefaultWeekly(e.target.value)}
                     />
-                    <span className="wl-input-suffix">{t('wl.cap.perWeek')}</span>
+                    <span className={suffixClass}>{t('wl.cap.perWeek')}</span>
                   </div>
                 </label>
               </div>
             </section>
 
             {/* Section 2: Specific Month Override */}
-            <section className="wl-modal-section">
-              <h3 className="wl-modal-section-title">{t('wl.cap.sectionMonth', { month })}</h3>
-              <div className="wl-modal-box wl-modal-month-row">
-                <span className="wl-month-pill">{month}</span>
-                <div className="wl-input-suffix-wrap wl-month-input-wrap">
+            <section className={wlModalSection}>
+              <h3 className={wlModalSectionTitle}>{t('wl.cap.sectionMonth', { month })}</h3>
+              <div className={cn(wlModalBox, 'flex flex-wrap items-center gap-2.5')}>
+                <span className="inline-flex h-9 items-center rounded-[var(--ws-radius-sm)] border border-border bg-card px-2.5 text-[13px] font-semibold tabular-nums">
+                  {month}
+                </span>
+                <div className="relative flex w-24 items-center">
                   <input
                     type="number"
-                    className="app-input wl-modal-num-input"
+                    className={suffixInputClass}
                     aria-label={t('wl.cap.ariaMonthDays', { month })}
                     min="0.01"
                     max="31"
@@ -325,12 +344,14 @@ export function CapacityModal({
                     disabled={!snapshot.canEditWorkspace || submitting}
                     onChange={(e) => setMonthOverrideText(e.target.value)}
                   />
-                  <span className="wl-input-suffix">{t('wl.cap.dayUnit')}</span>
+                  <span className={suffixClass}>{t('wl.cap.dayUnit')}</span>
                 </div>
-                <span className="wl-modal-helper">{t('wl.cap.monthHelper')}</span>
+                <span className="min-w-[160px] flex-1 text-[12px] text-[var(--ws-text-secondary)]">
+                  {t('wl.cap.monthHelper')}
+                </span>
                 <button
                   type="button"
-                  className="wl-link-btn"
+                  className={wlLinkBtn}
                   disabled={!snapshot.canEditWorkspace || submitting || monthOverrideText === ''}
                   onClick={() => setMonthOverrideText('')}
                 >
@@ -340,20 +361,27 @@ export function CapacityModal({
             </section>
 
             {/* Section 3: Member Personal Overrides */}
-            <section className="wl-modal-section">
-              <h3 className="wl-modal-section-title">{t('wl.cap.sectionMembers', { month })}</h3>
-              <p className="wl-modal-section-desc">{t('wl.cap.membersDesc', { days: effectiveCompanyPreview })}</p>
+            <section className={wlModalSection}>
+              <h3 className={wlModalSectionTitle}>{t('wl.cap.sectionMembers', { month })}</h3>
+              <p className="m-0 text-[12px] text-[var(--ws-text-secondary)]">
+                {t('wl.cap.membersDesc', { days: effectiveCompanyPreview })}
+              </p>
               {activeMembers.length === 0 ? (
-                <div className="wl-modal-box wl-modal-empty">{t('wl.cap.noMembers')}</div>
+                <div className={cn(wlModalBox, 'text-center text-[13px] text-muted-foreground')}>
+                  {t('wl.cap.noMembers')}
+                </div>
               ) : (
-                <div className="ws-scroll-x wl-modal-table-wrap" tabIndex={0}>
-                  <table className="wl-modal-table">
+                <div
+                  className={cn(wsScrollX, 'rounded-[var(--ws-radius-md)] border border-border bg-card')}
+                  tabIndex={0}
+                >
+                  <table className={wlModalTable}>
                     <thead>
                       <tr>
                         <th scope="col">{t('wl.cap.colMember')}</th>
                         <th scope="col">{t('wl.cap.colAvailable')}</th>
                         <th scope="col">{t('wl.cap.colNote')}</th>
-                        <th scope="col" className="wl-modal-op-col">
+                        <th scope="col" className="!text-right whitespace-nowrap">
                           {t('wl.cap.colActions')}
                         </th>
                       </tr>
@@ -365,11 +393,15 @@ export function CapacityModal({
                         const hasOverride = draft.daysText.trim() !== '';
                         return (
                           <tr key={member.userId}>
-                            <td className="wl-modal-member-name">{member.displayName}</td>
+                            <td className="font-semibold whitespace-nowrap">{member.displayName}</td>
                             <td>
                               <input
                                 type="number"
-                                className={`app-input wl-modal-member-days${hasOverride ? ' wl-input-overridden' : ''}`}
+                                className={cn(
+                                  appInput,
+                                  'w-[84px] tabular-nums',
+                                  hasOverride && 'border-primary bg-accent',
+                                )}
                                 aria-label={t('wl.cap.ariaMemberDays', { name: member.displayName, month })}
                                 min="0"
                                 max="31"
@@ -383,7 +415,7 @@ export function CapacityModal({
                             <td>
                               <input
                                 type="text"
-                                className="app-input wl-modal-member-note"
+                                className={cn(appInput, 'w-full min-w-[150px]')}
                                 aria-label={t('wl.cap.ariaMemberNote', { name: member.displayName })}
                                 maxLength={120}
                                 placeholder={t('wl.cap.notePlaceholder')}
@@ -392,20 +424,20 @@ export function CapacityModal({
                                 onChange={(e) => updateMemberDraft(member.userId, { note: e.target.value })}
                               />
                             </td>
-                            <td className="wl-modal-op-col">
+                            <td className="!text-right whitespace-nowrap">
                               {!canEditRow ? (
-                                <span className="wl-modal-muted">{t('wl.cap.viewOnly')}</span>
+                                <span className="text-[12px] text-muted-foreground">{t('wl.cap.viewOnly')}</span>
                               ) : hasOverride ? (
                                 <button
                                   type="button"
-                                  className="wl-link-btn"
+                                  className={wlLinkBtn}
                                   disabled={submitting}
                                   onClick={() => updateMemberDraft(member.userId, { daysText: '', note: '' })}
                                 >
                                   {t('wl.cap.reset')}
                                 </button>
                               ) : (
-                                <span className="wl-modal-muted">{t('wl.cap.inheritDefault')}</span>
+                                <span className="text-[12px] text-muted-foreground">{t('wl.cap.inheritDefault')}</span>
                               )}
                             </td>
                           </tr>
@@ -418,13 +450,13 @@ export function CapacityModal({
             </section>
           </div>
 
-          <DialogFooter className="wl-modal-footer flex-wrap justify-between gap-2.5 px-4 py-3.5 sm:px-6">
-            <span className="wl-modal-footer-hint">{t('wl.cap.footerHint')}</span>
-            <div className="wl-modal-footer-actions ml-auto">
-              <button type="button" className="ws-btn" disabled={submitting} onClick={handleRequestClose}>
+          <DialogFooter className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border bg-[var(--ws-surface-subtle)] px-4 py-3.5 sm:px-6">
+            <span className="text-[12px] text-muted-foreground">{t('wl.cap.footerHint')}</span>
+            <div className="ml-auto flex items-center gap-2">
+              <button type="button" className={wsBtn()} disabled={submitting} onClick={handleRequestClose}>
                 {t('wl.cap.cancel')}
               </button>
-              <button type="submit" className="ws-btn ws-btn-primary" disabled={submitting}>
+              <button type="submit" className={wsBtn({ variant: 'primary' })} disabled={submitting}>
                 {submitting ? t('wl.cap.saving') : t('wl.cap.save')}
               </button>
             </div>

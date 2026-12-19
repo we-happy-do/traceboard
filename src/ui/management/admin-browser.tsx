@@ -10,7 +10,10 @@ import {
   AdminCreatePendingContext,
   AdminCreateProtectBackdropContext,
 } from './admin-create-project-form';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ws from '@/ui/workspace/styles';
+import * as ms from './styles';
 
 export type AdminSection = 'accounts' | 'projects' | 'tokens';
 const ADMIN_SECTIONS: readonly AdminSection[] = ['accounts', 'projects', 'tokens'];
@@ -208,13 +211,13 @@ export function AdminBrowser({ initialSection = 'accounts', sections }: AdminBro
 
   return (
     <div className="mgmt-browser flex flex-col gap-4">
-      <div className="mgmt-section-head mb-0 flex flex-wrap items-start justify-between gap-3">
+      <div className={cn(ms.mgmtSectionHead, 'mb-0 flex flex-wrap items-start justify-between gap-3')}>
         <div>
-          <h1 className="mgmt-page-title">{t('adm.browser.title')}</h1>
+          <h1 className={ms.mgmtPageTitle}>{t('adm.browser.title')}</h1>
           <p className="mt-1 mb-0 text-[13px] text-[var(--ws-text-secondary)]">{t('adm.browser.subtitle')}</p>
         </div>
         {current.createSlot && current.createLabel && (
-          <button type="button" className="ws-btn ws-btn-primary" onClick={() => setCreateOpen(true)}>
+          <button type="button" className={ws.wsBtn({ variant: 'primary' })} onClick={() => setCreateOpen(true)}>
             <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
             <span>{current.createLabel}</span>
           </button>
@@ -222,7 +225,7 @@ export function AdminBrowser({ initialSection = 'accounts', sections }: AdminBro
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label={t('adm.browser.tablistAria')} className="report-segment">
+        <div role="tablist" aria-label={t('adm.browser.tablistAria')} className={ws.reportSegment}>
           {ADMIN_SECTIONS.map((key) => {
             const cfg = sections[key];
             const selected = section === key;
@@ -238,7 +241,7 @@ export function AdminBrowser({ initialSection = 'accounts', sections }: AdminBro
                 aria-selected={selected}
                 aria-controls="admin-panel"
                 data-active={selected ? 'true' : undefined}
-                className="report-segment-btn"
+                className={ws.reportSegmentBtn}
                 onClick={() => switchSection(key)}
                 onKeyDown={(e) => handleTabKeyDown(e, key)}
               >
@@ -260,7 +263,7 @@ export function AdminBrowser({ initialSection = 'accounts', sections }: AdminBro
             <input
               ref={searchInputRef}
               type="search"
-              className="app-input w-full pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden"
+              className={cn(ws.appInput, 'w-full pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden')}
               aria-label={current.searchLabel}
               placeholder={current.searchPlaceholder}
               value={query}
@@ -279,7 +282,7 @@ export function AdminBrowser({ initialSection = 'accounts', sections }: AdminBro
           </div>
 
           <select
-            className="app-select w-36 shrink-0"
+            className={cn(ws.appSelect, 'w-36 shrink-0')}
             aria-label={current.stateFilterLabel}
             value={stateFilter}
             onChange={(e) => updateStateFilter(e.target.value)}
@@ -300,8 +303,13 @@ export function AdminBrowser({ initialSection = 'accounts', sections }: AdminBro
         aria-labelledby={`admin-tab-${section}`}
         className="overflow-hidden rounded-[var(--ws-radius-md)] border border-border bg-card"
       >
-        <div className="mgmt-browser-grid border-b border-border bg-[var(--ws-surface-subtle)] px-4 py-2.5 text-xs font-medium text-[var(--ws-text-muted)]">
-          <div className="mgmt-browser-summary">
+        <div
+          className={cn(
+            ms.mgmtBrowserGrid,
+            'border-b border-border bg-[var(--ws-surface-subtle)] px-4 py-2.5 text-xs font-medium text-[var(--ws-text-muted)]',
+          )}
+        >
+          <div className={ms.mgmtBrowserSummary}>
             {current.columnHeaders.map((header) => (
               <span key={header}>{header}</span>
             ))}
@@ -310,12 +318,12 @@ export function AdminBrowser({ initialSection = 'accounts', sections }: AdminBro
         </div>
 
         {filteredRows.length === 0 ? (
-          <div className="mgmt-empty-row flex flex-col items-center gap-2.5 py-10">
+          <div className={cn(ms.mgmtEmptyRow, 'flex flex-col items-center gap-2.5 py-10')}>
             <p className="m-0 text-sm text-[var(--ws-text-secondary)]">
               {isFiltered ? current.emptyFilterText : current.emptyText}
             </p>
             {isFiltered && (
-              <button type="button" className="ws-btn" onClick={resetFilters}>
+              <button type="button" className={ws.wsBtn()} onClick={resetFilters}>
                 {t('adm.browser.clearFilters')}
               </button>
             )}
@@ -325,9 +333,9 @@ export function AdminBrowser({ initialSection = 'accounts', sections }: AdminBro
             {filteredRows.map((row) => (
               <li
                 key={row.id}
-                className="mgmt-browser-grid px-4 py-3 transition-colors hover:bg-[var(--ws-surface-subtle)]"
+                className={cn(ms.mgmtBrowserGrid, 'px-4 py-3 transition-colors hover:bg-[var(--ws-surface-subtle)]')}
               >
-                <div className="mgmt-browser-summary min-w-0">{row.summary}</div>
+                <div className={cn(ms.mgmtBrowserSummary, 'min-w-0')}>{row.summary}</div>
                 <div className="flex justify-end">
                   <button
                     type="button"
@@ -378,7 +386,7 @@ export function AdminBrowser({ initialSection = 'accounts', sections }: AdminBro
                 </div>
                 <button
                   type="button"
-                  className="ws-btn px-2"
+                  className={ws.wsBtn(undefined, 'px-2')}
                   aria-label={t('adm.browser.closeDrawerAria')}
                   onClick={() => setSelectedId(null)}
                 >
@@ -422,7 +430,7 @@ export function AdminBrowser({ initialSection = 'accounts', sections }: AdminBro
                       </div>
                       <button
                         type="button"
-                        className="ws-btn px-2"
+                        className={ws.wsBtn(undefined, 'px-2')}
                         aria-label={t('adm.browser.closeDialogAria')}
                         disabled={createPending}
                         onClick={() => handleCreateOpenChange(false)}

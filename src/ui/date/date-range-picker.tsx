@@ -6,6 +6,7 @@ import type { DateRange } from 'react-day-picker';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { appField, appLabel } from '@/ui/workspace/styles';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { useCalendarI18n } from './use-calendar-i18n';
 import { formatIsoDate, parseIsoDateStrict } from './date-utils';
@@ -231,8 +232,8 @@ export function DateRangePicker({
           className,
         )}
       >
-        <div className="app-field min-w-0">
-          <label htmlFor={startId} className="app-label">
+        <div className={appField}>
+          <label htmlFor={startId} className={appLabel}>
             {t('date.startDate')}
           </label>
           <div ref={startShellRef} className={inputShellClass}>
@@ -284,8 +285,8 @@ export function DateRangePicker({
           <ArrowRight size={14} strokeWidth={1.75} />
         </span>
 
-        <div className="app-field min-w-0">
-          <label htmlFor={endId} className="app-label">
+        <div className={appField}>
+          <label htmlFor={endId} className={appLabel}>
             {t('date.endDate')}
           </label>
           <div ref={endShellRef} className={inputShellClass}>

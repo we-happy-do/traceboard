@@ -3,6 +3,8 @@
 import type { ReactNode, FormEventHandler } from 'react';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ws from '@/ui/workspace/styles';
+import * as ds from './styles';
 
 type EditActions = {
   form: string;
@@ -70,14 +72,14 @@ export function DetailReadonlyBanner({
 }) {
   const { t } = useLocale();
   return (
-    <div className="app-status-banner app-status-banner-warn item-archived-banner" role="status">
-      <div className="item-archived-banner-text">
+    <div className={ws.appStatusBanner('warn', ds.itemArchivedBanner)} role="status">
+      <div className={ds.itemArchivedBannerText}>
         <strong>{projectArchived ? t('dtl.ed.projectArchivedBanner') : t('dtl.ed.itemArchivedBanner')}</strong>
         <span>
           · {stageLabel} · {assigneeLabel}
         </span>
       </div>
-      <span className="ws-badge ws-badge-archived">{t('dtl.ed.readOnly')}</span>
+      <span className={ws.wsBadgeArchived}>{t('dtl.ed.readOnly')}</span>
     </div>
   );
 }
@@ -97,9 +99,9 @@ export function DetailReadonlyTitle({
       <h1 className="m-0 min-w-0 flex-1 [overflow-wrap:anywhere] text-[16px] font-semibold text-foreground">
         {headingText}
       </h1>
-      <div className="item-detail-badges">
+      <div className={ds.itemDetailBadges}>
         {children}
-        {archived && <span className="ws-badge ws-badge-archived">{t('dtl.archived')}</span>}
+        {archived && <span className={ws.wsBadgeArchived}>{t('dtl.archived')}</span>}
       </div>
     </div>
   );
@@ -127,7 +129,7 @@ export function DetailLayout({
     <form onSubmit={edit.onArchive}>
       <button
         type="submit"
-        className="ws-btn app-btn-danger h-7 shrink-0 px-2.5 text-[12px]"
+        className={ws.wsBtn({ variant: 'danger' }, 'h-7 shrink-0 px-2.5 text-[12px]')}
         title={edit.dirty ? t('dtl.ed.archiveDirtyHint') : t('dtl.ed.archiveHint')}
         disabled={edit.pending || edit.dirty}
       >
@@ -143,7 +145,8 @@ export function DetailLayout({
           {heading}
           <aside
             className={cn(
-              'item-detail-props flex-none border-y border-border bg-[var(--ws-surface-subtle)] px-3 py-2',
+              ds.itemDetailProps,
+              'flex-none border-y border-border bg-[var(--ws-surface-subtle)] px-3 py-2',
               '[&_.app-field]:min-w-0 [&_.app-field]:gap-0.5 [&_.app-field]:[overflow-wrap:anywhere]',
               '[&_.app-field>[role=combobox]]:h-7 [&_.app-field>[role=combobox]]:min-w-0 [&_.app-field>[role=combobox]]:gap-1 [&_.app-field>[role=combobox]]:px-1.5',
               '[&_.app-field>:is(.item-readonly-value,.app-input,.item-cf-multi)]:min-h-7 [&_.app-field>:is(.item-readonly-value,.app-input,.item-cf-multi)]:px-1.5 [&_.app-field>:is(.item-readonly-value,.app-input,.item-cf-multi)]:py-0.5',
@@ -167,18 +170,18 @@ export function DetailLayout({
     );
   return (
     <div
-      className={mode === 'drawer' ? 'item-detail-grid item-detail-grid-drawer' : 'item-detail-grid'}
+      className={cn(ds.itemDetailGrid, mode === 'drawer' && ds.itemDetailGridDrawer)}
       data-readonly={!save || undefined}
     >
-      <div className="item-detail-main max-[900px]:-order-3">
+      <div className={ds.itemDetailMain}>
         {heading}
         {children}
         {save}
       </div>
-      <div className="item-detail-rail max-[900px]:contents">
-        <aside className="item-detail-props max-[900px]:-order-2">{properties}</aside>
+      <div className={ds.itemDetailRail}>
+        <aside className={ds.itemDetailProps}>{properties}</aside>
         {edit ? (
-          <div className="item-detail-archive max-[900px]:-order-1">
+          <div className={ds.itemDetailArchive}>
             {archive}
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] text-muted-foreground">{t('dtl.ed.archiveHint')}</span>
@@ -215,13 +218,13 @@ function DetailSaveBar({
       }
     >
       {archive}
-      <span role="status" className={cn('item-detail-hint min-w-0 flex-1', inline ? 'text-center' : 'text-left')}>
+      <span role="status" className={cn(ds.itemDetailHint, 'min-w-0 flex-1', inline ? 'text-center' : 'text-left')}>
         {saving ? t('dtl.ed.saving') : dirty ? t('dtl.ed.dirty') : (notice ?? t('dtl.ed.saveHint'))}
       </span>
       <button
         type="submit"
         form={form}
-        className="ws-btn ws-btn-primary h-8 shrink-0 px-3.5 text-[13px]"
+        className={ws.wsBtn({ variant: 'primary' }, 'h-8 shrink-0 px-3.5 text-[13px]')}
         disabled={pending || !dirty}
       >
         {t('dtl.ed.save')}
@@ -241,7 +244,7 @@ export function DetailShell({
 }) {
   return (
     <div
-      className="item-detail-shell"
+      className={ds.itemDetailShell}
       onKeyDown={(event) => {
         if (
           (event.ctrlKey || event.metaKey) &&

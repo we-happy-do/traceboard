@@ -50,15 +50,15 @@ flowchart TD
 
 所有守卫均 100% 离线确定性执行，纳入 `npm run check`（`tests/unit/architecture-guards.test.ts` 与 `tests/unit/css-layers.test.ts` 并在 `.husky/pre-commit` 自动运行）：
 
-| 守卫类别            | 核心规则与当前基线（`tests/arch/ratchet-baseline.json`）                                                                                   | 执行载体                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| **依赖与违禁包**    | 禁止 AntD/MUI/Chakra/Arco/Semi、CSS-in-JS、Prisma/TypeORM/Drizzle、Redux/Zustand、Framer Motion、`@tanstack/react-table`                   | `eslint.config.mjs` + 架构单测             |
-| **迁移不可变**      | `db/migrations/*.sql` 序号从 `001` 连续递增、只增不改，全量登记 SHA-256（现至 `017`）；`pre-commit` 直接拦暂存区 `M/D`                     | 架构单测 + `.husky/pre-commit`             |
-| **CSS 分层与棘轮**  | 仅允许 `src/app/globals.css` 以 `@layer legacy` 导入 10 个既有 CSS（行数只减不增），禁止组件零散导 CSS；静态 `CSSProperties` 仅限 3 处遗留 | `eslint.config.mjs` + CSS/架构单测         |
-| **源文件行数棘轮**  | `src/**/*.{ts,tsx}` 默认上限 **500 行**，仅允许基线中 12 个存量超长文件不突破历史行数                                                      | 架构单测                                   |
-| **逃生舱零存量**    | 全仓 `src/`、`tests/`、`scripts/` 注释中 `eslint-disable`、`@ts-ignore`、`@ts-expect-error`、`@ts-nocheck` 严格为 0                        | 架构单测（TS Scanner）                     |
-| **只读契约与脱敏**  | [OpenAPI 契约](../api/openapi.yaml) 与 `src/server/integrations/read-model.ts` 操作集 1:1 对齐，封闭 Schema 由 Ajv 校验；禁返敏感键与字段  | 架构单测 + `tests/integration/api.test.ts` |
-| **UI 原语默认安全** | `Select` / `DropdownMenu` 默认 `modal={false}` 防跨触发器死锁；`Positioner` 默认 `positionMethod="fixed"` 防裁切                           | 架构单测                                   |
-| **测试与 CI 纪律**  | 单用例超时/跳过锁定在 `testTimeoutOverrides`；禁 `.only`；集成测试禁导 Playwright；CI 限 ≤ 20 Job、单 Job ≤ 3 分钟且缓存命中零 `apt`       | 架构单测                                   |
+| 守卫类别            | 核心规则与当前基线（`tests/arch/ratchet-baseline.json`）                                                                                                                                                                   | 执行载体                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| **依赖与违禁包**    | 禁止 AntD/MUI/Chakra/Arco/Semi、CSS-in-JS、Prisma/TypeORM/Drizzle、Redux/Zustand、Framer Motion、`@tanstack/react-table`                                                                                                   | `eslint.config.mjs` + 架构单测             |
+| **迁移不可变**      | `db/migrations/*.sql` 序号从 `001` 连续递增、只增不改，全量登记 SHA-256（现至 `017`）；`pre-commit` 直接拦暂存区 `M/D`                                                                                                     | 架构单测 + `.husky/pre-commit`             |
+| **CSS 分层与棘轮**  | 全仓仅允许 `src/app/globals.css`（`≤ 800` 行，4 层 `@layer theme, base, components, utilities;`，禁 `@layer legacy`），`legacyCssMaxLines` 清零禁止新增任何遗留 `.css`；静态 `CSSProperties` 仅限 3 处遗留（[2026-12-20]） | `eslint.config.mjs` + CSS/架构单测         |
+| **源文件行数棘轮**  | `src/**/*.{ts,tsx}` 默认上限 **500 行**，仅允许基线中 12 个存量超长文件不突破历史行数                                                                                                                                      | 架构单测                                   |
+| **逃生舱零存量**    | 全仓 `src/`、`tests/`、`scripts/` 注释中 `eslint-disable`、`@ts-ignore`、`@ts-expect-error`、`@ts-nocheck` 严格为 0                                                                                                        | 架构单测（TS Scanner）                     |
+| **只读契约与脱敏**  | [OpenAPI 契约](../api/openapi.yaml) 与 `src/server/integrations/read-model.ts` 操作集 1:1 对齐，封闭 Schema 由 Ajv 校验；禁返敏感键与字段                                                                                  | 架构单测 + `tests/integration/api.test.ts` |
+| **UI 原语默认安全** | `Select` / `DropdownMenu` 默认 `modal={false}` 防跨触发器死锁；`Positioner` 默认 `positionMethod="fixed"` 防裁切                                                                                                           | 架构单测                                   |
+| **测试与 CI 纪律**  | 单用例超时/跳过锁定在 `testTimeoutOverrides`；禁 `.only`；集成测试禁导 Playwright；CI 限 ≤ 20 Job、单 Job ≤ 3 分钟且缓存命中零 `apt`                                                                                       | 架构单测                                   |
 
 > 演进：[2026-12-18 @85322f1] 移除 `/api/mcp` 后，原「OpenAPI ↔ `read-model` ↔ MCP」三方对齐守卫收口为 OpenAPI ↔ `read-model.ts` 双方对齐；同时按「不维护手工文件路径台账」原则，早期 `tests/capability-map.json` 已下线。

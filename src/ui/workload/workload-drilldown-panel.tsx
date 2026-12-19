@@ -14,7 +14,10 @@ import {
   prefetchItemDetailNow,
   scheduleItemDetailPrefetch,
 } from '@/ui/item-detail/detail-prefetch';
+import { cn } from '@/lib/utils';
+import { appCard, wsProjectCode, wsStatusPill } from '@/ui/workspace/styles';
 import { ITEM_TYPE_KEYS, type WorkloadNavigate, type WorkloadQueryState } from './workload-dashboard-shared';
+import { wlEmptyBlock, wlLinkBtn, wlLoadBadge, wlLoadBadgeTone } from './styles';
 
 type Props = {
   workload: TeamWorkloadResult;
@@ -88,14 +91,19 @@ export function WorkloadDrilldownPanel({
   }
 
   return (
-    <aside className="app-card wl-drilldown-panel" aria-label={t('wl.dash.drill.aria')}>
-      <header className="wl-drilldown-header">
-        <div className="wl-drilldown-title-row">
-          <h2 className="wl-drilldown-title">{drilldownTitle}</h2>
+    <aside
+      className={cn(appCard, 'wl-drilldown-panel sticky top-[72px] flex max-h-[calc(100dvh-88px)] flex-col')}
+      aria-label={t('wl.dash.drill.aria')}
+    >
+      <header className="flex flex-col gap-2 border-b border-border bg-[var(--ws-surface-subtle)] px-[18px] pt-4 pb-3">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="wl-drilldown-title m-0 text-[16px] leading-[1.35] font-bold text-foreground [overflow-wrap:anywhere]">
+            {drilldownTitle}
+          </h2>
           {hasExplicitDrilldown && (
             <button
               type="button"
-              className="wl-link-btn"
+              className={wlLinkBtn}
               onClick={() => navigate({ member: null, weekIdx: null, projectId: null, alert: null })}
             >
               {t('wl.dash.drill.reset')}
@@ -104,16 +112,17 @@ export function WorkloadDrilldownPanel({
         </div>
 
         {selectedMemberRow && drilldownLoadMetrics && !queryState.alert && (
-          <div className="wl-drilldown-badges">
+          <div className="flex flex-wrap items-center gap-1.5">
             {drilldownLoadMetrics.capacityDays !== null ? (
               <span
-                className={`wl-load-badge${
+                className={cn(
+                  wlLoadBadge,
                   drilldownLoadMetrics.status === 'overloaded'
-                    ? ' wl-load-badge-overloaded'
+                    ? wlLoadBadgeTone.overloaded
                     : drilldownLoadMetrics.status === 'healthy'
-                      ? ' wl-load-badge-healthy'
-                      : ' wl-load-badge-available'
-                }`}
+                      ? wlLoadBadgeTone.healthy
+                      : wlLoadBadgeTone.available,
+                )}
               >
                 {t('wl.dash.badge.load', {
                   week: selectedWeekCell ? `${selectedWeekCell.label} ` : '',
@@ -129,7 +138,7 @@ export function WorkloadDrilldownPanel({
                   : ''}
               </span>
             ) : (
-              <span className="wl-load-badge wl-load-badge-neutral">
+              <span className={cn(wlLoadBadge, wlLoadBadgeTone.neutral)}>
                 {selectedWeekCell
                   ? t('wl.dash.badge.scheduledWeek', {
                       label: selectedWeekCell.label,
@@ -139,10 +148,16 @@ export function WorkloadDrilldownPanel({
               </span>
             )}
             {selectedMemberRow.hasPersonalOverride && selectedMemberRow.capacityNote && (
-              <span className="wl-note-badge">{t('wl.dash.badge.note', { note: selectedMemberRow.capacityNote })}</span>
+              <span className="rounded-[4px] border border-border bg-card px-1.5 py-0.5 text-[12px] text-[var(--ws-text-secondary)]">
+                {t('wl.dash.badge.note', { note: selectedMemberRow.capacityNote })}
+              </span>
             )}
             {selectedProjectRef && (
-              <button type="button" className="wl-filter-chip" onClick={() => navigate({ projectId: null })}>
+              <button
+                type="button"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--ws-status-started-border)] bg-accent px-2 py-0.5 text-[12px] font-semibold text-primary"
+                onClick={() => navigate({ projectId: null })}
+              >
                 {t('wl.dash.badge.project', { code: selectedProjectRef.code })}
                 <X size={14} strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -150,22 +165,25 @@ export function WorkloadDrilldownPanel({
           </div>
         )}
 
-        <p className="wl-drilldown-subtitle">{drilldownSubtitle}</p>
+        <p className="m-0 text-[12px] text-muted-foreground">{drilldownSubtitle}</p>
       </header>
 
-      <div className="wl-drilldown-list-wrap">
+      <div className="flex-1 overflow-y-auto">
         {drilldownItems.length === 0 ? (
-          <div className="wl-empty-block">{t('wl.dash.item.empty')}</div>
+          <div className={wlEmptyBlock}>{t('wl.dash.item.empty')}</div>
         ) : (
-          <ul className="wl-drilldown-list">
+          <ul className="m-0 flex list-none flex-col p-0">
             {drilldownItems.map((item) => (
-              <li key={item.id} className="wl-task-card">
-                <div className="wl-task-top">
-                  <div className="wl-task-title-group">
-                    <span className="ws-project-code">{item.projectCode}</span>
+              <li
+                key={item.id}
+                className="flex flex-col gap-2 border-b border-border bg-card p-3 hover:bg-[var(--ws-surface-subtle)]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 items-start gap-1.5">
+                    <span className={wsProjectCode}>{item.projectCode}</span>
                     <button
                       type="button"
-                      className="wl-task-title-btn"
+                      className="wl-task-title-btn cursor-pointer border-0 bg-transparent p-0 text-left font-[inherit] text-[13px] leading-[1.4] font-semibold text-foreground [overflow-wrap:anywhere] hover:text-primary hover:underline"
                       onMouseEnter={() => scheduleItemDetailPrefetch(item.projectId, item.id)}
                       onMouseLeave={() => cancelItemDetailPrefetch(item.projectId, item.id)}
                       onPointerDown={() => prefetchItemDetailNow(item.projectId, item.id)}
@@ -175,7 +193,10 @@ export function WorkloadDrilldownPanel({
                     </button>
                   </div>
                   <span
-                    className="ws-status-pill wl-status-pill"
+                    className={cn(
+                      wsStatusPill,
+                      'shrink-0 border-border px-[7px] py-0.5 text-[11px] leading-[1.4] font-semibold',
+                    )}
                     data-category={item.statusCategory}
                     data-status-color={resolveStatusColor(item.statusColor, item.statusCategory)}
                   >
@@ -183,19 +204,23 @@ export function WorkloadDrilldownPanel({
                   </span>
                 </div>
 
-                <div className="wl-task-meta">
-                  <span className="wl-task-date">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-[12px] text-[var(--ws-text-secondary)]">
+                  <span className="tabular-nums">
                     {formatItemDateRange(item.startDate, item.dueDate, t) ?? t('wl.dash.item.unscheduledDate')}
                   </span>
                   {(!selectedMemberRow || queryState.alert) && (
-                    <span className="wl-task-assignee">{item.assigneeName ?? t('wl.dash.item.unassigned')}</span>
+                    <span className="text-muted-foreground">{item.assigneeName ?? t('wl.dash.item.unassigned')}</span>
                   )}
                   {item.suppressedByChildren ? (
-                    <span className="wl-suppressed-badge">{t('wl.dash.item.suppressed', { n: item.childCount })}</span>
+                    <span className="rounded-[4px] border border-border bg-muted px-[7px] py-0.5 text-[11px] text-muted-foreground">
+                      {t('wl.dash.item.suppressed', { n: item.childCount })}
+                    </span>
                   ) : item.totalEstimateDays === null ? (
-                    <span className="wl-days-badge wl-days-badge-warn">{t('wl.dash.item.noEstimate')}</span>
+                    <span className="rounded-[4px] border border-warning-border bg-warning-surface px-[7px] py-0.5 text-[11px] font-semibold text-warning tabular-nums">
+                      {t('wl.dash.item.noEstimate')}
+                    </span>
                   ) : (
-                    <span className="wl-days-badge">
+                    <span className="rounded-[4px] border border-border bg-[var(--ws-surface-subtle)] px-[7px] py-0.5 text-[11px] font-semibold text-foreground tabular-nums">
                       {t('wl.dash.item.days', {
                         total: formatDaysValue(item.totalEstimateDays),
                         period: formatDaysValue(item.periodDays),
@@ -204,9 +229,12 @@ export function WorkloadDrilldownPanel({
                   )}
                 </div>
 
-                <div className="wl-task-foot">
-                  <span className="wl-task-type-tag">{t(ITEM_TYPE_KEYS[item.type])}</span>
-                  <Link href={`/projects/${item.projectId}`} className="wl-project-link">
+                <div className="flex items-center justify-between gap-2 text-[12px]">
+                  <span className="text-[11px] text-muted-foreground">{t(ITEM_TYPE_KEYS[item.type])}</span>
+                  <Link
+                    href={`/projects/${item.projectId}`}
+                    className="inline-flex items-center gap-1 font-medium text-primary no-underline hover:underline"
+                  >
                     {t('wl.dash.item.enter')}
                     <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
                   </Link>

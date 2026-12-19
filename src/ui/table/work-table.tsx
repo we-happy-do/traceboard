@@ -26,9 +26,11 @@ import {
 } from '../workspace/required-field-helpers';
 import { pickQuickCreateType, pickRemappedStatus, type ProjectWorkflowConfig } from '@/shared/workflow-helpers';
 import { notifySuccess, notifyWarning } from '../workspace/toast';
+import { wsAlert, wsBtn } from '../workspace/styles';
 import type { TableMutation } from '@/actions/table';
 import { buildColumnWidthCssVars, type ColumnWidthsMap } from './column-sizing';
 import { QuickCreateRow } from './quick-create-row';
+import * as ts from './styles';
 import { reconcileSelectionAfterSingleAction } from './row-context-menu-model';
 import { useRowContextMenu } from './row-context-menu';
 import { TriCheckbox } from './table-controls';
@@ -625,10 +627,10 @@ export function WorkTable({
   const cellClass = useCallback(
     (name: ColumnKey) =>
       cn(
-        'work-table-td',
+        ts.workTableTd,
         name === 'title' && 'work-title',
         name === 'title' && config.titlePinned && 'work-table-pinned',
-        CENTERED_DATA_COLUMNS.has(name) && 'work-col-center',
+        CENTERED_DATA_COLUMNS.has(name) && ts.workColCenter,
       ),
     [config.titlePinned],
   );
@@ -656,8 +658,8 @@ export function WorkTable({
     const displayed = items.filter((w) => !(w.depth === 1 && w.parentId && !expandedParents.has(w.parentId)));
     const sectionIds = displayed.map((w) => w.id);
     return (
-      <div className={cn('work-table-scroll scrollbar-subtle md:min-h-0 md:overflow-y-auto')}>
-        <div role="table" aria-label={t('tbl.row.tableAria')} className="work-table">
+      <div className={cn(ts.workTableScroll, 'scrollbar-subtle md:min-h-0 md:overflow-y-auto')}>
+        <div role="table" aria-label={t('tbl.row.tableAria')} className={ts.workTable}>
           <WorkTableHeader
             columns={columns}
             locked={locked}
@@ -739,11 +741,12 @@ export function WorkTable({
         <details
           open={isGroupExpanded}
           key={groupPath}
-          className="work-group"
+          className={ts.workGroup}
           data-group-level={level}
           data-group-path={groupPath}
         >
           <summary
+            className={ts.workGroupSummary}
             onClick={(event) => {
               if (event.target instanceof Element && event.target.closest('input, button, label')) return;
               event.preventDefault();
@@ -794,7 +797,8 @@ export function WorkTable({
       data-resizing-col={resizingCol ?? undefined}
       style={gridStyleVars}
       className={cn(
-        'work-table-section md:min-h-0 md:flex-1',
+        ts.workTableSection,
+        'md:min-h-0 md:flex-1',
         result.kind === 'grouped' && 'scrollbar-subtle md:overflow-y-auto',
         !bulkSlot && picked.length > 0 && 'pb-20',
       )}
@@ -916,10 +920,10 @@ export function WorkTable({
       />
 
       {error && (
-        <p role="alert" className="ws-alert">
+        <p role="alert" className={wsAlert}>
           {error.text}{' '}
           {error.id && (
-            <Link href={detail(error.id)} scroll={false} data-detail-scroll="false" className="work-notice-link">
+            <Link href={detail(error.id)} scroll={false} data-detail-scroll="false" className={ts.workNoticeLink}>
               {t('tbl.row.viewDetail')}
             </Link>
           )}
@@ -927,7 +931,7 @@ export function WorkTable({
       )}
 
       {result.kind === 'group_limit' ? (
-        <p role="alert" className="ws-alert">
+        <p role="alert" className={wsAlert}>
           {t('tbl.row.groupLimitBefore')}{' '}
           <Link href={link(href, { config: JSON.stringify({ ...config, groupBy: [] }), cursor: null })}>
             {t('tbl.row.groupLimitLink')}
@@ -936,7 +940,7 @@ export function WorkTable({
         </p>
       ) : visible.length === 0 ? (
         <>
-          <p className="work-table-empty">{t('tbl.row.emptyMatch')}</p>
+          <p className={ts.workTableEmpty}>{t('tbl.row.emptyMatch')}</p>
           {allowQuickCreate && (
             <QuickCreateRow
               parentLabel={quickCreateParentLabel}
@@ -958,8 +962,8 @@ export function WorkTable({
       )}
 
       {result.kind === 'flat' && result.nextCursor && (
-        <p className="work-table-pager">
-          <Link href={link(href, { cursor: result.nextCursor })} className="ws-btn">
+        <p className={ts.workTablePager}>
+          <Link href={link(href, { cursor: result.nextCursor })} className={wsBtn()}>
             {t('tbl.row.nextPage')}
           </Link>
         </p>

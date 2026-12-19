@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 import { cn } from '@/lib/utils';
+import * as ws from './styles';
 
 export type WorkspacePopoverProps = {
   label: ReactNode;
@@ -63,12 +64,12 @@ export function WorkspacePopover({
   const triggerTitle = iconOnly ? (typeof label === 'string' ? label : ariaLabel) : undefined;
 
   return (
-    <div className="ws-popover">
+    <div className={ws.wsPopover}>
       <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger
           type="button"
           className={cn(
-            'ws-popover-trigger',
+            ws.wsPopoverTrigger,
             iconOnly
               ? cn(
                   'h-8 justify-center gap-1 [&>svg]:shrink-0',
@@ -85,11 +86,11 @@ export function WorkspacePopover({
           {iconOnly ? (
             <span className="sr-only">{label}</span>
           ) : (
-            <span className="ws-popover-trigger-label">{label}</span>
+            <span className={ws.wsPopoverTriggerLabel}>{label}</span>
           )}
-          {hasBadge && <span className="ws-popover-badge">{badge}</span>}
+          {hasBadge && <span className={ws.wsPopoverBadge}>{badge}</span>}
           {!iconOnly && (
-            <span className="ws-popover-caret" aria-hidden="true">
+            <span className={ws.wsPopoverCaret} aria-hidden="true">
               <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
             </span>
           )}

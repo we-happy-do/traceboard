@@ -30,8 +30,21 @@ import {
   workloadQueryParsers,
   type WorkloadAlertFilter,
 } from '@/ui/workspace/query-parsers';
+import { cn } from '@/lib/utils';
+import { appCard, appCardHeader, appCardMeta, appCardTitle, wsBtn } from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
 import { CapacityModal, type CapacityModalMember } from './capacity-modal';
+import {
+  wlDonutBody,
+  wlDonutCard,
+  wlDonutCenter,
+  wlDonutChartWrap,
+  wlDonutLegend,
+  wlDonutLegendBtn,
+  wlDonutLegendRow,
+  wlEmptyBlock,
+  wlShell,
+} from './styles';
 import { ITEM_TYPE_KEYS, type WorkloadQueryPatch, type WorkloadQueryState } from './workload-dashboard-shared';
 import { WorkloadDrilldownPanel } from './workload-drilldown-panel';
 import { WorkloadFilterCard } from './workload-filter-card';
@@ -271,13 +284,21 @@ export function WorkloadDashboard({
       : formatShortWeekRange(workload.range.startDate, workload.range.endDate);
   const barChartHeight = Math.max(220, workload.members.length * 44 + 72);
 
+  const donutCenterLabel = 'text-[11px] text-muted-foreground';
+  const donutCenterValue = 'text-[15px] font-bold text-foreground tabular-nums';
+  const donutDot = 'size-[9px] shrink-0 rounded-[2px]';
+  const donutName = 'min-w-0 flex-1 truncate';
+  const donutPct = 'font-semibold whitespace-nowrap text-[var(--ws-text-secondary)] tabular-nums';
+
   return (
-    <div className="wl-shell">
+    <div className={wlShell}>
       {/* Page Title */}
-      <div className="wl-page-head">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2.5">
         <div>
-          <h1 className="wl-page-title">{t('wl.dash.title')}</h1>
-          <p className="wl-page-subtitle">
+          <h1 className="m-0 text-[22px] leading-[1.3] font-semibold tracking-[-0.01em] text-foreground">
+            {t('wl.dash.title')}
+          </h1>
+          <p className="mt-1 mb-0 text-[13px] text-[var(--ws-text-secondary)]">
             {workload.visibleProjects.length > 0
               ? t('wl.dash.subtitle.some', { n: workload.selectedProjectIds.length })
               : t('wl.dash.subtitle.none')}
@@ -294,10 +315,10 @@ export function WorkloadDashboard({
       />
 
       {workload.visibleProjects.length === 0 ? (
-        <section className="app-card wl-empty-state">
-          <h2 className="wl-empty-title">{t('wl.dash.empty.title')}</h2>
-          <p className="wl-empty-desc">{t('wl.dash.empty.desc')}</p>
-          <Link href="/projects" className="ws-btn ws-btn-primary">
+        <section className={cn(appCard, 'flex flex-col items-center gap-2.5 px-6 py-9 text-center')}>
+          <h2 className="m-0 text-[17px] font-semibold text-foreground">{t('wl.dash.empty.title')}</h2>
+          <p className="m-0 max-w-[440px] text-[13px] text-[var(--ws-text-secondary)]">{t('wl.dash.empty.desc')}</p>
+          <Link href="/projects" className={wsBtn({ variant: 'primary' })}>
             {t('wl.dash.empty.back')}
           </Link>
         </section>
@@ -306,17 +327,17 @@ export function WorkloadDashboard({
           <WorkloadKpiSection workload={workload} alertFilter={queryState.alert} navigate={navigate} />
 
           {/* Asymmetric 65% / 35% Split */}
-          <div className="wl-split">
-            <div className="wl-left-col">
+          <div className="grid grid-cols-[minmax(0,65fr)_minmax(300px,35fr)] items-start gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
               {/* Chart 1: Project-stacked member workload ranking */}
-              <section className="app-card wl-chart-card">
-                <header className="app-card-header">
+              <section className={cn(appCard, 'wl-chart-card min-w-0 max-w-full')}>
+                <header className={appCardHeader}>
                   <div>
-                    <h2 className="app-card-title">{t('wl.dash.chart.rank')}</h2>
+                    <h2 className={appCardTitle}>{t('wl.dash.chart.rank')}</h2>
                   </div>
                   <button
                     type="button"
-                    className="ws-btn wl-export-btn"
+                    className={wsBtn(undefined, 'px-2.5 py-1 text-[12px]')}
                     disabled={workload.members.length === 0}
                     onClick={() => barExportRef.current?.()}
                   >
@@ -324,9 +345,9 @@ export function WorkloadDashboard({
                     {t('wl.dash.chart.export')}
                   </button>
                 </header>
-                <div className="wl-chart-body">
+                <div className="px-4 pt-3 pb-4">
                   {workload.members.length === 0 ? (
-                    <div className="wl-empty-block">
+                    <div className={wlEmptyBlock}>
                       {workload.onlyOverloaded ? t('wl.dash.chart.noOverloaded') : t('wl.dash.chart.noData')}
                     </div>
                   ) : (
@@ -361,17 +382,17 @@ export function WorkloadDashboard({
               )}
 
               {/* Chart 3: 2-Column Donut Sub-Grid */}
-              <div className="wl-donut-grid">
+              <div className="grid grid-cols-2 gap-4">
                 {/* Project Breakdown Donut */}
-                <section className="app-card wl-donut-card">
-                  <header className="app-card-header">
-                    <h2 className="app-card-title">{t('wl.dash.chart.byProject')}</h2>
-                    <span className="app-card-meta">
+                <section className={cn(appCard, wlDonutCard)}>
+                  <header className={appCardHeader}>
+                    <h2 className={appCardTitle}>{t('wl.dash.chart.byProject')}</h2>
+                    <span className={appCardMeta}>
                       {t(workload.period === 'month' ? 'wl.dash.chart.reviewMonth' : 'wl.dash.chart.reviewWeek')}
                     </span>
                   </header>
-                  <div className="wl-donut-body">
-                    <div className="wl-donut-chart-wrap">
+                  <div className={wlDonutBody}>
+                    <div className={wlDonutChartWrap}>
                       <EChart
                         option={projectDonutOption}
                         height={168}
@@ -379,29 +400,33 @@ export function WorkloadDashboard({
                         hideExportButton
                         onDatumClick={handleProjectDonutClick}
                       />
-                      <div className="wl-donut-center" aria-hidden="true">
-                        <span className="wl-donut-center-label">{t('wl.dash.chart.total')}</span>
-                        <span className="wl-donut-center-value">
+                      <div className={wlDonutCenter} aria-hidden="true">
+                        <span className={donutCenterLabel}>{t('wl.dash.chart.total')}</span>
+                        <span className={donutCenterValue}>
                           {t('wl.dash.chart.days', { days: formatDaysValue(kpis.totalScheduledDays) })}
                         </span>
                       </div>
                     </div>
-                    <ul className="wl-donut-legend">
+                    <ul className={wlDonutLegend}>
                       {projectDonutSlices.length === 0 ? (
-                        <li className="wl-donut-empty">{t('wl.dash.chart.noProjectDays')}</li>
+                        <li className="text-[13px] text-muted-foreground">{t('wl.dash.chart.noProjectDays')}</li>
                       ) : (
                         projectDonutSlices.map((slice) => (
                           <li key={slice.key}>
                             <button
                               type="button"
-                              className={`wl-donut-legend-btn${queryState.projectId === slice.key ? ' is-active' : ''}`}
+                              className={cn(
+                                wlDonutLegendBtn,
+                                queryState.projectId === slice.key &&
+                                  'border-[var(--ws-status-started-border)] bg-accent',
+                              )}
                               onClick={() =>
                                 navigate({ projectId: slice.key, member: null, weekIdx: null, alert: null })
                               }
                             >
-                              <span className="wl-donut-dot" style={{ background: slice.color }} aria-hidden="true" />
-                              <span className="wl-donut-legend-name">{slice.label}</span>
-                              <span className="wl-donut-legend-pct">{Math.round(slice.share * 100)}%</span>
+                              <span className={donutDot} style={{ background: slice.color }} aria-hidden="true" />
+                              <span className={donutName}>{slice.label}</span>
+                              <span className={donutPct}>{Math.round(slice.share * 100)}%</span>
                             </button>
                           </li>
                         ))
@@ -411,35 +436,39 @@ export function WorkloadDashboard({
                 </section>
 
                 {/* Type Breakdown Donut */}
-                <section className="app-card wl-donut-card">
-                  <header className="app-card-header">
-                    <h2 className="app-card-title">{t('wl.dash.chart.byType')}</h2>
-                    {requirementDeltaLabel && <span className="wl-type-delta-meta">{requirementDeltaLabel}</span>}
+                <section className={cn(appCard, wlDonutCard)}>
+                  <header className={appCardHeader}>
+                    <h2 className={appCardTitle}>{t('wl.dash.chart.byType')}</h2>
+                    {requirementDeltaLabel && (
+                      <span className="text-[12px] font-semibold text-[var(--ws-status-completed-fg)]">
+                        {requirementDeltaLabel}
+                      </span>
+                    )}
                   </header>
-                  <div className="wl-donut-body">
-                    <div className="wl-donut-chart-wrap">
+                  <div className={wlDonutBody}>
+                    <div className={wlDonutChartWrap}>
                       <EChart
                         option={typeDonutOption}
                         height={168}
                         ariaLabel={t('wl.dash.chart.byType')}
                         hideExportButton
                       />
-                      <div className="wl-donut-center" aria-hidden="true">
-                        <span className="wl-donut-center-label">{t('wl.dash.chart.scheduled')}</span>
-                        <span className="wl-donut-center-value">
+                      <div className={wlDonutCenter} aria-hidden="true">
+                        <span className={donutCenterLabel}>{t('wl.dash.chart.scheduled')}</span>
+                        <span className={donutCenterValue}>
                           {t('wl.dash.chart.days', { days: formatDaysValue(kpis.totalScheduledDays) })}
                         </span>
                       </div>
                     </div>
-                    <ul className="wl-donut-legend">
+                    <ul className={wlDonutLegend}>
                       {typeDonutSlices.map((slice) => (
-                        <li key={slice.key} className="wl-donut-legend-row">
-                          <span className="wl-donut-dot" style={{ background: slice.color }} aria-hidden="true" />
-                          <span className="wl-donut-legend-name">{slice.label}</span>
-                          <span className="wl-donut-legend-days">
+                        <li key={slice.key} className={wlDonutLegendRow}>
+                          <span className={donutDot} style={{ background: slice.color }} aria-hidden="true" />
+                          <span className={donutName}>{slice.label}</span>
+                          <span className="text-[12px] whitespace-nowrap text-muted-foreground tabular-nums">
                             {t('wl.dash.chart.days', { days: formatDaysValue(slice.days) })}
                           </span>
-                          <span className="wl-donut-legend-pct">{Math.round(slice.share * 100)}%</span>
+                          <span className={donutPct}>{Math.round(slice.share * 100)}%</span>
                         </li>
                       ))}
                     </ul>

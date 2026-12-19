@@ -6,10 +6,13 @@ import type { WorkItemAttachment } from '@/shared/attachments';
 import type { Id, Page } from '@/shared/contracts';
 import type { ProjectMember } from '@/server/projects/access';
 import type { RichItemEvent, WorkItemComment } from '@/server/work-items/comments';
+import { cn } from '@/lib/utils';
 import { LocalTime } from '@/ui/reporting/local-time';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { getTypeLabelsT } from '@/ui/table/config';
+import * as ws from '@/ui/workspace/styles';
 import type { DetailT } from './detail-i18n';
+import * as ds from './styles';
 import { invalidateItemDetailCache } from './detail-prefetch';
 import {
   createCommentAction,
@@ -218,33 +221,39 @@ export function ActivitySection({
   ];
 
   return (
-    <section className="app-card item-collaboration-card" aria-labelledby={headingId}>
-      <div className="app-card-header">
-        <h2 id={headingId} className="app-card-title">
+    <section className={cn(ws.appCardFlush, ds.itemCollaborationCard)} aria-labelledby={headingId}>
+      <div className={ws.appCardHeaderFlush}>
+        <h2 id={headingId} className={ws.appCardTitle}>
           {t('dtl.act.heading')}
         </h2>
       </div>
-      <div className="app-card-body item-collaboration-body">
-        <div role="group" aria-label={t('dtl.act.filterAria')} className="item-activity-tabs">
+      <div className={cn(ws.appCardBodyFlush, ds.itemCollaborationBody)}>
+        <div role="group" aria-label={t('dtl.act.filterAria')} className={ds.itemActivityTabs}>
           {filters.map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
+            <button
+              key={value}
+              type="button"
+              className={ds.itemActivityTabBtn}
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
               {label}
             </button>
           ))}
         </div>
 
         {error && (
-          <p role="alert" className="ws-alert">
+          <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
             {error}
           </p>
         )}
         {entries.length ? (
-          <ol className="item-timeline" hidden={!hasVisibleEntries}>
+          <ol className={ds.itemTimeline} hidden={!hasVisibleEntries}>
             {entries.map((entry) => {
               if (entry.kind === 'event') {
                 const { event } = entry;
                 return (
-                  <li key={`event-${event.id}`} className="item-timeline-event">
+                  <li key={`event-${event.id}`} className={ds.itemTimelineEvent}>
                     <p>
                       <strong>{event.actorName}</strong> {describeEvent(event, t)}
                     </p>
@@ -255,8 +264,8 @@ export function ActivitySection({
 
               const { comment } = entry;
               return (
-                <li key={`comment-${comment.id}`} className="item-timeline-comment" hidden={filter === 'events'}>
-                  <div className="item-comment-meta">
+                <li key={`comment-${comment.id}`} className={ds.itemTimelineComment} hidden={filter === 'events'}>
+                  <div className={ds.itemCommentMeta}>
                     <strong>{comment.author.displayName}</strong>
                     <LocalTime value={comment.createdAt} mode="relative" />
                   </div>
@@ -288,10 +297,10 @@ export function ActivitySection({
                         onPreviewImage={onPreviewImage}
                       />
                       {canEdit(comment) && (
-                        <div className="item-collaboration-controls">
+                        <div className={ds.itemCollaborationControls}>
                           <button
                             type="button"
-                            className="ws-btn"
+                            className={ws.wsBtn({ size: 'compact' })}
                             disabled={pending || activeEdit !== null}
                             title={activeEdit ? t('dtl.act.editBlocked') : undefined}
                             onClick={() => setEditing(comment.id)}
@@ -300,7 +309,7 @@ export function ActivitySection({
                           </button>
                           <button
                             type="button"
-                            className="ws-btn"
+                            className={ws.wsBtn({ size: 'compact' })}
                             disabled={pending}
                             onClick={() =>
                               run(
@@ -324,14 +333,14 @@ export function ActivitySection({
           </ol>
         ) : null}
         {!hasVisibleEntries && (
-          <p className="item-collaboration-empty">
+          <p className={ds.itemCollaborationEmpty}>
             {filter === 'comments' ? t('dtl.act.noComments') : t('dtl.act.noEvents')}
           </p>
         )}
         {nextCursor && filter !== 'events' && (
           <button
             type="button"
-            className="ws-btn item-load-comments"
+            className={ws.wsBtn({ size: 'compact' }, ds.itemLoadComments)}
             disabled={pending || refreshing}
             onClick={() =>
               run(

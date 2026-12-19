@@ -15,6 +15,8 @@ import { DatePicker } from '@/ui/date/date-picker';
 import { ItemTypeSelect } from '@/ui/workspace/item-type-select';
 import { MemberCombobox } from '@/ui/workspace/member-combobox';
 import { PrioritySelect } from '@/ui/workspace/priority-select';
+import { cn } from '@/lib/utils';
+import { wsAlert, wsBtn } from '@/ui/workspace/styles';
 import { StatusSelect } from '@/ui/workspace/status-select';
 
 type FieldChoice = BulkEditFieldKey;
@@ -192,7 +194,7 @@ export function BulkEditDialog({
             <DialogTitle>{t('tbl.bulk.editTitle', { n: pickedRows.length })}</DialogTitle>
             <button
               type="button"
-              className="ws-btn h-7 px-2"
+              className={wsBtn(undefined, 'h-7 px-2')}
               aria-label={t('tbl.bulk.close')}
               disabled={pending}
               onClick={() => onOpenChange(false)}
@@ -202,7 +204,7 @@ export function BulkEditDialog({
           </DialogHeader>
           <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4.5 py-4">
             {error && (
-              <p role="alert" className="ws-alert m-0">
+              <p role="alert" className={cn(wsAlert, 'm-0')}>
                 {error}
               </p>
             )}
@@ -417,10 +419,10 @@ export function BulkEditDialog({
             )}
           </div>
           <DialogFooter>
-            <button type="button" className="ws-btn" disabled={pending} onClick={() => onOpenChange(false)}>
+            <button type="button" className={wsBtn()} disabled={pending} onClick={() => onOpenChange(false)}>
               {t('tbl.bulk.cancel')}
             </button>
-            <button type="submit" className="ws-btn ws-btn-primary" disabled={pending}>
+            <button type="submit" className={wsBtn({ variant: 'primary' })} disabled={pending}>
               {t('tbl.bulk.applyTo', { n: pickedRows.length })}
             </button>
           </DialogFooter>

@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { cn } from '@/lib/utils';
 import { formatAttachmentSize } from '@/shared/attachments';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { wsBtn } from '@/ui/workspace/styles';
 
 export type LightboxImage = {
   src: string;
@@ -24,7 +25,12 @@ function LightboxBody({ image, onClose }: { image: LightboxImage; onClose: () =>
     <>
       <DialogHeader className="min-w-0">
         <DialogTitle className="min-w-0 truncate">{label}</DialogTitle>
-        <button type="button" className="ws-btn shrink-0 px-2" aria-label={t('dtl.img.closePreview')} onClick={onClose}>
+        <button
+          type="button"
+          className={wsBtn(undefined, 'shrink-0 px-2')}
+          aria-label={t('dtl.img.closePreview')}
+          onClick={onClose}
+        >
           <X className="size-4" aria-hidden="true" />
         </button>
       </DialogHeader>

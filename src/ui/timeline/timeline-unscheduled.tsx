@@ -10,6 +10,7 @@ import { statusLabel } from '@/shared/i18n/status';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { BlockedBadge } from '@/ui/workspace/blocked-badge';
 import { resolveStatusColor } from '@/ui/workspace/status-colors';
+import { wsBtn } from '@/ui/workspace/styles';
 
 type Props = {
   projectCode: string;
@@ -119,7 +120,10 @@ export function TimelineUnscheduled({
                           : t('ins.tl.quickScheduleTitle', { start: quickDates.startDate, due: quickDates.dueDate })
                       }
                       onClick={() => onQuickSchedule(item)}
-                      className="ws-btn h-7 shrink-0 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                      className={wsBtn(
+                        undefined,
+                        'h-7 shrink-0 px-2.5 text-xs disabled:cursor-not-allowed disabled:opacity-50',
+                      )}
                     >
                       <CalendarPlus size={13} strokeWidth={1.75} aria-hidden="true" />
                       <span>{isPending ? t('ins.tl.scheduling') : t('ins.tl.quickSchedule')}</span>

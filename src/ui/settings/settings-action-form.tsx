@@ -12,7 +12,9 @@ import {
 } from 'react';
 import type { ChangeSettingsResult } from '@/actions/project';
 import type { ErrorCode } from '@/shared/contracts';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { wsAlert } from '@/ui/workspace/styles';
 
 export type SettingsSectionAction = (formData: FormData) => Promise<ChangeSettingsResult>;
 
@@ -58,7 +60,7 @@ export function SettingsSectionProvider({ children }: { children: ReactNode }) {
   return (
     <SettingsSectionContext.Provider value={{ runAction }}>
       {errorCode && (
-        <p ref={errorRef} role="alert" className="ws-alert mb-4 scroll-mt-20">
+        <p ref={errorRef} role="alert" className={cn(wsAlert, 'mb-4 scroll-mt-20')}>
           {errorCode === 'conflict' ? t('set.page.errConflict') : t('set.page.errGeneric')}
         </p>
       )}

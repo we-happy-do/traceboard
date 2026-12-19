@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import type { Id } from '@/shared/contracts';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { wsBtn } from './styles';
 
 const LazyIterationRolloverDialog = dynamic(
   () => import('./iteration-rollover-dialog').then((mod) => ({ default: mod.IterationRolloverDialog })),
@@ -30,7 +31,7 @@ export function IterationRolloverTrigger({
   iterationId,
   iterationName,
   navigateOnSuccess = false,
-  className = 'ws-btn',
+  className = wsBtn(),
 }: IterationRolloverTriggerProps) {
   const { t } = useLocale();
   const [openSeq, setOpenSeq] = useState(0);

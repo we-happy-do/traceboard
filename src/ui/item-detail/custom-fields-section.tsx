@@ -6,7 +6,9 @@ import type { Id } from '@/shared/contracts';
 import type { CustomFieldDef, CustomFieldValue } from '@/shared/work-item-types';
 import { RequiredMark } from '@/ui/workspace/required-field-helpers';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ws from '@/ui/workspace/styles';
 import { formatCustomFieldReadonly } from './custom-field-helpers';
+import * as ds from './styles';
 
 type Props = {
   baseId: string;
@@ -25,18 +27,18 @@ export function CustomFieldsSection({ baseId, fields, savedValues, drafts, disab
   if (fields.length === 0) return null;
 
   return (
-    <div className="item-cf-section">
-      <h3 className="item-cf-heading">{t('dtl.cf.heading')}</h3>
+    <div className={ds.itemCfSection}>
+      <h3 className={ds.itemCfHeading}>{t('dtl.cf.heading')}</h3>
       {fields.map((field) => {
         const controlId = `${baseId}-cf-${field.id}`;
         if (!field.enabled) {
           return (
-            <div key={field.id} className="app-field">
-              <span className="app-label">
+            <div key={field.id} className={ws.appField}>
+              <span className={ws.appLabel}>
                 {field.name}
                 {t('dtl.cf.disabledSuffix')}
               </span>
-              <div className="item-readonly-value">{formatCustomFieldReadonly(field, savedValues[field.id], t)}</div>
+              <div className={ds.itemReadonlyValue}>{formatCustomFieldReadonly(field, savedValues[field.id], t)}</div>
             </div>
           );
         }
@@ -46,8 +48,8 @@ export function CustomFieldsSection({ baseId, fields, savedValues, drafts, disab
           const visibleOptions = field.options.filter((opt) => opt.enabled || opt.id === savedVal);
           const selectedOpt = visibleOptions.find((opt) => opt.id === currentVal);
           return (
-            <div key={field.id} className="app-field">
-              <label className="app-label" htmlFor={controlId}>
+            <div key={field.id} className={ws.appField}>
+              <label className={ws.appLabel} htmlFor={controlId}>
                 {field.name}
                 {field.required && <RequiredMark />}
               </label>
@@ -89,8 +91,8 @@ export function CustomFieldsSection({ baseId, fields, savedValues, drafts, disab
           const currentArr = Object.hasOwn(drafts, field.id) ? ((drafts[field.id] as Id[]) ?? []) : savedArr;
           const selectableOptions = field.options.filter((opt) => opt.enabled || savedArr.includes(opt.id));
           return (
-            <div key={field.id} className="app-field">
-              <span className="app-label" id={`${controlId}-label`}>
+            <div key={field.id} className={ws.appField}>
+              <span className={ws.appLabel} id={`${controlId}-label`}>
                 {field.name}
                 {field.required && <RequiredMark />}
               </span>
@@ -100,18 +102,18 @@ export function CustomFieldsSection({ baseId, fields, savedValues, drafts, disab
                 </span>
               )}
               <div
-                className="item-cf-multi"
+                className={ds.itemCfMulti}
                 role="group"
                 aria-labelledby={`${controlId}-label`}
                 aria-describedby={field.required ? `${controlId}-required` : undefined}
               >
                 {selectableOptions.length === 0 ? (
-                  <span className="item-readonly-meta">{t('dtl.cf.noOptions')}</span>
+                  <span className={ds.itemReadonlyMeta}>{t('dtl.cf.noOptions')}</span>
                 ) : (
                   selectableOptions.map((opt) => {
                     const checked = currentArr.includes(opt.id);
                     return (
-                      <label key={opt.id} className="item-cf-check">
+                      <label key={opt.id} className={ds.itemCfCheck}>
                         <input
                           type="checkbox"
                           checked={checked}
@@ -142,8 +144,8 @@ export function CustomFieldsSection({ baseId, fields, savedValues, drafts, disab
         const savedNum = typeof savedValues[field.id] === 'number' ? String(savedValues[field.id]) : '';
         const currentStr = Object.hasOwn(drafts, field.id) ? String(drafts[field.id] ?? '') : savedNum;
         return (
-          <div key={field.id} className="app-field">
-            <label className="app-label" htmlFor={controlId}>
+          <div key={field.id} className={ws.appField}>
+            <label className={ws.appLabel} htmlFor={controlId}>
               {field.name}
               {field.required && <RequiredMark />}
             </label>
@@ -152,7 +154,7 @@ export function CustomFieldsSection({ baseId, fields, savedValues, drafts, disab
               type="number"
               step="any"
               aria-required={field.required || undefined}
-              className="app-input"
+              className={ws.appInput}
               value={currentStr}
               disabled={disabled}
               onChange={(event) => {

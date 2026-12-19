@@ -22,6 +22,9 @@ import { domainLabel } from '@/shared/i18n/domain';
 import { statusLabel } from '@/shared/i18n/status';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { getTypeLabels } from '@/ui/table/config';
+import { cn } from '@/lib/utils';
+import * as ms from '@/ui/management/styles';
+import * as ws from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
 import { PreviewList, TemplateFields } from './workflow-template-parts';
 import { allowedStatusOptions, type ProjectWorkflowConfig } from '@/shared/workflow-helpers';
@@ -99,22 +102,22 @@ export function WorkflowSettingsPanel({
   return (
     <>
       {error && (
-        <p ref={errorRef} className="ws-alert scroll-mt-20" role="alert">
+        <p ref={errorRef} className={cn(ws.wsAlert, 'scroll-mt-20')} role="alert">
           {error}
         </p>
       )}
-      <section className="app-card" id="workflow-rules">
-        <div className="app-card-header">
-          <h2 className="app-card-title">{t('set.wf.rulesTitle')}</h2>
-          <span className="app-card-meta">{t('set.wf.rulesMeta')}</span>
+      <section className={ws.appCard} id="workflow-rules">
+        <div className={ws.appCardHeader}>
+          <h2 className={ws.appCardTitle}>{t('set.wf.rulesTitle')}</h2>
+          <span className={ws.appCardMeta}>{t('set.wf.rulesMeta')}</span>
         </div>
-        <div className="app-card-body flex flex-col gap-4">
-          <div className="mgmt-workflow-types" role="group" aria-label={t('set.wf.typeGroup')}>
+        <div className={cn(ws.appCardBody, 'flex flex-col gap-4')}>
+          <div className={ms.mgmtWorkflowTypes} role="group" aria-label={t('set.wf.typeGroup')}>
             {itemTypeSchema.options.map((value) => (
               <button
                 key={value}
                 type="button"
-                className="ws-btn"
+                className={ws.wsBtn()}
                 aria-pressed={type === value}
                 disabled={pending}
                 onClick={() => setType(value)}
@@ -125,7 +128,7 @@ export function WorkflowSettingsPanel({
           </div>
           <form
             key={`${type}:${workflow.typeDefaults[type]}`}
-            className="app-inline-form mgmt-create-strip mb-0"
+            className={cn(ws.appInlineForm, ms.mgmtCreateStrip, 'mb-0')}
             onSubmit={(event) => {
               event.preventDefault();
               const statusId = String(new FormData(event.currentTarget).get('defaultStatus') ?? '');
@@ -135,11 +138,11 @@ export function WorkflowSettingsPanel({
               );
             }}
           >
-            <label className="app-field w-full sm:w-[220px] sm:flex-none">
-              <span className="app-label">{t('set.wf.defaultStatus', { type: typeLabels[type] })}</span>
+            <label className={cn(ws.appField, 'w-full sm:w-[220px] sm:flex-none')}>
+              <span className={ws.appLabel}>{t('set.wf.defaultStatus', { type: typeLabels[type] })}</span>
               <select
                 name="defaultStatus"
-                className="app-select"
+                className={ws.appSelect}
                 defaultValue={workflow.typeDefaults[type]}
                 disabled={isDisabled}
               >
@@ -152,7 +155,7 @@ export function WorkflowSettingsPanel({
                   ))}
               </select>
             </label>
-            <button type="submit" className="ws-btn h-9" disabled={isDisabled}>
+            <button type="submit" className={ws.wsBtn({ size: 'inline' })} disabled={isDisabled}>
               {pending ? t('set.common.saving') : t('set.wf.saveDefault')}
             </button>
           </form>
@@ -174,13 +177,13 @@ export function WorkflowSettingsPanel({
             }}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-surface-subtle)] px-3.5 py-2.5">
-              <label className="mgmt-workflow-check font-medium text-[var(--ws-text)]">
+              <label className={cn(ms.mgmtWorkflowCheck, 'font-medium text-[var(--ws-text)]')}>
                 <input name="restrict" type="checkbox" defaultChecked={workflow.rules[type]} disabled={isDisabled} />
                 {t('set.wf.restrict')}
               </label>
               <span className="text-xs text-[var(--ws-text-secondary)]">{t('set.wf.restrictHint')}</span>
             </div>
-            <div className="mgmt-transition-list">
+            <div className={ms.mgmtTransitionList}>
               {options.map((from) => (
                 <fieldset
                   key={from.id}
@@ -196,7 +199,7 @@ export function WorkflowSettingsPanel({
                       .map((to) => {
                         const edge = `${from.id}:${to.id}`;
                         return (
-                          <label key={to.id} className="mgmt-workflow-check">
+                          <label key={to.id} className={ms.mgmtWorkflowCheck}>
                             <input
                               type="checkbox"
                               name="edge"
@@ -216,28 +219,28 @@ export function WorkflowSettingsPanel({
               ))}
             </div>
             <div className="flex justify-end">
-              <button type="submit" className="ws-btn ws-btn-primary h-9" disabled={isDisabled}>
+              <button type="submit" className={ws.wsBtn({ variant: 'primary', size: 'inline' })} disabled={isDisabled}>
                 {pending ? t('set.common.saving') : t('set.wf.saveRules')}
               </button>
             </div>
           </form>
         </div>
       </section>
-      <section className="app-card">
-        <div className="app-card-header">
-          <h2 className="app-card-title">{t('set.wf.tplTitle')}</h2>
-          <span className="app-card-meta">{t('set.wf.tplMeta')}</span>
+      <section className={ws.appCard}>
+        <div className={ws.appCardHeader}>
+          <h2 className={ws.appCardTitle}>{t('set.wf.tplTitle')}</h2>
+          <span className={ws.appCardMeta}>{t('set.wf.tplMeta')}</span>
         </div>
-        <div className="app-card-body flex flex-col gap-4">
-          <ul className="mgmt-list">
+        <div className={cn(ws.appCardBody, 'flex flex-col gap-4')}>
+          <ul className={ms.mgmtList}>
             {templates.map((template) => (
-              <li className="mgmt-row mgmt-template-row" key={template.id}>
+              <li className={cn(ms.mgmtRow, ms.mgmtTemplateRow)} key={template.id}>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="mgmt-row-title min-w-0 wrap-anywhere">
+                    <span className={cn(ms.mgmtRowTitle, 'min-w-0 wrap-anywhere')}>
                       {template.isBuiltin ? domainLabel(template.name, locale) : template.name}
                     </span>
-                    <span className="app-chip">
+                    <span className={ws.appChip()}>
                       {template.isBuiltin
                         ? t('set.wf.tplBuiltin')
                         : template.projectId
@@ -246,15 +249,15 @@ export function WorkflowSettingsPanel({
                     </span>
                   </div>
                   {template.description && (
-                    <p className="mgmt-template-description min-w-0 wrap-anywhere text-xs leading-relaxed">
+                    <p className={cn(ms.mgmtTemplateDescription, 'min-w-0 wrap-anywhere text-xs leading-relaxed')}>
                       {template.description}
                     </p>
                   )}
                 </div>
-                <div className="mgmt-actions">
+                <div className={ms.mgmtActions}>
                   <button
                     type="button"
-                    className="ws-btn"
+                    className={ws.wsBtn()}
                     disabled={isDisabled}
                     onClick={() => {
                       setPreviewError('');
@@ -266,7 +269,7 @@ export function WorkflowSettingsPanel({
                   {!template.isBuiltin && (template.projectId !== null || workspaceAdmin) && (
                     <button
                       type="button"
-                      className="ws-btn app-btn-danger"
+                      className={ws.wsBtn({ variant: 'danger' })}
                       disabled={isDisabled}
                       onClick={() => setDeleteTarget(template)}
                     >
@@ -275,7 +278,7 @@ export function WorkflowSettingsPanel({
                   )}
                 </div>
                 {!template.isBuiltin && (template.projectId !== null || workspaceAdmin) && (
-                  <details className="mgmt-template-edit group mt-1">
+                  <details className={cn(ms.mgmtTemplateEdit, 'group mt-1')}>
                     <summary className="inline-flex cursor-pointer list-none select-none items-center gap-1 rounded-[var(--ws-radius-sm)] border border-transparent px-2 py-1 text-xs font-medium text-[var(--ws-text-secondary)] transition-colors hover:border-[var(--ws-border)] hover:bg-[var(--ws-surface-hover)] hover:text-[var(--ws-text)] [&::-webkit-details-marker]:hidden">
                       <ChevronRight
                         size={14}
@@ -286,7 +289,10 @@ export function WorkflowSettingsPanel({
                       {t('set.wf.tplEdit')}
                     </summary>
                     <form
-                      className="app-inline-form mt-2 rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-surface-subtle)] p-3"
+                      className={cn(
+                        ws.appInlineForm,
+                        'mt-2 rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-surface-subtle)] p-3',
+                      )}
                       onSubmit={(event) => {
                         event.preventDefault();
                         const form = new FormData(event.currentTarget);
@@ -301,7 +307,7 @@ export function WorkflowSettingsPanel({
                         description={template.description}
                         disabled={isDisabled}
                       />
-                      <button type="submit" className="ws-btn h-9" disabled={isDisabled}>
+                      <button type="submit" className={ws.wsBtn({ size: 'inline' })} disabled={isDisabled}>
                         {pending ? t('set.common.saving') : t('set.wf.tplSaveEdit')}
                       </button>
                     </form>
@@ -311,7 +317,7 @@ export function WorkflowSettingsPanel({
             ))}
           </ul>
           <form
-            className="mgmt-create-strip mb-0 flex flex-col gap-3"
+            className={cn(ms.mgmtCreateStrip, 'mb-0 flex flex-col gap-3')}
             onSubmit={(event) => {
               event.preventDefault();
               const target = event.currentTarget;
@@ -325,29 +331,29 @@ export function WorkflowSettingsPanel({
               );
             }}
           >
-            <div className="app-inline-form">
+            <div className={ws.appInlineForm}>
               <TemplateFields disabled={isDisabled} />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 {workspaceAdmin && (
-                  <label className="mgmt-workflow-check">
+                  <label className={ms.mgmtWorkflowCheck}>
                     <input type="checkbox" name="shared" disabled={isDisabled} />
                     {t('set.wf.tplShare')}
                   </label>
                 )}
               </div>
-              <button type="submit" className="ws-btn h-9" disabled={isDisabled}>
+              <button type="submit" className={ws.wsBtn({ size: 'inline' })} disabled={isDisabled}>
                 {pending ? t('set.common.saving') : t('set.wf.tplSaveCurrent')}
               </button>
             </div>
           </form>
           <div className="flex flex-col gap-2.5 border-t border-[var(--ws-border)] pt-4">
-            <h3 className="app-card-title text-sm">{t('set.wf.recentChanges')}</h3>
+            <h3 className={cn(ws.appCardTitle, 'text-sm')}>{t('set.wf.recentChanges')}</h3>
             {audits.length ? (
-              <ul className="mgmt-list">
+              <ul className={ms.mgmtList}>
                 {audits.map((entry) => (
-                  <li className="mgmt-row" key={entry.id}>
+                  <li className={ms.mgmtRow} key={entry.id}>
                     <span className="min-w-0 wrap-anywhere text-[13px]">
                       {t('set.wf.appliedBy', {
                         actor: entry.actorName,
@@ -361,7 +367,7 @@ export function WorkflowSettingsPanel({
                 ))}
               </ul>
             ) : (
-              <p className="app-card-meta m-0">{t('set.wf.noChanges')}</p>
+              <p className={cn(ws.appCardMeta, 'm-0')}>{t('set.wf.noChanges')}</p>
             )}
           </div>
         </div>
@@ -373,15 +379,15 @@ export function WorkflowSettingsPanel({
           if (!nextOpen) closePreview();
         }}
       >
-        <DialogContent className="mgmt-template-preview w-[min(38rem,calc(100vw-2rem))]">
+        <DialogContent className={ms.mgmtTemplatePreview}>
           {preview && (
             <>
               <DialogHeader>
                 <DialogTitle>{t('set.wf.applyTitle', { name: domainLabel(preview.templateName, locale) })}</DialogTitle>
               </DialogHeader>
-              <div className="ws-dialog-body mgmt-workflow" tabIndex={0}>
+              <div className={cn(ws.wsDialogBody, ms.mgmtWorkflow)} tabIndex={0}>
                 {previewError && (
-                  <p role="alert" className="ws-alert m-0">
+                  <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
                     {previewError}
                   </p>
                 )}
@@ -428,12 +434,12 @@ export function WorkflowSettingsPanel({
                 <p>{t('set.wf.pvEdges', { n: preview.escapeEdgeCount })}</p>
               </div>
               <DialogFooter>
-                <button type="button" className="ws-btn" disabled={pending} onClick={closePreview}>
+                <button type="button" className={ws.wsBtn()} disabled={pending} onClick={closePreview}>
                   {t('set.common.cancel')}
                 </button>
                 <button
                   type="button"
-                  className="ws-btn ws-btn-primary"
+                  className={ws.wsBtn({ variant: 'primary' })}
                   disabled={pending || preview.conflicts.length > 0}
                   onClick={() => {
                     setPreviewError('');

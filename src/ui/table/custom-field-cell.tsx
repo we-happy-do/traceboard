@@ -12,6 +12,7 @@ import type { CustomFieldDef, CustomFieldValue } from '@/shared/work-item-types'
 import { CustomFieldDot, CustomFieldTag } from '../workspace/custom-field-tag';
 import { commitInlineCustomNumberValue } from '../workspace/required-field-helpers';
 import { formatCustomFieldOptionLabel, MultiSelectCell, splitVisibleMultiSelectOptions } from './multi-select-cell';
+import * as ts from './styles';
 
 const LAZY_SINGLE_TRIGGER_BASE =
   'inline-flex h-7 w-full min-w-0 max-w-full cursor-pointer items-center justify-between gap-2 rounded-sm border border-input bg-card px-1.5 text-xs text-foreground transition-colors outline-none select-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50';
@@ -35,12 +36,12 @@ function renderMultiSelectChips(def: CustomFieldDef, rawValue: CustomFieldValue 
   const chips = selectedIds
     .map((id) => def.options.find((opt) => opt.id === id))
     .filter((opt): opt is NonNullable<typeof opt> => Boolean(opt));
-  if (chips.length === 0) return <span className="work-cf-readonly">—</span>;
+  if (chips.length === 0) return <span className={ts.workCfReadonly}>—</span>;
   const { visible, hidden } = splitVisibleMultiSelectOptions(chips);
   const allLabels = chips.map((opt) => formatCustomFieldOptionLabel(opt, t));
   const hiddenLabels = hidden.map((opt) => formatCustomFieldOptionLabel(opt, t));
   return (
-    <div className="work-cf-chips" title={allLabels.join('、')}>
+    <div className={ts.workCfChips} title={allLabels.join('、')}>
       {visible.map((opt) => (
         <CustomFieldTag key={opt.id} label={formatCustomFieldOptionLabel(opt, t)} color={opt.color} />
       ))}
@@ -179,14 +180,14 @@ export function CustomFieldCell({ def, row, short, locked, pending, onCommitPatc
       return selected ? (
         <CustomFieldTag label={formatCustomFieldOptionLabel(selected, t)} color={selected.color} />
       ) : (
-        <span className="work-cf-readonly">—</span>
+        <span className={ts.workCfReadonly}>—</span>
       );
     }
     if (def.fieldType === 'multi_select') {
       return renderMultiSelectChips(def, rawValue, t);
     }
     const display = formatCustomFieldDisplay(def, rawValue);
-    return <span className="work-cf-readonly">{display || '—'}</span>;
+    return <span className={ts.workCfReadonly}>{display || '—'}</span>;
   }
 
   if (def.fieldType === 'single_select') {
@@ -232,7 +233,7 @@ export function CustomFieldCell({ def, row, short, locked, pending, onCommitPatc
         key={row.version}
         type="number"
         step="any"
-        className="work-cell-number-input w-full min-w-0"
+        className={cn(ts.workCellNumberInput, 'w-full min-w-0')}
         aria-label={`${def.name} ${short}`}
         defaultValue={currentText}
         disabled={pending}

@@ -18,18 +18,7 @@
     "016_token_scope.sql": "5127b4b62c413cae18e881e71666b95c9de49d99fd4fcebae829da12f17e3507",
     "017_workspace_tokens_and_external_key.sql": "3a06fcb0ff1d0b522af1da1618fb1e21c7ccbec5f2787f0474f7f33d056ae757"
   },
-  "legacyCssMaxLines": {
-    "src/ui/workspace/workspace.css": 1026,
-    "src/ui/shell/app-shell.css": 601,
-    "src/ui/table/table.css": 711,
-    "src/ui/board/board.css": 839,
-    "src/ui/item-detail/item-detail.css": 1076,
-    "src/ui/reporting/reporting.css": 1004,
-    "src/ui/management/management.css": 457,
-    "src/ui/my-tasks/my-tasks.css": 488,
-    "src/ui/charts/charts.css": 69,
-    "src/ui/workload/workload.css": 1452
-  },
+  "legacyCssMaxLines": {},
   "cssPropertiesMaxDeclarations": {
     "src/ui/table/saved-views.tsx": 6,
     "src/ui/workspace/toast.ts": 3,

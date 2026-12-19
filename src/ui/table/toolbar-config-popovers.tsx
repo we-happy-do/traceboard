@@ -4,12 +4,13 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Layers } from 'lucide-react';
 import { useState } from 'react';
 import { defaultView, type BuiltinColumnKey, type ColumnKey, type GroupKey, type SortKey } from '@/shared/view-config';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { cn } from '@/lib/utils';
 import { WorkspacePopover } from '@/ui/workspace/popover';
+import { appSelect, wsBtn } from '@/ui/workspace/styles';
 
-const smallBtnClass = 'ws-btn h-6.5 px-2 text-xs';
-const smallPrimaryBtnClass = 'ws-btn ws-btn-primary h-6.5 px-2 text-xs';
-const selectClass =
-  'app-select h-7.5 w-auto rounded-sm border border-input bg-card px-2 pr-7 text-[13px] text-foreground';
+const smallBtnClass = wsBtn(undefined, 'h-6.5 px-2 text-xs');
+const smallPrimaryBtnClass = wsBtn({ variant: 'primary' }, 'h-6.5 px-2 text-xs');
+const selectClass = cn(appSelect, 'h-7.5 w-auto rounded-sm border-input px-2 pr-7 text-[13px] leading-[1.45]');
 
 function swap<T>(list: readonly T[], from: number, to: number): T[] {
   const next = [...list];

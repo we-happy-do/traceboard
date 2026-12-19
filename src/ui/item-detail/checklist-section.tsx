@@ -4,9 +4,12 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useId, useOptimistic, useState, useTransition } from 'react';
 import type { Id } from '@/shared/contracts';
 import type { WorkItemChecklistItem } from '@/server/work-items/comments';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { SortableList, SortableRow } from '@/ui/workspace/sortable-list';
+import * as ws from '@/ui/workspace/styles';
 import { invalidateItemDetailCache } from './detail-prefetch';
+import * as ds from './styles';
 import {
   addChecklistAction,
   deleteChecklistAction,
@@ -63,22 +66,23 @@ export function ChecklistSection({ projectId, itemId, checklists, readOnly }: Pr
 
   return (
     <section
-      className={
-        items.length || readOnly
-          ? 'app-card item-collaboration-card'
-          : 'app-card item-collaboration-card flex flex-row items-center gap-2 [&>.app-card-body]:min-w-0 [&>.app-card-body]:flex-1 [&>.app-card-body]:p-0 [&>.app-card-header]:border-0 [&>.app-card-header]:p-0'
-      }
+      className={cn(
+        ws.appCardFlush,
+        ds.itemCollaborationCard,
+        !(items.length || readOnly) &&
+          'flex flex-row items-center gap-2 [&>.app-card-body]:min-w-0 [&>.app-card-body]:flex-1 [&>.app-card-body]:p-0 [&>.app-card-header]:border-0 [&>.app-card-header]:p-0',
+      )}
       aria-labelledby={headingId}
     >
-      <div className="app-card-header">
-        <h2 id={headingId} className="app-card-title">
+      <div className={ws.appCardHeaderFlush}>
+        <h2 id={headingId} className={ws.appCardTitle}>
           {t('dtl.checklist.title', { done: completed, total: items.length })}
         </h2>
       </div>
-      <div className="app-card-body item-collaboration-body">
+      <div className={cn(ws.appCardBodyFlush, ds.itemCollaborationBody)}>
         {items.length > 0 && (
           <progress
-            className="item-checklist-progress"
+            className={ds.itemChecklistProgress}
             aria-label={t('dtl.checklist.progressAria')}
             aria-valuetext={t('dtl.checklist.progressText', { done: completed, total: items.length })}
             value={completed}
@@ -86,24 +90,30 @@ export function ChecklistSection({ projectId, itemId, checklists, readOnly }: Pr
           />
         )}
         {error && (
-          <p role="alert" className="ws-alert">
+          <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
             {error}
           </p>
         )}
         {items.length > 0 &&
           (readOnly ? (
-            <ul className="item-checklist-rows">
+            <ul className={ds.itemChecklistRows}>
               {items.map((entry) => (
-                <li key={entry.id} className="item-checklist-row" data-completed={entry.completed}>
-                  <input type="checkbox" aria-label={entry.title} checked={entry.completed} disabled />
-                  <span className="item-checklist-title">{entry.title}</span>
+                <li key={entry.id} className={ds.itemChecklistRow} data-completed={entry.completed}>
+                  <input
+                    type="checkbox"
+                    className={ds.itemChecklistCheckbox}
+                    aria-label={entry.title}
+                    checked={entry.completed}
+                    disabled
+                  />
+                  <span className={ds.itemChecklistTitle}>{entry.title}</span>
                 </li>
               ))}
             </ul>
           ) : (
             <SortableList
               as="ul"
-              className="item-checklist-rows"
+              className={ds.itemChecklistRows}
               items={items}
               getId={(entry) => entry.id}
               disabled={pending}
@@ -116,11 +126,12 @@ export function ChecklistSection({ projectId, itemId, checklists, readOnly }: Pr
                     id={entry.id}
                     handleLabel={t('dtl.checklist.dragHandle', { title: entry.title })}
                     disabled={pending || renaming?.id === entry.id}
-                    className="item-checklist-row"
+                    className={ds.itemChecklistRow}
                     data-completed={entry.completed}
                   >
                     <input
                       type="checkbox"
+                      className={ds.itemChecklistCheckbox}
                       aria-label={entry.title}
                       checked={entry.completed}
                       disabled={pending}
@@ -138,7 +149,7 @@ export function ChecklistSection({ projectId, itemId, checklists, readOnly }: Pr
                     />
                     {renaming?.id === entry.id ? (
                       <form
-                        className="item-collaboration-controls item-checklist-rename"
+                        className={cn(ds.itemCollaborationControls, ds.itemChecklistRename)}
                         onSubmit={(event) => {
                           event.preventDefault();
                           mutate(
@@ -155,7 +166,7 @@ export function ChecklistSection({ projectId, itemId, checklists, readOnly }: Pr
                         }}
                       >
                         <input
-                          className="app-input"
+                          className={cn(ws.appInput, 'min-w-0 flex-[1_1_100px]')}
                           aria-label={t('dtl.checklist.nameAria')}
                           autoFocus
                           required
@@ -164,17 +175,26 @@ export function ChecklistSection({ projectId, itemId, checklists, readOnly }: Pr
                           disabled={pending}
                           onChange={(event) => setRenaming({ id: entry.id, title: event.currentTarget.value })}
                         />
-                        <button className="ws-btn" type="submit" disabled={pending || !renaming.title.trim()}>
+                        <button
+                          className={ws.wsBtn({ size: 'compact' })}
+                          type="submit"
+                          disabled={pending || !renaming.title.trim()}
+                        >
                           {t('dtl.save')}
                         </button>
-                        <button className="ws-btn" type="button" disabled={pending} onClick={() => setRenaming(null)}>
+                        <button
+                          className={ws.wsBtn({ size: 'compact' })}
+                          type="button"
+                          disabled={pending}
+                          onClick={() => setRenaming(null)}
+                        >
                           {t('dtl.cancel')}
                         </button>
                       </form>
                     ) : (
                       <>
                         <button
-                          className="item-checklist-title item-checklist-rename-button"
+                          className={ds.itemChecklistRenameBtn}
                           type="button"
                           disabled={pending}
                           title={t('dtl.checklist.rename')}
@@ -182,9 +202,9 @@ export function ChecklistSection({ projectId, itemId, checklists, readOnly }: Pr
                         >
                           {entry.title}
                         </button>
-                        <div className="item-collaboration-controls">
+                        <div className={ds.itemCollaborationControls}>
                           <button
-                            className="ws-btn"
+                            className={ws.wsBtn({ size: 'compact' })}
                             type="button"
                             disabled={pending}
                             title={t('dtl.delete')}
@@ -202,10 +222,10 @@ export function ChecklistSection({ projectId, itemId, checklists, readOnly }: Pr
             </SortableList>
           ))}
         {readOnly ? (
-          items.length === 0 && <p className="item-collaboration-empty">{t('dtl.checklist.empty')}</p>
+          items.length === 0 && <p className={ds.itemCollaborationEmpty}>{t('dtl.checklist.empty')}</p>
         ) : (
           <form
-            className="item-collaboration-controls item-checklist-add"
+            className={cn(ds.itemCollaborationControls, 'item-checklist-add')}
             onSubmit={(event) => {
               event.preventDefault();
               mutate(
@@ -215,7 +235,7 @@ export function ChecklistSection({ projectId, itemId, checklists, readOnly }: Pr
             }}
           >
             <input
-              className="app-input"
+              className={cn(ws.appInput, 'min-w-0 flex-[1_1_100px]')}
               aria-label={t('dtl.checklist.newAria')}
               placeholder={t('dtl.checklist.placeholder')}
               required
@@ -225,7 +245,7 @@ export function ChecklistSection({ projectId, itemId, checklists, readOnly }: Pr
               onChange={(event) => setTitle(event.currentTarget.value)}
             />
             <button
-              className="ws-btn"
+              className={ws.wsBtn({ size: 'compact' })}
               type="submit"
               aria-label={t('dtl.checklist.addAria')}
               disabled={pending || !title.trim()}

@@ -11,8 +11,10 @@ import { DatePicker } from '@/ui/date/date-picker';
 import { stepIsoDate } from '@/ui/date/date-utils';
 import { statusLabel } from '@/shared/i18n/status';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { cn } from '@/lib/utils';
 import { getTypeLabelsT } from '@/ui/table/config';
 import { formatIterationRange } from '@/shared/workspace-model';
+import * as ws from './styles';
 
 type TargetMode = 'iteration' | 'backlog' | 'new_iteration';
 
@@ -209,13 +211,13 @@ export function IterationRolloverDialog({
 
   return (
     <Dialog open preventClose={pending} onOpenChange={handleOpenChange}>
-      <DialogContent className="ws-rollover-dialog w-[min(44rem,calc(100vw-1.5rem))]">
-        <form onSubmit={handleSubmit} className="ws-rollover-form">
+      <DialogContent className={ws.wsRolloverDialog}>
+        <form onSubmit={handleSubmit} className={ws.wsRolloverForm}>
           <DialogHeader>
             <DialogTitle>{t('shl.wk.rlTitle', { name: preview?.iteration.name ?? iterationName })}</DialogTitle>
             <button
               type="button"
-              className="ws-btn ws-dialog-close"
+              className={ws.wsBtn(undefined, ws.wsDialogClose)}
               aria-label={t('shl.wk.close')}
               disabled={pending}
               onClick={closeDialog}
@@ -224,58 +226,58 @@ export function IterationRolloverDialog({
             </button>
           </DialogHeader>
 
-          <div className="ws-dialog-body ws-rollover-body" tabIndex={0}>
+          <div className={ws.wsRolloverBody} tabIndex={0}>
             {error && (
-              <p role="alert" className="ws-alert m-0">
+              <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
                 {error}
               </p>
             )}
 
-            {loading && <p className="ws-rollover-loading">{t('shl.wk.rlLoading')}</p>}
+            {loading && <p className={ws.wsRolloverLoading}>{t('shl.wk.rlLoading')}</p>}
 
             {!loading && preview && (
               <>
-                <div className="ws-rollover-summary" aria-label={t('shl.wk.rlSummaryAria')}>
-                  <div className="ws-rollover-stat">
-                    <span className="ws-rollover-stat-label">{t('shl.wk.rlStatDone')}</span>
-                    <strong className="ws-rollover-stat-value">{preview.completedCount}</strong>
+                <div className={ws.wsRolloverSummary} aria-label={t('shl.wk.rlSummaryAria')}>
+                  <div className={ws.wsRolloverStat}>
+                    <span className={ws.wsRolloverStatLabel}>{t('shl.wk.rlStatDone')}</span>
+                    <strong className={ws.wsRolloverStatValue}>{preview.completedCount}</strong>
                   </div>
-                  <div className="ws-rollover-stat">
-                    <span className="ws-rollover-stat-label">{t('shl.wk.rlStatPending')}</span>
-                    <strong className="ws-rollover-stat-value">{preview.incompleteCount}</strong>
+                  <div className={ws.wsRolloverStat}>
+                    <span className={ws.wsRolloverStatLabel}>{t('shl.wk.rlStatPending')}</span>
+                    <strong className={ws.wsRolloverStatValue}>{preview.incompleteCount}</strong>
                   </div>
-                  <div className="ws-rollover-stat">
-                    <span className="ws-rollover-stat-label">{t('shl.wk.rlStatRate')}</span>
-                    <strong className="ws-rollover-stat-value">
+                  <div className={ws.wsRolloverStat}>
+                    <span className={ws.wsRolloverStatLabel}>{t('shl.wk.rlStatRate')}</span>
+                    <strong className={ws.wsRolloverStatValue}>
                       {preview.completionRate === null ? '—' : `${Math.round(preview.completionRate * 100)}%`}
                     </strong>
                   </div>
                 </div>
 
                 {preview.candidates.length === 0 ? (
-                  <div className="ws-rollover-empty">
-                    <p className="ws-rollover-empty-title">{t('shl.wk.rlNoOpen')}</p>
-                    <p className="ws-rollover-empty-desc">
+                  <div className={ws.wsRolloverEmpty}>
+                    <p className={ws.wsRolloverEmptyTitle}>{t('shl.wk.rlNoOpen')}</p>
+                    <p className={ws.wsRolloverEmptyDesc}>
                       {t('shl.wk.rlNoOpenDesc', { name: preview.iteration.name })}
                     </p>
                   </div>
                 ) : (
                   <>
-                    <div className="ws-rollover-section">
-                      <div className="ws-rollover-section-head">
-                        <span className="ws-rollover-section-title">{t('shl.wk.rlPickItems')}</span>
-                        <span className="ws-rollover-section-meta">
+                    <div className={ws.wsRolloverSection}>
+                      <div className={ws.wsRolloverSectionHead}>
+                        <span className={ws.wsRolloverSectionTitle}>{t('shl.wk.rlPickItems')}</span>
+                        <span className={ws.wsRolloverSectionMeta}>
                           {t('shl.wk.rlSelectedCount', {
                             selected: selectedIds.size,
                             total: preview.candidates.length,
                           })}
                         </span>
                       </div>
-                      <div className="ws-rollover-table-wrap" tabIndex={0}>
-                        <table className="ws-rollover-table">
+                      <div className={ws.wsRolloverTableWrap} tabIndex={0}>
+                        <table className={ws.wsRolloverTable}>
                           <thead>
                             <tr>
-                              <th className="ws-rollover-col-check">
+                              <th className={ws.wsRolloverColCheck}>
                                 <input
                                   type="checkbox"
                                   aria-label={t('shl.wk.rlSelectAll')}
@@ -297,7 +299,7 @@ export function IterationRolloverDialog({
                               const itemCode = projectCode ? `${projectCode}-${item.number}` : `#${item.number}`;
                               return (
                                 <tr key={item.id}>
-                                  <td className="ws-rollover-col-check">
+                                  <td className={ws.wsRolloverColCheck}>
                                     <input
                                       type="checkbox"
                                       aria-label={t('shl.wk.rlSelectItem', { code: itemCode, title: item.title })}
@@ -306,15 +308,15 @@ export function IterationRolloverDialog({
                                       onChange={(e) => toggleItem(item.id, e.currentTarget.checked)}
                                     />
                                   </td>
-                                  <td className="ws-rollover-col-title">
-                                    <span className="ws-rollover-item-code">{itemCode}</span>
-                                    <span className="ws-rollover-item-title">{item.title}</span>
+                                  <td className={ws.wsRolloverColTitle}>
+                                    <span className={ws.wsRolloverItemCode}>{itemCode}</span>
+                                    <span className={ws.wsRolloverItemTitle}>{item.title}</span>
                                   </td>
                                   <td>{getTypeLabelsT(t)[item.type]}</td>
                                   <td>
-                                    <span className="ws-status-pill" data-status-color={item.statusColor ?? 'slate'}>
+                                    <span className={ws.wsStatusPill} data-status-color={item.statusColor ?? 'slate'}>
                                       <span
-                                        className="ws-status-dot"
+                                        className={ws.wsStatusDot}
                                         data-status-color={item.statusColor ?? 'slate'}
                                         aria-hidden="true"
                                       />
@@ -322,7 +324,7 @@ export function IterationRolloverDialog({
                                     </span>
                                   </td>
                                   <td>{item.assigneeName ?? t('shl.wk.unassigned')}</td>
-                                  <td className="ws-rollover-col-date">{item.dueDate ?? '—'}</td>
+                                  <td className={ws.wsRolloverColDate}>{item.dueDate ?? '—'}</td>
                                 </tr>
                               );
                             })}
@@ -332,10 +334,10 @@ export function IterationRolloverDialog({
                     </div>
 
                     {selectedIds.size > 0 && (
-                      <fieldset className="ws-rollover-targets" disabled={pending}>
-                        <legend className="ws-rollover-section-title">{t('shl.wk.rlTargetLegend')}</legend>
+                      <fieldset className={ws.wsRolloverTargets} disabled={pending}>
+                        <legend className={ws.wsRolloverSectionTitle}>{t('shl.wk.rlTargetLegend')}</legend>
 
-                        <label className="ws-rollover-radio-row">
+                        <label className={ws.wsRolloverRadioRow}>
                           <input
                             type="radio"
                             name="rolloverTargetMode"
@@ -347,9 +349,9 @@ export function IterationRolloverDialog({
                           <span>{t('shl.wk.rlExisting')}</span>
                         </label>
                         {targetMode === 'iteration' && preview.targetIterations.length > 0 && (
-                          <div className="ws-rollover-subpanel">
+                          <div className={ws.wsRolloverSubpanel}>
                             <select
-                              className="ws-rollover-control"
+                              className={ws.wsRolloverControl}
                               aria-label={t('shl.wk.rlSelectTargetAria')}
                               value={targetIterationId}
                               onChange={(e) => setTargetIterationId(e.currentTarget.value)}
@@ -363,7 +365,7 @@ export function IterationRolloverDialog({
                           </div>
                         )}
 
-                        <label className="ws-rollover-radio-row">
+                        <label className={ws.wsRolloverRadioRow}>
                           <input
                             type="radio"
                             name="rolloverTargetMode"
@@ -374,7 +376,7 @@ export function IterationRolloverDialog({
                           <span>{t('shl.wk.rlBacklog')}</span>
                         </label>
 
-                        <label className="ws-rollover-radio-row">
+                        <label className={ws.wsRolloverRadioRow}>
                           <input
                             type="radio"
                             name="rolloverTargetMode"
@@ -383,18 +385,18 @@ export function IterationRolloverDialog({
                             checked={targetMode === 'new_iteration'}
                             onChange={() => setTargetMode('new_iteration')}
                           />
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <span className="inline-flex items-center gap-1">
                             <Plus size={14} strokeWidth={1.75} aria-hidden="true" />
                             {t('shl.wk.rlNewIter')}
                           </span>
                         </label>
                         {targetMode === 'new_iteration' && (
-                          <div className="ws-rollover-subpanel ws-rollover-new-grid">
-                            <label className="ws-rollover-field ws-rollover-field-wide">
+                          <div className={cn(ws.wsRolloverSubpanel, ws.wsRolloverNewGrid)}>
+                            <label className={cn(ws.wsRolloverField, ws.wsRolloverFieldWide)}>
                               <span>{t('shl.wk.rlIterName')}</span>
                               <input
                                 type="text"
-                                className="ws-rollover-control"
+                                className={ws.wsRolloverControl}
                                 value={newName}
                                 maxLength={120}
                                 placeholder={t('shl.wk.rlIterPlaceholder')}
@@ -402,7 +404,7 @@ export function IterationRolloverDialog({
                                 onChange={(e) => setNewName(e.currentTarget.value)}
                               />
                             </label>
-                            <div className="ws-rollover-field">
+                            <div className={ws.wsRolloverField}>
                               <label htmlFor={`${baseId}-starts-on`}>{t('shl.wk.rlStartDate')}</label>
                               <DatePicker
                                 id={`${baseId}-starts-on`}
@@ -412,7 +414,7 @@ export function IterationRolloverDialog({
                                 disabled={pending}
                               />
                             </div>
-                            <div className="ws-rollover-field">
+                            <div className={ws.wsRolloverField}>
                               <label htmlFor={`${baseId}-ends-on`}>{t('shl.wk.rlEndDate')}</label>
                               <DatePicker
                                 id={`${baseId}-ends-on`}
@@ -427,7 +429,7 @@ export function IterationRolloverDialog({
                       </fieldset>
                     )}
 
-                    <label className="ws-rollover-archive-check">
+                    <label className={ws.wsRolloverArchiveCheck}>
                       <input
                         type="checkbox"
                         checked={archiveSource}
@@ -443,16 +445,16 @@ export function IterationRolloverDialog({
           </div>
 
           <DialogFooter>
-            <button type="button" className="ws-btn" disabled={pending} onClick={closeDialog}>
+            <button type="button" className={ws.wsBtn()} disabled={pending} onClick={closeDialog}>
               {t('shl.wk.cancel')}
             </button>
             {preview ? (
-              <button type="submit" className="ws-btn ws-btn-primary" disabled={!canSubmit}>
+              <button type="submit" className={ws.wsBtn({ variant: 'primary' })} disabled={!canSubmit}>
                 {submitLabel}
               </button>
             ) : (
               !loading && (
-                <button type="button" className="ws-btn ws-btn-primary" onClick={retryPreview}>
+                <button type="button" className={ws.wsBtn({ variant: 'primary' })} onClick={retryPreview}>
                   {t('shl.wk.rlRetry')}
                 </button>
               )

@@ -19,8 +19,9 @@ function listTsFiles(dir: string): string[] {
 }
 
 const localTokens = new Set(
-  ['src/ui/workspace/workspace.css', 'src/app/globals.css'].flatMap((file) =>
-    Array.from(fs.readFileSync(path.join(REPO_ROOT, file), 'utf8').matchAll(/--ws-([\w-]+)\s*:/g), (m) => m[1]),
+  Array.from(
+    fs.readFileSync(path.join(REPO_ROOT, 'src/app/globals.css'), 'utf8').matchAll(/--ws-([\w-]+)\s*:/g),
+    (m) => m[1],
   ),
 );
 
@@ -96,31 +97,12 @@ describe('CSS cascade layers, token elevation, and WCAG AA contrast', () => {
     expect(fs.existsSync(globalsPath)).toBe(true);
 
     const css = fs.readFileSync(globalsPath, 'utf8');
-    expect(css.trimStart().startsWith('@layer theme, base, legacy, components, utilities;')).toBe(true);
+    expect(css.trimStart().startsWith('@layer theme, base, components, utilities;')).toBe(true);
     expect(css).toMatch(/@import\s+['"]tailwindcss['"];/);
     expect(css).toMatch(/@import\s+['"]tw-animate-css['"];/);
-
-    const expectedLegacySheets = [
-      '../ui/workspace/workspace.css',
-      '../ui/shell/app-shell.css',
-      '../ui/table/table.css',
-      '../ui/board/board.css',
-      '../ui/item-detail/item-detail.css',
-      '../ui/reporting/reporting.css',
-      '../ui/management/management.css',
-      '../ui/my-tasks/my-tasks.css',
-      '../ui/charts/charts.css',
-      '../ui/workload/workload.css',
-    ];
-
-    let lastIndex = -1;
-    for (const sheet of expectedLegacySheets) {
-      const escaped = sheet.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const match = css.match(new RegExp(`@import\\s+['"]${escaped}['"]\\s+layer\\(legacy\\);`));
-      const idx = match?.index ?? -1;
-      expect(idx, `Missing legacy import: ${sheet}`).toBeGreaterThan(lastIndex);
-      lastIndex = idx;
-    }
+    expect(css).not.toMatch(/layer\(legacy\)/);
+    expect(css).not.toMatch(/@layer\s+legacy\b/);
+    expect(css.trimEnd().split('\n').length).toBeLessThanOrEqual(800);
 
     expect(css).toContain('@theme inline');
     expect(css).toContain('--color-primary: var(--ws-primary);');
@@ -158,7 +140,7 @@ describe('CSS cascade layers, token elevation, and WCAG AA contrast', () => {
   });
 
   it('checks the approved text, button and status contrast pairs', () => {
-    const css = fs.readFileSync(path.join(REPO_ROOT, 'src/ui/workspace/workspace.css'), 'utf8');
+    const css = fs.readFileSync(path.join(REPO_ROOT, 'src/app/globals.css'), 'utf8');
     expect(css).toContain('font-family: var(--font-sans);');
     expect(css).not.toMatch(/\.ws-page\s+\[data-status-color=/);
     for (const bg of [

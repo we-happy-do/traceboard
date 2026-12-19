@@ -3,6 +3,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { SelectionTriState } from '@/shared/table-selection';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { wsBtn } from '@/ui/workspace/styles';
+import * as ts from './styles';
 
 export function TriCheckbox({
   state,
@@ -49,11 +51,11 @@ export function QuickCreateRow({
   }
 
   return (
-    <form className="work-quick-create" onSubmit={handleSubmit}>
+    <form className={ts.workQuickCreate} onSubmit={handleSubmit}>
       <input
         ref={inputRef}
         type="text"
-        className="work-quick-create-input"
+        className={ts.workQuickCreateInput}
         aria-label={groupLabel ? t('tbl.tb.qc.labelGroup', { group: groupLabel }) : t('tbl.tb.qc.label')}
         placeholder={t('tbl.tb.qc.placeholder')}
         maxLength={240}
@@ -69,7 +71,7 @@ export function QuickCreateRow({
         }}
       />
       {title.trim().length > 0 && (
-        <button type="submit" className="ws-btn ws-btn-primary ws-btn-xs" disabled={disabled}>
+        <button type="submit" className={wsBtn({ variant: 'primary', size: 'xs' })} disabled={disabled}>
           {t('tbl.tb.qc.create')}
         </button>
       )}

@@ -1,5 +1,7 @@
+import { cn } from '@/lib/utils';
 import { DatePicker } from '@/ui/date/date-picker';
 import type { Iteration } from '@/server/work-items/types';
+import * as ws from '@/ui/workspace/styles';
 
 export type IterationFieldsProps = {
   iteration?: Iteration;
@@ -14,12 +16,12 @@ export function IterationFields({ iteration: i, iterationCount, disabled, labels
   const endsOnId = `${prefix}-ends-on`;
   return (
     <>
-      <label className="app-field min-w-[160px] flex-1">
-        <span className="app-label">{labels.name}</span>
-        <input className="app-input" name="name" defaultValue={i?.name} required maxLength={120} />
+      <label className={cn(ws.appField, 'min-w-[160px] flex-1')}>
+        <span className={ws.appLabel}>{labels.name}</span>
+        <input className={ws.appInput} name="name" defaultValue={i?.name} required maxLength={120} />
       </label>
-      <div className="app-field w-full sm:w-[144px] sm:flex-none">
-        <label htmlFor={startsOnId} className="app-label">
+      <div className={cn(ws.appField, 'w-full sm:w-[144px] sm:flex-none')}>
+        <label htmlFor={startsOnId} className={ws.appLabel}>
           {labels.start}
         </label>
         <DatePicker
@@ -32,8 +34,8 @@ export function IterationFields({ iteration: i, iterationCount, disabled, labels
           disabled={disabled}
         />
       </div>
-      <div className="app-field w-full sm:w-[144px] sm:flex-none">
-        <label htmlFor={endsOnId} className="app-label">
+      <div className={cn(ws.appField, 'w-full sm:w-[144px] sm:flex-none')}>
+        <label htmlFor={endsOnId} className={ws.appLabel}>
           {labels.end}
         </label>
         <DatePicker

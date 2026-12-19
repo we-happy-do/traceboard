@@ -6,7 +6,9 @@ import { getPageWorkspaceAdmin, requirePageActor } from '@/actions/session';
 import { listProjectCards } from '@/server/projects/favorites';
 import { translate } from '@/shared/i18n';
 import { ProjectsHome } from '@/ui/projects/projects-home';
+import * as ms from '@/ui/management/styles';
 import { AppTopBar } from '@/ui/shell/app-topbar';
+import * as ws from '@/ui/workspace/styles';
 
 export default async function ProjectsPage() {
   const [actor, admin, locale] = await Promise.all([requirePageActor(), getPageWorkspaceAdmin(), getRequestLocale()]);
@@ -15,14 +17,14 @@ export default async function ProjectsPage() {
   return (
     <WorkspaceFrame actor={actor} canAdmin={admin} visibleIds={projects.map((project) => project.id)}>
       <AppTopBar title={title} />
-      <main className="app-container">
-        <div className="projects-header">
+      <main className={ws.appContainer}>
+        <div className={ms.projectsHeader}>
           <div>
-            <h1 className="projects-title">{title}</h1>
+            <h1 className={ms.projectsTitle}>{title}</h1>
             <p className="mt-1 mb-0 text-[13px] text-muted-foreground">{translate(locale, 'projects.pageSubtitle')}</p>
           </div>
           {admin && (
-            <Link href="/admin" className="ws-btn inline-flex items-center gap-1.5 text-[13px]">
+            <Link href="/admin" className={ws.wsBtn(undefined, 'inline-flex items-center gap-1.5 text-[13px]')}>
               <ShieldCheck size={14} strokeWidth={1.75} aria-hidden="true" />
               <span>{translate(locale, 'projects.manageProjects')}</span>
             </Link>
@@ -32,8 +34,8 @@ export default async function ProjectsPage() {
         {projects.length > 0 ? (
           <ProjectsHome projects={projects} />
         ) : (
-          <div className="projects-empty">
-            <p className="projects-empty-text">{translate(locale, 'projects.noProjectsAdmin')}</p>
+          <div className={ms.projectsEmpty}>
+            <p className={ms.projectsEmptyText}>{translate(locale, 'projects.noProjectsAdmin')}</p>
           </div>
         )}
       </main>

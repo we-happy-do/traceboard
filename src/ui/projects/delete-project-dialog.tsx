@@ -7,7 +7,9 @@ import { deleteProjectAction, loadProjectDeletionSummaryAction } from '@/actions
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { ProjectRef } from '@/server/projects/access';
 import type { ProjectDeletionSummary } from '@/server/projects/lifecycle';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ws from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
 
 export type DeleteProjectDialogProps = {
@@ -21,7 +23,7 @@ export type DeleteProjectDialogProps = {
 export function DeleteProjectDialog({
   project,
   triggerLabel,
-  triggerClassName = 'ws-btn app-btn-danger',
+  triggerClassName = ws.wsBtn({ variant: 'danger' }),
   redirectTo,
   onDeleted,
 }: DeleteProjectDialogProps) {
@@ -115,7 +117,7 @@ export function DeleteProjectDialog({
                 </DialogTitle>
                 <button
                   type="button"
-                  className="ws-btn px-2"
+                  className={ws.wsBtn(undefined, 'px-2')}
                   aria-label={t('shl.pj.closeDialog')}
                   disabled={pending}
                   onClick={() => handleOpenChange(false)}
@@ -162,13 +164,13 @@ export function DeleteProjectDialog({
                   </dl>
                 ) : null}
 
-                <label className="app-field" htmlFor={inputId}>
-                  <span className="app-label">
+                <label className={ws.appField} htmlFor={inputId}>
+                  <span className={ws.appLabel}>
                     {t('shl.pj.confirmPre')} <code>{project.code}</code> {t('shl.pj.confirmPost')}
                   </span>
                   <input
                     id={inputId}
-                    className="app-input"
+                    className={ws.appInput}
                     value={confirmInput}
                     onChange={(e) => setConfirmInput(e.target.value)}
                     placeholder={project.code}
@@ -178,16 +180,16 @@ export function DeleteProjectDialog({
                 </label>
 
                 {error && (
-                  <p role="alert" className="ws-alert m-0">
+                  <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
                     {error}
                   </p>
                 )}
               </div>
               <DialogFooter>
-                <button type="button" className="ws-btn" disabled={pending} onClick={() => handleOpenChange(false)}>
+                <button type="button" className={ws.wsBtn()} disabled={pending} onClick={() => handleOpenChange(false)}>
                   {t('shl.pj.cancel')}
                 </button>
-                <button type="submit" className="ws-btn app-btn-danger" disabled={!codeMatched || pending}>
+                <button type="submit" className={ws.wsBtn({ variant: 'danger' })} disabled={!codeMatched || pending}>
                   {pending ? t('shl.pj.deleting') : t('shl.pj.deleteForever')}
                 </button>
               </DialogFooter>

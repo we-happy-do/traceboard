@@ -2,6 +2,12 @@
 
 import { FoldVertical, ListCollapse, ListTree, UnfoldVertical } from 'lucide-react';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { wsBtn } from '@/ui/workspace/styles';
+
+const collapseBtnClass = wsBtn(
+  undefined,
+  'h-9 w-9 shrink-0 justify-center px-0 @max-[1260px]:w-8 @max-[900px]:h-8 @max-[900px]:w-7',
+);
 
 export type GroupCollapseToggleProps = {
   anyExpanded: boolean;
@@ -15,7 +21,7 @@ export function GroupCollapseToggle({ anyExpanded, onToggle }: GroupCollapseTogg
   return (
     <button
       type="button"
-      className="ws-btn h-9 w-9 shrink-0 justify-center px-0 @max-[1260px]:w-8 @max-[900px]:h-8 @max-[900px]:w-7"
+      className={collapseBtnClass}
       aria-label={label}
       title={label}
       data-state={anyExpanded ? 'expanded' : 'collapsed'}
@@ -43,7 +49,7 @@ export function ParentCollapseToggle({ anyExpanded, disabled = false, onToggle }
   return (
     <button
       type="button"
-      className="ws-btn h-9 w-9 shrink-0 justify-center px-0 @max-[1260px]:w-8 @max-[900px]:h-8 @max-[900px]:w-7"
+      className={collapseBtnClass}
       aria-label={label}
       title={label}
       data-state={anyExpanded ? 'expanded' : 'collapsed'}

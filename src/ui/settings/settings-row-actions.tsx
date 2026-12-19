@@ -11,6 +11,8 @@ import {
 import { IterationRolloverTrigger } from '@/ui/workspace/iteration-rollover-trigger';
 import { statusLabel } from '@/shared/i18n/status';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ms from '@/ui/management/styles';
+import * as ws from '@/ui/workspace/styles';
 
 export function StatusNameInput({ name }: { name: string }) {
   const { t } = useLocale();
@@ -20,7 +22,7 @@ export function StatusNameInput({ name }: { name: string }) {
   return (
     <>
       <input
-        className="app-input"
+        className={ws.appInput}
         name={preserveOriginal ? undefined : 'name'}
         value={draft ?? label}
         onChange={(event) => setDraft(event.currentTarget.value)}
@@ -54,7 +56,7 @@ export function IterationRowActions({
   const { t } = useLocale();
   const runAction = useSettingsSectionAction();
   return (
-    <div className="mgmt-actions">
+    <div className={ms.mgmtActions}>
       {!archived && (
         <IterationRolloverTrigger
           projectId={projectId}
@@ -65,7 +67,7 @@ export function IterationRowActions({
       )}
       {archived ? (
         <SettingsActionForm action={unarchiveAction}>
-          <PendingSubmitButton className="ws-btn" pendingLabel={t('set.row.restoring')}>
+          <PendingSubmitButton className={ws.wsBtn()} pendingLabel={t('set.row.restoring')}>
             {t('set.row.unarchiveIter')}
           </PendingSubmitButton>
         </SettingsActionForm>
@@ -159,11 +161,11 @@ export function StatusRowActions({
   }
 
   return (
-    <div className="mgmt-actions">
+    <div className={ms.mgmtActions}>
       <button
         ref={upBtnRef}
         type="button"
-        className="ws-btn"
+        className={ws.wsBtn()}
         disabled={projectArchived || isTypeFiltered || isFirst || reordering}
         aria-busy={(reordering && reorderDir === 'up') || undefined}
         title={isTypeFiltered ? t('set.row.reorderTip') : undefined}
@@ -174,7 +176,7 @@ export function StatusRowActions({
       <button
         ref={downBtnRef}
         type="button"
-        className="ws-btn"
+        className={ws.wsBtn()}
         disabled={projectArchived || isTypeFiltered || isLast || reordering}
         aria-busy={(reordering && reorderDir === 'down') || undefined}
         title={isTypeFiltered ? t('set.row.reorderTip') : undefined}
@@ -197,14 +199,14 @@ export function StatusRowActions({
         />
       ) : (
         <SettingsActionForm action={enableAction}>
-          <PendingSubmitButton className="ws-btn" pendingLabel={t('set.row.enabling')} disabled={isTypeDefault}>
+          <PendingSubmitButton className={ws.wsBtn()} pendingLabel={t('set.row.enabling')} disabled={isTypeDefault}>
             {t('set.row.enableStatus')}
           </PendingSubmitButton>
         </SettingsActionForm>
       )}
       {canSetDefault && (
         <SettingsActionForm action={defaultAction}>
-          <PendingSubmitButton className="ws-btn" pendingLabel={t('set.row.setting')}>
+          <PendingSubmitButton className={ws.wsBtn()} pendingLabel={t('set.row.setting')}>
             {t('set.row.setDefault')}
           </PendingSubmitButton>
         </SettingsActionForm>
@@ -229,15 +231,15 @@ export function MemberRowActions({
   const { t } = useLocale();
   const runAction = useSettingsSectionAction();
   return (
-    <div className="mgmt-actions">
+    <div className={ms.mgmtActions}>
       <SettingsActionForm action={toggleRoleAction}>
-        <PendingSubmitButton className="ws-btn" pendingLabel={t('set.row.updating')}>
+        <PendingSubmitButton className={ws.wsBtn()} pendingLabel={t('set.row.updating')}>
           {isAdmin ? t('set.row.toMember') : t('set.row.toAdmin')}
         </PendingSubmitButton>
       </SettingsActionForm>
       <ConfirmActionButton
         triggerLabel={t('set.row.remove')}
-        triggerClassName="ws-btn app-btn-danger"
+        triggerClassName={ws.wsBtn({ variant: 'danger' })}
         disabled={projectArchived}
         title={t('set.row.removeTitle')}
         description={t('set.row.removeDesc', { name: displayName })}

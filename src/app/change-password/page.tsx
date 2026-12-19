@@ -5,6 +5,7 @@ import { currentSession } from '@/actions/session';
 import { signOut } from '@/actions/auth';
 import { translate } from '@/shared/i18n';
 import { getRequestLocale } from '../locale';
+import * as ws from '@/ui/workspace/styles';
 
 export default async function ChangePasswordPage() {
   const session = await currentSession();
@@ -12,17 +13,17 @@ export default async function ChangePasswordPage() {
   if (!session.mustChangePassword) redirect('/my-tasks');
   const locale = await getRequestLocale();
   return (
-    <div className="ws-page app-auth-shell">
-      <main className="app-auth-card">
-        <div className="app-auth-header">
-          <h1 className="app-auth-title">{translate(locale, 'shl.pj.cpTitle')}</h1>
-          <p className="app-auth-subtitle">{translate(locale, 'shl.pj.cpSubtitle')}</p>
+    <div className={ws.appAuthShell}>
+      <main className={ws.appAuthCard}>
+        <div className={ws.appAuthHeader}>
+          <h1 className={ws.appAuthTitle}>{translate(locale, 'shl.pj.cpTitle')}</h1>
+          <p className={ws.appAuthSubtitle}>{translate(locale, 'shl.pj.cpSubtitle')}</p>
         </div>
         <LocaleSwitcher />
         <ChangePasswordForm />
-        <div className="app-auth-footer">
+        <div className={ws.appAuthFooter}>
           <form action={signOut}>
-            <button type="submit" className="ws-btn app-btn-full">
+            <button type="submit" className={ws.wsBtn({ size: 'full' })}>
               {translate(locale, 'shl.pj.signOut')}
             </button>
           </form>
