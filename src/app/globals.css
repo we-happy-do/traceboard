@@ -484,7 +484,7 @@
   }
 
   .mgmt-status-grid:lang(en) {
-    grid-template-columns: minmax(0, 1fr) 8rem 12rem 16rem 5rem auto;
+    grid-template-columns: minmax(0, 1fr) 8rem 5.25rem 7.25rem 4.5rem auto;
   }
 
   .mgmt-status-grid:lang(en) .mgmt-actions {
