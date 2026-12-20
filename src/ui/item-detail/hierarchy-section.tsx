@@ -27,9 +27,12 @@ import type { ProjectWorkflowConfig } from '@/shared/workflow-helpers';
 import { statusLabel } from '@/shared/i18n/status';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { CreateItemDialog, type CreateItemPrefill } from '@/ui/workspace/create-item-dialog';
+import { cn } from '@/lib/utils';
 import { resolveHierarchyChildCreation } from '@/ui/workspace/required-field-helpers';
 import { resolveStatusColor } from '@/ui/workspace/status-colors';
+import * as ws from '@/ui/workspace/styles';
 import type { SaveItemAction } from './item-detail-editor';
+import * as ds from './styles';
 
 type ParentInfo = (ParentCandidate & { archived: boolean }) | null;
 
@@ -264,53 +267,56 @@ export function HierarchySection({
   }
 
   return (
-    <section className="app-card item-collaboration-card" aria-labelledby={headingId}>
-      <div className="app-card-header">
-        <div className="item-hierarchy-header">
-          <h2 id={headingId} className="app-card-title">
+    <section className={cn(ws.appCardFlush, ds.itemCollaborationCard)} aria-labelledby={headingId}>
+      <div className={ws.appCardHeaderFlush}>
+        <div className={ds.itemHierarchyHeader}>
+          <h2 id={headingId} className={ws.appCardTitle}>
             {t('dtl.hier.heading')}
           </h2>
           {progress && (
-            <span className="app-chip item-hierarchy-progress" aria-label={t('dtl.hier.progressAria')}>
+            <span
+              className={ws.appChip(undefined, 'item-hierarchy-progress tabular-nums')}
+              aria-label={t('dtl.hier.progressAria')}
+            >
               {progress.completed}/{progress.total}
             </span>
           )}
           {activeEstimateSum !== null && (
-            <span className="app-chip" aria-label={t('dtl.hier.estimateAria')}>
+            <span className={ws.appChip()} aria-label={t('dtl.hier.estimateAria')}>
               {t('dtl.hier.estimateSum', { days: activeEstimateSum })}
             </span>
           )}
         </div>
         {!item.parentId && children.length === 0 && !readOnly && !pickerOpen && (
-          <button type="button" className="ws-btn" disabled={pending} onClick={handleOpenPicker}>
+          <button type="button" className={ws.wsBtn()} disabled={pending} onClick={handleOpenPicker}>
             {t('dtl.hier.linkParent')}
           </button>
         )}
       </div>
 
-      <div className="app-card-body item-collaboration-body">
+      <div className={cn(ws.appCardBodyFlush, ds.itemCollaborationBody)}>
         {error && (
-          <p role="alert" className="ws-alert">
+          <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
             {error}
           </p>
         )}
 
         {currentParent && (
-          <div className="item-hierarchy-parent">
-            <div className="item-hierarchy-parent-info">
-              <span className="item-hierarchy-parent-label">{t('dtl.hier.parentLabel')}</span>
+          <div className={ds.itemHierarchyParent}>
+            <div className={ds.itemHierarchyParentInfo}>
+              <span className={ds.itemHierarchyParentLabel}>{t('dtl.hier.parentLabel')}</span>
               <Link
                 href={itemHref(currentParent.id)}
                 scroll={mode !== 'drawer'}
                 data-detail-scroll={mode === 'drawer' ? 'false' : undefined}
-                className="item-hierarchy-link"
+                className={ds.itemHierarchyLink}
               >
                 {projectCode}-{currentParent.number} · {currentParent.title}
               </Link>
-              {currentParent.archived && <span className="ws-badge ws-badge-archived">{t('dtl.archived')}</span>}
+              {currentParent.archived && <span className={ws.wsBadgeArchived}>{t('dtl.archived')}</span>}
             </div>
             {!readOnly && (
-              <button type="button" className="ws-btn" disabled={pending} onClick={handleUnlinkParent}>
+              <button type="button" className={ws.wsBtn()} disabled={pending} onClick={handleUnlinkParent}>
                 {t('dtl.hier.unlink')}
               </button>
             )}
@@ -318,7 +324,7 @@ export function HierarchySection({
         )}
 
         {pickerOpen && !item.parentId && children.length === 0 && !readOnly && (
-          <div className="item-hierarchy-picker">
+          <div className={ds.itemHierarchyPicker}>
             <Combobox
               open={popupOpen}
               onOpenChange={setPopupOpen}
@@ -339,18 +345,23 @@ export function HierarchySection({
                 if (matched) handleLinkParent(matched);
               }}
             >
-              <form className="item-collaboration-controls" onSubmit={handleSearchSubmit}>
+              <form className={ds.itemCollaborationControls} onSubmit={handleSearchSubmit}>
                 <ComboboxInput
                   aria-label={t('dtl.hier.searchAria')}
                   placeholder={t('dtl.hier.searchPlaceholder')}
                   className="h-[34px] flex-1"
                   disabled={pending}
                 />
-                <button type="submit" className="ws-btn" disabled={pending || searching}>
+                <button type="submit" className={ws.wsBtn({ size: 'compact' })} disabled={pending || searching}>
                   <Search size={14} strokeWidth={1.75} aria-hidden="true" />
                   {t('dtl.search')}
                 </button>
-                <button type="button" className="ws-btn" disabled={pending} onClick={closePicker}>
+                <button
+                  type="button"
+                  className={ws.wsBtn({ size: 'compact' })}
+                  disabled={pending}
+                  onClick={closePicker}
+                >
                   {t('dtl.cancel')}
                 </button>
               </form>
@@ -364,11 +375,11 @@ export function HierarchySection({
                     {candidates.map((candidate) => (
                       <ComboboxItem key={candidate.id} value={candidate.id} disabled={pending}>
                         <span className="inline-flex min-w-0 items-center gap-2">
-                          <span className="item-hierarchy-key shrink-0">
+                          <span className={ds.itemHierarchyKey}>
                             {projectCode}-{candidate.number}
                           </span>
                           <span className="truncate font-medium">{candidate.title}</span>
-                          <span className="app-chip shrink-0">{scopeLabel(candidate.scope)}</span>
+                          <span className={ws.appChip(undefined, 'shrink-0')}>{scopeLabel(candidate.scope)}</span>
                           <span className="shrink-0 text-xs text-muted-foreground">
                             {statusLabel(candidate.statusName, t)}
                           </span>
@@ -383,53 +394,53 @@ export function HierarchySection({
         )}
 
         {children.length > 0 ? (
-          <ul className="item-hierarchy-list">
+          <ul className={ds.itemHierarchyList}>
             {children.map((child) => {
               const color = resolveStatusColor(child.statusColor, child.statusCategory);
               return (
-                <li key={child.id} className="item-hierarchy-row" data-archived={Boolean(child.archivedAt)}>
+                <li key={child.id} className={ds.itemHierarchyRow} data-archived={Boolean(child.archivedAt)}>
                   <Link
                     href={itemHref(child.id)}
                     scroll={mode !== 'drawer'}
                     data-detail-scroll={mode === 'drawer' ? 'false' : undefined}
-                    className="item-hierarchy-row-link"
+                    className={ds.itemHierarchyRowLink}
                   >
-                    <span className="item-hierarchy-key">
+                    <span className={ds.itemHierarchyKey}>
                       {projectCode}-{child.number}
                     </span>
-                    <span className="item-hierarchy-title">{child.title}</span>
+                    <span className={ds.itemHierarchyTitle}>{child.title}</span>
                   </Link>
-                  <div className="item-hierarchy-row-meta">
-                    <span className="app-chip">{scopeLabel(child.scope)}</span>
+                  <div className={ds.itemHierarchyRowMeta}>
+                    <span className={ws.appChip()}>{scopeLabel(child.scope)}</span>
                     {child.estimateDays !== null && (
-                      <span className="app-chip">{t('dtl.hier.days', { days: child.estimateDays })}</span>
+                      <span className={ws.appChip()}>{t('dtl.hier.days', { days: child.estimateDays })}</span>
                     )}
-                    <span className="ws-status-pill" data-category={child.statusCategory} data-status-color={color}>
-                      <span className="ws-status-dot" data-status-color={color} aria-hidden="true" />
+                    <span className={ws.wsStatusPill} data-category={child.statusCategory} data-status-color={color}>
+                      <span className={ws.wsStatusDot} data-status-color={color} aria-hidden="true" />
                       {statusLabel(child.statusName, t)}
                     </span>
-                    {child.assigneeName && <span className="item-hierarchy-assignee">{child.assigneeName}</span>}
-                    {child.archivedAt && <span className="ws-badge ws-badge-archived">{t('dtl.archived')}</span>}
+                    {child.assigneeName && <span className={ds.itemHierarchyAssignee}>{child.assigneeName}</span>}
+                    {child.archivedAt && <span className={ws.wsBadgeArchived}>{t('dtl.archived')}</span>}
                   </div>
                 </li>
               );
             })}
           </ul>
         ) : (
-          !item.parentId && <p className="item-collaboration-empty">{t('dtl.hier.empty')}</p>
+          !item.parentId && <p className={ds.itemCollaborationEmpty}>{t('dtl.hier.empty')}</p>
         )}
 
         {readOnly ? (
-          <p className="item-collaboration-empty">
+          <p className={ds.itemCollaborationEmpty}>
             {project.archivedAt ? t('dtl.hier.projectArchived') : t('dtl.hier.itemArchived')}
           </p>
         ) : item.parentId ? (
-          <p className="item-collaboration-empty">{t('dtl.hier.twoLevels')}</p>
+          <p className={ds.itemCollaborationEmpty}>{t('dtl.hier.twoLevels')}</p>
         ) : (
-          <div className="item-hierarchy-add">
-            <form className="item-collaboration-controls" onSubmit={handleCreateChild}>
+          <div className={ds.itemHierarchyAdd}>
+            <form className={ds.itemCollaborationControls} onSubmit={handleCreateChild}>
               <input
-                className="app-input"
+                className={cn(ws.appInput, 'min-w-0 flex-[1_1_100px]')}
                 aria-label={t('dtl.hier.newChildAria')}
                 placeholder={t('dtl.hier.newChildPlaceholder')}
                 required
@@ -440,7 +451,7 @@ export function HierarchySection({
               />
               <button
                 type="submit"
-                className="ws-btn"
+                className={ws.wsBtn({ size: 'compact' })}
                 aria-label={t('dtl.hier.addChildAria')}
                 disabled={pending || !childTitle.trim()}
               >
@@ -448,7 +459,7 @@ export function HierarchySection({
                 {t('dtl.hier.addChild')}
               </button>
             </form>
-            {currentIterationArchived && <p className="item-collaboration-empty">{t('dtl.hier.iterationArchived')}</p>}
+            {currentIterationArchived && <p className={ds.itemCollaborationEmpty}>{t('dtl.hier.iterationArchived')}</p>}
             <CreateItemDialog
               hideTrigger
               project={project}

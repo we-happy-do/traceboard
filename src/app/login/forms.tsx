@@ -3,7 +3,9 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useActionState, useId, useRef, useState } from 'react';
 import { changePasswordAction, signIn } from '@/actions/auth';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ws from '@/ui/workspace/styles';
 
 function PasswordInput({
   id,
@@ -28,7 +30,7 @@ function PasswordInput({
   const [visible, setVisible] = useState(false);
 
   return (
-    <div className="app-input-wrap">
+    <div className={ws.appInputWrap}>
       <input
         ref={inputRef}
         id={id}
@@ -40,11 +42,11 @@ function PasswordInput({
         maxLength={maxLength}
         placeholder={placeholder}
         disabled={disabled}
-        className="app-input app-input-with-action"
+        className={ws.appInputWithAction}
       />
       <button
         type="button"
-        className="app-password-toggle"
+        className={ws.appPasswordToggle}
         aria-label={t('auth.togglePassword')}
         aria-pressed={visible}
         disabled={disabled}
@@ -74,9 +76,9 @@ export function SignInForm({ demoLogin, demoPassword }: { demoLogin?: string; de
   }
 
   return (
-    <form action={action} className="app-auth-form">
-      <div className="app-field">
-        <label htmlFor={loginId} className="app-label">
+    <form action={action} className={ws.appAuthForm}>
+      <div className={ws.appField}>
+        <label htmlFor={loginId} className={ws.appLabel}>
           {t('auth.loginLabel')}
         </label>
         <input
@@ -87,11 +89,11 @@ export function SignInForm({ demoLogin, demoPassword }: { demoLogin?: string; de
           autoComplete="username"
           maxLength={120}
           disabled={pending}
-          className="app-input"
+          className={ws.appInput}
         />
       </div>
-      <div className="app-field">
-        <label htmlFor={passwordId} className="app-label">
+      <div className={ws.appField}>
+        <label htmlFor={passwordId} className={ws.appLabel}>
           {t('auth.passwordLabel')}
         </label>
         <PasswordInput
@@ -104,15 +106,20 @@ export function SignInForm({ demoLogin, demoPassword }: { demoLogin?: string; de
         />
       </div>
       {state.error && (
-        <p role="alert" className="ws-alert app-auth-alert">
+        <p role="alert" className={cn(ws.wsAlert, 'app-auth-alert m-0')}>
           {state.error}
         </p>
       )}
-      <button type="submit" disabled={pending} className="ws-btn ws-btn-primary app-btn-full">
+      <button type="submit" disabled={pending} className={ws.wsBtn({ variant: 'primary', size: 'full' })}>
         {pending ? t('auth.signingIn') : t('auth.signIn')}
       </button>
       {demoLogin && demoPassword && (
-        <button type="button" disabled={pending} onClick={fillDemoCredentials} className="ws-btn app-btn-full mt-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={fillDemoCredentials}
+          className={ws.wsBtn({ size: 'full' }, 'mt-2')}
+        >
           {t('auth.demoQuickFill')}
         </button>
       )}
@@ -126,9 +133,9 @@ export function ChangePasswordForm() {
   const passwordId = useId();
 
   return (
-    <form action={action} className="app-auth-form">
-      <div className="app-field">
-        <label htmlFor={passwordId} className="app-label">
+    <form action={action} className={ws.appAuthForm}>
+      <div className={ws.appField}>
+        <label htmlFor={passwordId} className={ws.appLabel}>
           {t('auth.newPassword')}
         </label>
         <PasswordInput
@@ -142,11 +149,11 @@ export function ChangePasswordForm() {
         />
       </div>
       {state.error && (
-        <p role="alert" className="ws-alert app-auth-alert">
+        <p role="alert" className={cn(ws.wsAlert, 'app-auth-alert m-0')}>
           {state.error}
         </p>
       )}
-      <button type="submit" disabled={pending} className="ws-btn ws-btn-primary app-btn-full">
+      <button type="submit" disabled={pending} className={ws.wsBtn({ variant: 'primary', size: 'full' })}>
         {pending ? t('auth.saving') : t('auth.savePassword')}
       </button>
     </form>

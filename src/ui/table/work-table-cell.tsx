@@ -29,6 +29,9 @@ import { AssigneeCell, assigneeLabel } from './assignee-cell';
 import { getPriorityLabelsT, getTypeLabelsT } from './config';
 import { CustomFieldCell } from './custom-field-cell';
 import { ParentRefIcon, ParentToggleIcon, SubtaskBranchIcon } from './hierarchy-icons';
+import { cn } from '@/lib/utils';
+import { wsBtn } from '../workspace/styles';
+import * as ts from './styles';
 
 type EditMutation = Extract<Parameters<TableMutation>[0], { kind: 'edit' }>;
 
@@ -115,7 +118,7 @@ export function WorkTableCell({
       if (!locked && isEditingTitle) {
         return (
           <form
-            className="work-title-form"
+            className={ts.workTitleForm}
             onBlur={(e) => {
               if (pending) return;
               if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
@@ -137,7 +140,7 @@ export function WorkTableCell({
           >
             <input
               key={row.title}
-              className="work-title-input"
+              className={ts.workTitleInput}
               aria-label={t('tbl.row.titleInputAria', { key: short })}
               name="title"
               defaultValue={row.title}
@@ -152,12 +155,12 @@ export function WorkTableCell({
                 }
               }}
             />
-            <button type="submit" className="ws-btn ws-btn-primary ws-btn-xs" disabled={pending}>
+            <button type="submit" className={wsBtn({ variant: 'primary', size: 'xs' })} disabled={pending}>
               {t('tbl.row.save')}
             </button>
             <button
               type="button"
-              className="ws-btn ws-btn-xs"
+              className={wsBtn({ size: 'xs' })}
               disabled={pending}
               onClick={() => onCancelEditTitle(row.id)}
             >
@@ -167,16 +170,16 @@ export function WorkTableCell({
         );
       }
       return (
-        <div className={row.depth === 1 ? 'work-title-view work-title-child' : 'work-title-view'}>
-          <div className="work-title-main">
+        <div className={row.depth === 1 ? cn(ts.workTitleView, ts.workTitleChild) : ts.workTitleView}>
+          <div className={ts.workTitleMain}>
             {row.depth === 1 ? (
-              <span className="work-tree-branch" aria-hidden="true">
+              <span className={ts.workTreeBranch} aria-hidden="true">
                 <SubtaskBranchIcon />
               </span>
             ) : hasNestedChildren ? (
               <button
                 type="button"
-                className="work-tree-toggle"
+                className={ts.workTreeToggle}
                 aria-expanded={!isCollapsed}
                 aria-label={
                   isCollapsed
@@ -190,7 +193,7 @@ export function WorkTableCell({
             ) : null}
             {row.depth === 0 && row.parentNumber !== null && (
               <span
-                className="work-parent-chip"
+                className={ts.workParentChip}
                 title={
                   t('tbl.row.parentTitle', { key: `${project.code}-${row.parentNumber}` }) +
                   (row.parentArchived ? t('tbl.row.archivedSuffix') : '')
@@ -203,7 +206,7 @@ export function WorkTableCell({
             <Link
               href={detailHref(row.id)}
               scroll={false}
-              className="work-title-link"
+              className={ts.workTitleLink}
               title={row.title}
               data-detail-trigger={row.id}
               data-detail-guarded={onOpenDetailLink ? 'true' : undefined}
@@ -218,7 +221,7 @@ export function WorkTableCell({
             <BlockedBadge count={row.blockedByCount} />
             {row.childProgress && (
               <span
-                className="work-child-progress"
+                className={ts.workChildProgress}
                 aria-label={t('tbl.row.childProgressAria', {
                   done: row.childProgress.completed,
                   total: row.childProgress.total,
@@ -232,11 +235,11 @@ export function WorkTableCell({
               </span>
             )}
           </div>
-          <div className="work-title-actions flex shrink-0 items-center gap-1">
+          <div className={ts.workTitleActions}>
             {!locked && (
               <button
                 type="button"
-                className="work-title-edit-btn"
+                className={ts.workTitleEditBtn}
                 aria-label={t('tbl.row.editTitleAria', { key: short })}
                 title={t('tbl.row.editTitleAria', { key: short })}
                 disabled={pending}
@@ -247,7 +250,10 @@ export function WorkTableCell({
             )}
             <button
               type="button"
-              className="work-title-edit-btn aria-expanded:border-[var(--ws-border)] aria-expanded:bg-[var(--ws-surface-subtle)] aria-expanded:text-foreground aria-expanded:opacity-100"
+              className={cn(
+                ts.workTitleEditBtn,
+                'aria-expanded:border-[var(--ws-border)] aria-expanded:bg-[var(--ws-surface-subtle)] aria-expanded:text-foreground aria-expanded:opacity-100',
+              )}
               aria-label={t('tbl.row.rowActionsAria', { key: short })}
               title={t('tbl.row.rowActionsAria', { key: short })}
               aria-haspopup="menu"
@@ -261,13 +267,13 @@ export function WorkTableCell({
         </div>
       );
     case 'number':
-      return <span className="work-cell-number">{short}</span>;
+      return <span className={ts.workCellNumber}>{short}</span>;
     case 'status': {
       if (locked) {
         const enabled = statuses.find((s) => s.id === row.statusId)?.enabled;
         return (
           <span
-            className="work-status-badge"
+            className={ts.workStatusBadge}
             data-status-category={row.statusCategory}
             data-status-color={resolveStatusColor(row.statusColor, row.statusCategory)}
           >
@@ -342,7 +348,7 @@ export function WorkTableCell({
     case 'startDate':
     case 'dueDate': {
       const current = row[column];
-      if (locked) return <span className="work-cell-date-text">{current ?? '—'}</span>;
+      if (locked) return <span className={ts.workCellDateText}>{current ?? '—'}</span>;
       return (
         <DatePicker
           compact
@@ -378,7 +384,7 @@ export function WorkTableCell({
       if (locked || row.estimateRolledUp) {
         return (
           <span
-            className="work-cell-estimate-text inline-flex items-center gap-1"
+            className={cn(ts.workCellEstimateText, 'inline-flex items-center gap-1')}
             title={row.estimateRolledUp ? t('tbl.row.rolledUpHint') : undefined}
             data-rolled-up={row.estimateRolledUp ? 'true' : undefined}
           >
@@ -421,7 +427,7 @@ export function WorkTableCell({
           min="0"
           max="999"
           step="0.5"
-          className="work-cell-number-input work-cell-estimate-input"
+          className={cn(ts.workCellNumberInput, ts.workCellEstimateInput)}
           aria-label={t('tbl.row.estimateAria', { key: short })}
           defaultValue={currentText}
           disabled={pending}

@@ -13,6 +13,7 @@ import type { CustomFieldDef, Status } from '@/shared/work-item-types';
 import type { ProjectWorkflowConfig } from '@/shared/workflow-helpers';
 import { prefetchItemDetailNow } from '@/ui/item-detail/detail-prefetch';
 import { shouldIgnoreRowClick } from './table-storage';
+import * as ts from './styles';
 import { WorkTableCell } from './work-table-cell';
 
 type EditMutation = Extract<Parameters<TableMutation>[0], { kind: 'edit' }>;
@@ -61,8 +62,7 @@ export type WorkTableRowProps = {
   onError: (text: string, id: Id) => void;
 };
 
-const iconActionLinkClass =
-  'work-row-action work-row-action-icon inline-flex size-7 items-center justify-center rounded-[var(--ws-radius-sm)] text-[var(--ws-text-secondary)] no-underline transition-colors hover:bg-[var(--ws-surface-subtle)] hover:text-foreground';
+const iconActionLinkClass = cn(ts.workRowAction, ts.workRowActionIcon, 'size-7 no-underline transition-colors');
 
 export const WorkTableRow = memo(function WorkTableRow({
   row,
@@ -137,7 +137,7 @@ export const WorkTableRow = memo(function WorkTableRow({
     <div
       role="row"
       className={cn(
-        'work-table-row',
+        ts.workTableRow,
         row.depth === 1 ? 'work-row-child' : undefined,
         'data-[context-active=true]:[&>.work-table-td]:bg-[var(--ws-surface-hover)] data-[context-active=true]:[&>.work-table-filler]:bg-[var(--ws-surface-hover)]',
         'data-[detail-open=true]:[&>.work-table-td]:bg-accent data-[detail-open=true]:[&>.work-table-filler]:bg-accent',
@@ -151,7 +151,7 @@ export const WorkTableRow = memo(function WorkTableRow({
       {!locked && (
         <div
           role="cell"
-          className="work-table-td work-col-check"
+          className={cn(ts.workTableTd, ts.workColCheck)}
           data-clickable-cell="true"
           onMouseDown={handleSelectionCellMouseDown}
           onClick={(event) => {
@@ -206,7 +206,7 @@ export const WorkTableRow = memo(function WorkTableRow({
           />
         </div>
       ))}
-      <div role="cell" className="work-table-td work-col-action">
+      <div role="cell" className={cn(ts.workTableTd, ts.workColAction)}>
         {readOnly ? (
           <Link
             href={detailHref(row.id)}
@@ -236,7 +236,7 @@ export const WorkTableRow = memo(function WorkTableRow({
         ) : (
           <button
             type="button"
-            className="work-row-action work-row-action-icon"
+            className={cn(ts.workRowAction, ts.workRowActionIcon)}
             aria-label={actionLabel}
             title={actionLabel}
             disabled={pending}
@@ -250,7 +250,7 @@ export const WorkTableRow = memo(function WorkTableRow({
           </button>
         )}
       </div>
-      <div aria-hidden="true" className="work-table-filler" />
+      <div aria-hidden="true" className={ts.workTableFillerBody} />
     </div>
   );
 });

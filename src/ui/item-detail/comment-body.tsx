@@ -6,6 +6,7 @@ import type { Id } from '@/shared/contracts';
 import type { ProjectMember } from '@/server/projects/access';
 import type { WorkItemComment } from '@/server/work-items/comments';
 import { AttachmentInlineImage } from './safe-markdown';
+import * as ds from './styles';
 
 type Mention = Pick<ProjectMember, 'id' | 'displayName'>;
 
@@ -58,7 +59,7 @@ function renderTextWithMentions(text: string, pattern: RegExp | null, keyPrefix:
   if (!pattern) return text;
   return text.split(pattern).map((part, index) =>
     index % 2 ? (
-      <span key={`${keyPrefix}-${index}`} className="item-comment-mention">
+      <span key={`${keyPrefix}-${index}`} className={ds.itemCommentMention}>
         {part}
       </span>
     ) : (
@@ -82,7 +83,7 @@ export function CommentBody({
   const segments = splitCommentSegments(comment.body, projectId);
 
   return (
-    <p className="item-comment-body">
+    <p className={ds.itemCommentBody}>
       {segments.map((segment, index) =>
         segment.kind === 'image' ? (
           <AttachmentInlineImage

@@ -10,8 +10,11 @@ import {
 import type { Id, StatusColor } from '@/shared/contracts';
 import { builtinRequiredFieldKeys, type BuiltinRequiredFieldKey, type CustomFieldDef } from '@/shared/work-item-types';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { cn } from '@/lib/utils';
+import * as ms from '@/ui/management/styles';
 import { SortableHandle, SortableRow } from '@/ui/workspace/sortable-list';
 import { statusColorOptions } from '@/ui/workspace/status-colors';
+import * as ws from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
 import { builtinFieldLabelKeys, colorLabelKeys, fieldTypeLabelKeys } from './settings-labels';
 
@@ -82,13 +85,13 @@ export function RequiredBuiltinFieldsStrip({ projectId, initialFields, disabled,
           </span>
           <span className="text-xs text-[var(--ws-text-secondary)]">{t('set.cf.builtinHint')}</span>
         </div>
-        <button type="button" className="ws-btn" disabled={disabled} onClick={handleSave}>
+        <button type="button" className={ws.wsBtn()} disabled={disabled} onClick={handleSave}>
           {t('set.cf.builtinSave')}
         </button>
       </div>
       <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 border-t border-border pt-2.5">
         {builtinRequiredFieldKeys.map((key) => (
-          <label key={key} className="mgmt-workflow-check">
+          <label key={key} className={ms.mgmtWorkflowCheck}>
             <input
               type="checkbox"
               checked={selected.includes(key)}
@@ -169,18 +172,18 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
       id={field.id}
       handleLabel={t('set.cf.dragSort', { name: field.name })}
       customHandle
-      className={field.enabled ? 'mgmt-row mgmt-template-row' : 'mgmt-row mgmt-row-muted mgmt-template-row'}
+      className={cn(ms.mgmtRow, !field.enabled && ms.mgmtRowMuted, ms.mgmtTemplateRow)}
     >
-      <div className="mgmt-row-main">
+      <div className={ms.mgmtRowMain}>
         <SortableHandle />
-        <span className="mgmt-row-title">{field.name}</span>
-        <span className="app-chip">{t(fieldTypeLabelKeys[field.fieldType])}</span>
-        {field.enabled && field.required && <span className="app-chip app-chip-warn">{t('set.cf.chipRequired')}</span>}
-        {field.showInTable && <span className="app-chip app-chip-primary">{t('set.cf.showTable')}</span>}
-        {field.showInBoard && <span className="app-chip app-chip-primary">{t('set.cf.showBoard')}</span>}
-        {!field.enabled && <span className="app-chip app-chip-muted">{t('set.cf.disabledChip')}</span>}
+        <span className={ms.mgmtRowTitle}>{field.name}</span>
+        <span className={ws.appChip()}>{t(fieldTypeLabelKeys[field.fieldType])}</span>
+        {field.enabled && field.required && <span className={ws.appChip('warn')}>{t('set.cf.chipRequired')}</span>}
+        {field.showInTable && <span className={ws.appChip('primary')}>{t('set.cf.showTable')}</span>}
+        {field.showInBoard && <span className={ws.appChip('primary')}>{t('set.cf.showBoard')}</span>}
+        {!field.enabled && <span className={ws.appChip('muted')}>{t('set.cf.disabledChip')}</span>}
         {field.fieldType !== 'number' && (
-          <span className="mgmt-row-sub">
+          <span className={ms.mgmtRowSub}>
             {t('set.cf.enabledOptions', { n: field.options.filter((o) => o.enabled).length })}
             {field.options.some((o) => !o.enabled)
               ? t('set.cf.withDisabled', { n: field.options.filter((o) => !o.enabled).length })
@@ -189,10 +192,10 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
         )}
       </div>
 
-      <div className="mgmt-actions">
+      <div className={ms.mgmtActions}>
         <button
           type="button"
-          className="ws-btn"
+          className={ws.wsBtn()}
           disabled={disabled || (!field.enabled && !canEnable)}
           onClick={() =>
             onRun(
@@ -215,7 +218,7 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
         </button>
       </div>
 
-      <details className="mgmt-template-edit group mt-0.5">
+      <details className={cn(ms.mgmtTemplateEdit, 'group mt-0.5')}>
         <summary className="inline-flex cursor-pointer list-none select-none items-center gap-1 rounded-[var(--ws-radius-sm)] border border-transparent px-2 py-1 text-xs font-medium text-[var(--ws-text-secondary)] transition-colors hover:border-[var(--ws-border)] hover:bg-[var(--ws-surface-hover)] hover:text-[var(--ws-text)] [&::-webkit-details-marker]:hidden">
           <ChevronRight
             size={14}
@@ -227,13 +230,16 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
         </summary>
         <form
           onSubmit={handleSave}
-          className="mgmt-cf-form mt-2 rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-surface-subtle)] p-3.5"
+          className={cn(
+            ms.mgmtCfForm,
+            'mt-2 rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-surface-subtle)] p-3.5',
+          )}
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
-            <label className="app-field">
-              <span className="app-label">{t('set.cf.fieldName')}</span>
+            <label className={ws.appField}>
+              <span className={ws.appLabel}>{t('set.cf.fieldName')}</span>
               <input
-                className="app-input"
+                className={ws.appInput}
                 value={name}
                 onChange={(event) => setName(event.currentTarget.value)}
                 required
@@ -241,8 +247,8 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
                 disabled={disabled}
               />
             </label>
-            <div className="app-field">
-              <span className="app-label">{t('set.cf.fieldType')}</span>
+            <div className={ws.appField}>
+              <span className={ws.appLabel}>{t('set.cf.fieldType')}</span>
               <div className="flex h-9 items-center rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-bg)] px-3 text-[13px] text-[var(--ws-text-secondary)]">
                 {t('set.cf.typeLocked', { type: t(fieldTypeLabelKeys[field.fieldType]) })}
               </div>
@@ -250,7 +256,7 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <label className="mgmt-workflow-check">
+              <label className={ms.mgmtWorkflowCheck}>
                 <input
                   type="checkbox"
                   checked={showInTable}
@@ -259,7 +265,7 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
                 />
                 {t('set.cf.showTable')}
               </label>
-              <label className="mgmt-workflow-check">
+              <label className={ms.mgmtWorkflowCheck}>
                 <input
                   type="checkbox"
                   checked={showInBoard}
@@ -268,7 +274,7 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
                 />
                 {t('set.cf.showBoard')}
               </label>
-              <label className="mgmt-workflow-check">
+              <label className={ms.mgmtWorkflowCheck}>
                 <input
                   type="checkbox"
                   checked={field.enabled ? required : false}
@@ -279,29 +285,29 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
                 {t('set.cf.required')}
               </label>
             </div>
-            <button type="submit" className="ws-btn ws-btn-primary h-9" disabled={disabled}>
+            <button type="submit" className={ws.wsBtn({ variant: 'primary', size: 'inline' })} disabled={disabled}>
               {t('set.cf.saveField')}
             </button>
           </div>
 
           {field.fieldType !== 'number' && (
-            <div className="mgmt-cf-options">
-              <div className="mgmt-cf-options-head">
-                <span className="app-label">{t('set.cf.optionsHintEdit')}</span>
+            <div className={ms.mgmtCfOptions}>
+              <div className={ms.mgmtCfOptionsHead}>
+                <span className={ws.appLabel}>{t('set.cf.optionsHintEdit')}</span>
                 <button
                   type="button"
-                  className="ws-btn"
+                  className={ws.wsBtn()}
                   disabled={disabled}
                   onClick={() => setOptions((prev) => [...prev, emptyOptionDraft()])}
                 >
                   {t('set.cf.addOption')}
                 </button>
               </div>
-              <div className="mgmt-cf-option-list">
+              <div className={ms.mgmtCfOptionList}>
                 {options.map((opt, index) => (
-                  <div key={opt.key} className="mgmt-cf-option-row">
+                  <div key={opt.key} className={ms.mgmtCfOptionRow}>
                     <input
-                      className="app-input min-w-[160px] flex-1"
+                      className={cn(ws.appInput, 'min-w-[160px] flex-1')}
                       aria-label={t('set.cf.optionNameAria', { field: field.name, n: index + 1 })}
                       value={opt.label}
                       maxLength={60}
@@ -312,7 +318,7 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
                       }}
                     />
                     <select
-                      className="app-select w-full sm:w-[140px] sm:flex-none"
+                      className={cn(ws.appSelect, 'w-full sm:w-[140px] sm:flex-none')}
                       aria-label={t('set.cf.optionColorAria', { field: field.name, n: index + 1 })}
                       value={opt.color}
                       disabled={disabled}
@@ -328,7 +334,7 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
                         </option>
                       ))}
                     </select>
-                    <label className="mgmt-workflow-check">
+                    <label className={ms.mgmtWorkflowCheck}>
                       <input
                         type="checkbox"
                         checked={opt.enabled}
@@ -344,7 +350,7 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
                     </label>
                     <button
                       type="button"
-                      className="ws-btn h-9"
+                      className={ws.wsBtn({ size: 'inline' })}
                       disabled={disabled}
                       onClick={() => setOptions((prev) => prev.filter((row) => row.key !== opt.key))}
                     >

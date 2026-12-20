@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import type { MessageKey } from '@/shared/i18n';
 import { formatQuickFilters, type QuickFilterKey } from '@/shared/quick-filters';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ws from './styles';
 
 const quickFilterOptions: readonly { key: QuickFilterKey; labelKey: MessageKey }[] = [
   { key: 'mine', labelKey: 'board.qfMine' },
@@ -40,7 +42,7 @@ export function QuickFilterBar({
   const resetKeys = includeOpen ? [] : active.filter((key) => key === 'open');
 
   return (
-    <div className="ws-qf-bar gap-1 min-[1760px]:gap-1.5" role="group" aria-label={t('board.quickFilterAria')}>
+    <div className={cn(ws.wsQfBar, 'gap-1 min-[1760px]:gap-1.5')} role="group" aria-label={t('board.quickFilterAria')}>
       {options.map((option) => {
         const isActive = activeSet.has(option.key);
         const nextKeys = isActive ? active.filter((key) => key !== option.key) : [...active, option.key];
@@ -48,7 +50,7 @@ export function QuickFilterBar({
           <Link
             key={option.key}
             href={buildQuickFilterHref(href, nextKeys)}
-            className="ws-qf-pill px-2 min-[1760px]:px-3"
+            className={cn(ws.wsQfPill, 'px-2 min-[1760px]:px-3')}
             data-active={isActive ? 'true' : undefined}
             aria-current={isActive ? 'true' : undefined}
             prefetch={false}
@@ -58,7 +60,7 @@ export function QuickFilterBar({
         );
       })}
       {hasVisibleActive && (
-        <Link href={buildQuickFilterHref(href, resetKeys)} className="ws-qf-reset" prefetch={false}>
+        <Link href={buildQuickFilterHref(href, resetKeys)} className={ws.wsQfReset} prefetch={false}>
           {t('board.qfReset')}
         </Link>
       )}

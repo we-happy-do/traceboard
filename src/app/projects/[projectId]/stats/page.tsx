@@ -18,8 +18,11 @@ import { loadItemDetailDynamic } from '@/server/work-items/detail';
 import { resolveScope, urlScope } from '@/server/views/preferences';
 import { ItemDetailDrawer } from '@/ui/item-detail/item-detail-drawer';
 import { ProjectStatsDashboard } from '@/ui/reporting/project-stats-dashboard';
+import { reportMain } from '@/ui/reporting/styles';
 import { ArchivedProjectBanner } from '@/ui/workspace/archived-project-banner';
 import { ProjectHeader } from '@/ui/workspace/project-header';
+import { appAuthShell, appCard, appCardBody, wsBtn, wsMain } from '@/ui/workspace/styles';
+import { cn } from '@/lib/utils';
 import { requirePageActor } from '@/actions/session';
 import { getItemDetailFastAction } from '@/actions/item-detail';
 import { changeArchiveInlineAction, getItemDetailAction, saveItemInlineAction } from '@/actions/project';
@@ -159,15 +162,17 @@ export default async function StatsPage({
 
   if (scope.kind === 'backlog' || !analytics) {
     return (
-      <WorkspaceFrame actor={actor} projectId={projectId} canAdmin={meta.isWorkspaceAdmin} className="app-auth-shell">
-        <main className="app-card report-notice-card">
-          <div className="app-card-body report-notice-body">
-            <h1 className="report-notice-title">{translate(locale, 'reporting.backlogNotice')}</h1>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-              <Link href={`${path}?scope=backlog`} className="ws-btn ws-btn-primary">
+      <WorkspaceFrame actor={actor} projectId={projectId} canAdmin={meta.isWorkspaceAdmin} className={appAuthShell}>
+        <main className={cn(appCard, 'w-full max-w-[480px]')}>
+          <div className={cn(appCardBody, 'flex flex-col items-start gap-4 px-6 py-7')}>
+            <h1 className="m-0 text-[18px] leading-[1.4] font-semibold text-foreground">
+              {translate(locale, 'reporting.backlogNotice')}
+            </h1>
+            <div className="flex flex-wrap gap-2.5">
+              <Link href={`${path}?scope=backlog`} className={wsBtn({ variant: 'primary' })}>
                 {translate(locale, 'reporting.backToBacklog')}
               </Link>
-              <Link href={`/workload?projects=${projectId}`} className="ws-btn">
+              <Link href={`/workload?projects=${projectId}`} className={wsBtn()}>
                 {translate(locale, 'reporting.viewTeamWorkload')}
               </Link>
             </div>
@@ -255,7 +260,7 @@ export default async function StatsPage({
           unit: explicitUnit,
         })}
       />
-      <main className="ws-main report-main">
+      <main className={cn(wsMain, reportMain)}>
         {project.archivedAt !== null && <ArchivedProjectBanner projectId={project.id} admin={admin} />}
         <ProjectStatsDashboard
           project={{ id: project.id, code: project.code, name: project.name, archived: project.archivedAt !== null }}

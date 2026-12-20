@@ -27,23 +27,15 @@ import {
   type CreateItemFormState,
   type CreateItemInitialPrefill,
 } from './required-field-helpers';
+import { cn } from '@/lib/utils';
 import { StatusSelect } from './status-select';
+import { wsAlert, wsBtn } from './styles';
 import { notifySuccess } from './toast';
 import { allowedStatusOptions, type ProjectWorkflowConfig } from '@/shared/workflow-helpers';
 
-export type CreatedItemSummary = {
-  id: Id;
-  number: number;
-  title: string;
-};
-
+export type CreatedItemSummary = { id: Id; number: number; title: string };
 export type CreateItemPrefill = CreateItemInitialPrefill;
-
-export type SelectedParentRef = {
-  id: Id;
-  number: number;
-  title: string;
-};
+export type SelectedParentRef = { id: Id; number: number; title: string };
 
 type Props = {
   project: ProjectRef;
@@ -261,7 +253,7 @@ export function CreateItemDialog({
       {!hideTrigger && (
         <button
           type="button"
-          className="ws-btn ws-btn-primary"
+          className={wsBtn({ variant: 'primary' })}
           title={
             defaultParent ? t('shl.wk.newSubUnder', { code: `${project.code}-${defaultParent.number}` }) : undefined
           }
@@ -285,7 +277,7 @@ export function CreateItemDialog({
                 <DialogTitle>{activeParent ? t('shl.wk.newSub') : t('shl.wk.newItem')}</DialogTitle>
                 <button
                   type="button"
-                  className="ws-btn h-7 border-transparent px-2"
+                  className={wsBtn(undefined, 'h-7 border-transparent px-2')}
                   aria-label={t('shl.wk.close')}
                   disabled={pending}
                   onClick={closeDialog}
@@ -306,7 +298,7 @@ export function CreateItemDialog({
                   </p>
                 )}
                 {submitError && (
-                  <p role="alert" className="ws-alert m-0">
+                  <p role="alert" className={cn(wsAlert, 'm-0')}>
                     {submitError}
                   </p>
                 )}
@@ -460,7 +452,7 @@ export function CreateItemDialog({
                     {showApplyTemplateButton && (
                       <button
                         type="button"
-                        className="ws-btn h-6 px-2 text-xs"
+                        className={wsBtn(undefined, 'h-6 px-2 text-xs')}
                         disabled={pending}
                         onClick={() => updateForm({ description: targetTemplate, lastAppliedTemplate: targetTemplate })}
                       >
@@ -483,10 +475,10 @@ export function CreateItemDialog({
                 </div>
               </div>
               <DialogFooter>
-                <button type="button" className="ws-btn" disabled={pending} onClick={closeDialog}>
+                <button type="button" className={wsBtn()} disabled={pending} onClick={closeDialog}>
                   {t('shl.wk.cancel')}
                 </button>
-                <button type="submit" className="ws-btn ws-btn-primary" disabled={pending}>
+                <button type="submit" className={wsBtn({ variant: 'primary' })} disabled={pending}>
                   {pending ? t('shl.wk.creating') : t('shl.wk.create')}
                 </button>
               </DialogFooter>

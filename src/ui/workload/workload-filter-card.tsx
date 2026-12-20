@@ -8,7 +8,10 @@ import type { TeamWorkloadResult } from '@/server/reporting/workload';
 import { formatDaysValue } from '@/ui/charts/chart-options';
 import { stepIsoDate, stepIsoMonth } from '@/ui/date/date-utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { cn } from '@/lib/utils';
+import { appCard, appSelect, reportSegment, reportSegmentBtn, wsBtn, wsProjectCode } from '@/ui/workspace/styles';
 import { TYPE_OPTION_KEYS, type WorkloadNavigate } from './workload-dashboard-shared';
+import { wlLinkBtn, wlStepperBtn } from './styles';
 
 type Props = {
   workload: TeamWorkloadResult;
@@ -51,13 +54,13 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
 
   return (
     <div role="region" aria-label={t('wl.dash.filter.region')}>
-      <section className="app-card wl-filter-card" aria-label={t('wl.dash.filter.section')}>
-        <div className="wl-filter-row">
-          <div className="wl-filter-left">
-            <div className="report-segment" role="group" aria-label={t('wl.dash.filter.periodGroup')}>
+      <section className={cn(appCard, 'overflow-visible py-1')} aria-label={t('wl.dash.filter.section')}>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2.5 gap-y-2">
+            <div className={reportSegment} role="group" aria-label={t('wl.dash.filter.periodGroup')}>
               <button
                 type="button"
-                className="report-segment-btn"
+                className={reportSegmentBtn}
                 data-active={isMonth ? 'true' : undefined}
                 aria-pressed={isMonth}
                 onClick={() => navigate({ period: 'month', weekIdx: null })}
@@ -66,7 +69,7 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
               </button>
               <button
                 type="button"
-                className="report-segment-btn"
+                className={reportSegmentBtn}
                 data-active={workload.period === 'week' ? 'true' : undefined}
                 aria-pressed={workload.period === 'week'}
                 onClick={() => navigate({ period: 'week', weekIdx: null })}
@@ -75,10 +78,13 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
               </button>
             </div>
 
-            <div className="wl-stepper" aria-label={t('wl.dash.filter.stepper')}>
+            <div
+              className="inline-flex max-w-full items-center gap-0.5 rounded-[var(--ws-radius-sm)] border border-border bg-card p-0.5"
+              aria-label={t('wl.dash.filter.stepper')}
+            >
               <button
                 type="button"
-                className="wl-stepper-btn"
+                className={wlStepperBtn}
                 onClick={() =>
                   isMonth
                     ? navigate({ month: stepIsoMonth(workload.month, -1), weekIdx: null })
@@ -88,7 +94,7 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
                 <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
                 {t(isMonth ? 'wl.dash.filter.prevMonth' : 'wl.dash.filter.prevWeek')}
               </button>
-              <span className="wl-stepper-label">
+              <span className="wl-stepper-label inline-flex items-center gap-1.5 px-2 text-[12px] font-semibold whitespace-nowrap text-foreground tabular-nums">
                 <Calendar size={14} strokeWidth={1.75} aria-hidden="true" />
                 {t('wl.dash.filter.periodStd', {
                   period: periodLabel,
@@ -97,7 +103,7 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
               </span>
               <button
                 type="button"
-                className="wl-stepper-btn"
+                className={wlStepperBtn}
                 onClick={() =>
                   isMonth
                     ? navigate({ month: stepIsoMonth(workload.month, 1), weekIdx: null })
@@ -119,7 +125,7 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
             >
               <PopoverTrigger
                 type="button"
-                className="ws-btn wl-popover-trigger"
+                className={wsBtn(undefined, 'inline-flex items-center gap-1.5 text-[13px]')}
                 disabled={workload.visibleProjects.length === 0}
               >
                 <span>{projectButtonLabel}</span>
@@ -130,21 +136,26 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
                 aria-label={t('wl.dash.filter.projAria')}
                 className="flex w-[280px] flex-col gap-2.5 px-3 py-2.5"
               >
-                <div className="wl-popover-head">
-                  <span className="wl-popover-title">{t('wl.dash.filter.projTitle')}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12px] font-semibold text-[var(--ws-text-secondary)]">
+                    {t('wl.dash.filter.projTitle')}
+                  </span>
                   <button
                     type="button"
-                    className="wl-link-btn"
+                    className={wlLinkBtn}
                     onClick={() => setProjectDraft(workload.visibleProjects.map((p) => p.id))}
                   >
                     {t('wl.dash.filter.selectAll')}
                   </button>
                 </div>
-                <div className="wl-popover-list">
+                <div className="flex max-h-[220px] flex-col gap-1.5 overflow-y-auto">
                   {workload.visibleProjects.map((proj) => {
                     const checked = projectDraft.includes(proj.id);
                     return (
-                      <label key={proj.id} className="wl-popover-item">
+                      <label
+                        key={proj.id}
+                        className="flex cursor-pointer items-center gap-2 rounded-[var(--ws-radius-sm)] px-1.5 py-1 text-[13px] text-foreground hover:bg-muted"
+                      >
                         <input
                           type="checkbox"
                           checked={checked}
@@ -154,17 +165,17 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
                             );
                           }}
                         />
-                        <span className="ws-project-code">{proj.code}</span>
-                        <span className="wl-popover-proj-name">{proj.name}</span>
+                        <span className={wsProjectCode}>{proj.code}</span>
+                        <span className="truncate">{proj.name}</span>
                       </label>
                     );
                   })}
                 </div>
-                <div className="wl-popover-foot">
-                  <button type="button" className="ws-btn" onClick={() => setProjectPopoverOpen(false)}>
+                <div className="flex items-center justify-end gap-2 border-t border-border pt-2">
+                  <button type="button" className={wsBtn()} onClick={() => setProjectPopoverOpen(false)}>
                     {t('wl.dash.filter.cancel')}
                   </button>
-                  <button type="button" className="ws-btn ws-btn-primary" onClick={applyProjectFilter}>
+                  <button type="button" className={wsBtn({ variant: 'primary' })} onClick={applyProjectFilter}>
                     {t('wl.dash.filter.apply')}
                   </button>
                 </div>
@@ -172,10 +183,12 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
             </Popover>
 
             {/* Type select */}
-            <label className="wl-type-select-wrap">
-              <span className="wl-inline-label">{t('wl.dash.filter.typeLabel')}</span>
+            <label className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+              <span className="text-[12px] font-semibold whitespace-nowrap text-[var(--ws-text-secondary)]">
+                {t('wl.dash.filter.typeLabel')}
+              </span>
               <select
-                className="app-select wl-type-select"
+                className={cn(appSelect, 'h-8 min-w-[144px] max-w-full text-[13px] leading-[1.45]')}
                 aria-label={t('wl.dash.filter.typeAria')}
                 value={workload.type}
                 onChange={(e) => navigate({ type: e.target.value as TypeFilter })}
@@ -188,11 +201,11 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
               </select>
             </label>
           </div>
-          <div className="wl-filter-left flex-auto">
-            <div className="report-segment" role="group" aria-label={t('wl.dash.filter.statusGroup')}>
+          <div className="flex min-w-0 max-w-full flex-auto flex-wrap items-center gap-x-2.5 gap-y-2">
+            <div className={reportSegment} role="group" aria-label={t('wl.dash.filter.statusGroup')}>
               <button
                 type="button"
-                className="report-segment-btn"
+                className={reportSegmentBtn}
                 data-active={workload.statusScope === 'active' ? 'true' : undefined}
                 aria-pressed={workload.statusScope === 'active'}
                 onClick={() => navigate({ status: 'active' })}
@@ -201,7 +214,7 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
               </button>
               <button
                 type="button"
-                className="report-segment-btn"
+                className={reportSegmentBtn}
                 data-active={workload.statusScope === 'open' ? 'true' : undefined}
                 aria-pressed={workload.statusScope === 'open'}
                 onClick={() => navigate({ status: 'open' })}
@@ -212,18 +225,21 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
 
             <button
               type="button"
-              className={`wl-overloaded-pill${workload.onlyOverloaded ? ' is-active' : ''}`}
+              className={cn(
+                'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-danger-border bg-danger-surface px-3 text-[12px] font-semibold whitespace-nowrap text-destructive hover:brightness-97',
+                workload.onlyOverloaded && 'border-destructive bg-destructive text-destructive-foreground',
+              )}
               aria-pressed={workload.onlyOverloaded}
               onClick={() => navigate({ onlyOverloaded: !workload.onlyOverloaded, member: null, weekIdx: null })}
             >
-              <span className="wl-pill-dot" aria-hidden="true" />
+              <span className="size-[7px] rounded-full bg-current" aria-hidden="true" />
               <span>{t('wl.dash.filter.onlyOverloaded', { n: kpis.overloadedCount })}</span>
             </button>
             {canOpenCapacityModal && (
-              <div className="wl-filter-right ml-auto">
+              <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-x-2.5 gap-y-2">
                 <button
                   type="button"
-                  className="ws-btn"
+                  className={wsBtn()}
                   title={!isMonth ? t('wl.dash.filter.capacityTitle', { month: workload.month }) : undefined}
                   onClick={onOpenCapacity}
                 >

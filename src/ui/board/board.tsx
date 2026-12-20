@@ -58,6 +58,8 @@ import { domainLabel } from '@/shared/i18n/domain';
 import { statusLabel } from '@/shared/i18n/status';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { getPriorityLabels, getTypeLabels } from '../table/config';
+import { wsAlert, wsBtn, wsStatusDot } from '@/ui/workspace/styles';
+import * as bs from './styles';
 import { toggleCustomFieldFilterValue } from '../table/toolbar-filters';
 import { allowedStatusOptions, pickQuickCreateType, type ProjectWorkflowConfig } from '@/shared/workflow-helpers';
 import { isBlockedStatusTransition } from '@/shared/work-item-links';
@@ -464,7 +466,7 @@ export function Board({
       />
 
       {error && (
-        <p role="alert" className="ws-alert">
+        <p role="alert" className={wsAlert}>
           {error}
         </p>
       )}
@@ -475,7 +477,7 @@ export function Board({
           className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-[var(--ws-surface-subtle)] px-3.5 py-2.5 text-[13px] text-[var(--ws-text-secondary)]"
         >
           <span>{t('shl.bd.filteredEmpty')}</span>
-          <button type="button" className="ws-btn board-btn-sm" onClick={resetBoardFilters}>
+          <button type="button" className={wsBtn(undefined, bs.btnSm)} onClick={resetBoardFilters}>
             {t('shl.bd.resetFilters')}
           </button>
         </div>
@@ -500,9 +502,9 @@ export function Board({
           const isInactiveLane =
             swimlanes && lane.id !== 'all' && lane.id !== 'unassigned' && !activeMemberIds.has(lane.id);
           return (
-            <section key={lane.id} aria-label={laneLabel} className="board-lane">
-              {swimlanes && <h3>{laneLabel}</h3>}
-              <div className="board-columns">
+            <section key={lane.id} aria-label={laneLabel} className={bs.lane}>
+              {swimlanes && <h3 className={bs.laneHeading}>{laneLabel}</h3>}
+              <div className={bs.columns}>
                 {lane.columns.map((column) => {
                   const statusIndex = enabledStatuses.findIndex((s) => s.id === column.status.id);
                   return (
@@ -569,10 +571,10 @@ export function Board({
                   );
                 })}
                 {admin && manageStatus && laneIndex === 0 && (
-                  <div className="board-column-ghost">
+                  <div className="flex flex-[0_0_7.5rem] self-start">
                     <button
                       type="button"
-                      className="board-column-ghost-btn"
+                      className={bs.columnGhostBtn}
                       aria-label={t('shl.bd.addColumnAria')}
                       onClick={() => openStatusManager(true)}
                     >
@@ -653,22 +655,22 @@ function Column({
     <section
       aria-label={statusLabel(column.status.name, t)}
       aria-labelledby={headingId}
-      className="board-column"
+      className={bs.column}
       data-status-id={column.status.id}
       data-over={isValidOver}
       ref={setNodeRef}
     >
-      <div className="board-column-header">
-        <h4 className="board-column-title" data-status-color={statusColor}>
-          <span className="ws-status-dot" data-status-color={statusColor} aria-hidden="true" />
-          <span id={headingId} className="board-column-name">
+      <div className={bs.columnHeader}>
+        <h4 className={bs.columnTitle} data-status-color={statusColor}>
+          <span className={wsStatusDot} data-status-color={statusColor} aria-hidden="true" />
+          <span id={headingId} className={bs.columnName}>
             {statusLabel(column.status.name, t)}
           </span>
-          <span className="board-column-count">{column.items.length}</span>
+          <span className={bs.columnCount}>{column.items.length}</span>
         </h4>
         {adminMenu}
       </div>
-      <div className="board-column-cards">{children}</div>
+      <div className="flex flex-1 flex-col gap-2">{children}</div>
       {footer}
     </section>
   );
@@ -699,7 +701,7 @@ function ColumnHeaderMenu({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="board-col-menu">
+    <div className="relative shrink-0">
       <DropdownMenu
         open={open && !busy}
         onOpenChange={(nextOpen) => {
@@ -708,7 +710,7 @@ function ColumnHeaderMenu({
       >
         <DropdownMenuTrigger
           type="button"
-          className="board-col-menu-trigger"
+          className={bs.colMenuTrigger}
           aria-label={t('shl.bd.colMenuTrigger', { name: statusName })}
           disabled={busy}
         >
@@ -799,25 +801,24 @@ function Card({
     numberChips.length > 0;
 
   return (
-    <article
-      className={isDragging ? 'board-card board-card-dragging' : 'board-card'}
-      data-dragging={isDragging ? 'true' : undefined}
-      ref={setNodeRef}
-    >
+    <article className={bs.boardCardClass(isDragging)} data-dragging={isDragging ? 'true' : undefined} ref={setNodeRef}>
       {showMeta && (
-        <div className="board-card-meta">
-          {cardFields.number ? <span className="board-card-number">{short}</span> : <span aria-hidden="true" />}
-          <div className="board-card-meta-right">
+        <div className={bs.cardMeta}>
+          {cardFields.number ? <span className={bs.cardNumber}>{short}</span> : <span aria-hidden="true" />}
+          <div className={bs.cardMetaRight}>
             {cardFields.priority && (
-              <span className="board-chip board-chip-priority" data-priority={item.priority}>
-                <span className={`board-priority-dot ${priorityDotClass[item.priority]}`} aria-hidden="true" />
+              <span className={bs.chipPriority} data-priority={item.priority}>
+                <span
+                  className={`inline-block size-1.5 shrink-0 rounded-full ${priorityDotClass[item.priority]}`}
+                  aria-hidden="true"
+                />
                 {localizedPriorities[item.priority]}
               </span>
             )}
             {!readOnly && (
               <button
                 type="button"
-                className="board-drag"
+                className={bs.drag}
                 data-testid={`drag-${item.id}`}
                 {...attributes}
                 {...listeners}
@@ -836,7 +837,7 @@ function Card({
         scroll={false}
         data-detail-guarded="true"
         data-detail-scroll="false"
-        className="board-card-link"
+        className={bs.cardLink}
         aria-label={cardFields.number ? `${short} · ${item.title}` : undefined}
         onMouseEnter={() => scheduleItemDetailPrefetch(project.id, item.id)}
         onMouseLeave={() => cancelItemDetailPrefetch(project.id, item.id)}
@@ -847,16 +848,16 @@ function Card({
       </Link>
 
       {showOptionalBadges && (
-        <div className="board-card-badges">
+        <div className={bs.cardBadges}>
           {cardFields.type && (
-            <span className="board-chip board-chip-type" data-item-type={item.type}>
+            <span className={bs.chipType} data-item-type={item.type}>
               {localizedTypes[item.type]}
             </span>
           )}
           {item.blockedByCount > 0 && <BlockedBadge count={item.blockedByCount} compact />}
           {cardFields.estimateDays && item.estimateDays !== null && (
             <Tooltip>
-              <TooltipTrigger render={<span className="board-chip board-chip-estimate" />}>
+              <TooltipTrigger render={<span className={bs.chipEstimate} />}>
                 {formatDays(item.estimateDays)}
                 {t('shl.bd.daysUnit')}
               </TooltipTrigger>
@@ -873,7 +874,7 @@ function Card({
               <TooltipTrigger
                 render={
                   <span
-                    className="board-chip board-chip-progress"
+                    className={bs.chipProgress}
                     aria-label={t('shl.bd.childProgressAria', {
                       progress: `${item.childProgress.completed}/${item.childProgress.total}`,
                     })}
@@ -902,7 +903,7 @@ function Card({
           })}
           {numberChips.map((chip) => (
             <Tooltip key={chip.fieldId}>
-              <TooltipTrigger render={<span className="board-chip board-chip-custom" />}>
+              <TooltipTrigger render={<span className={bs.chipCustom} />}>
                 {chip.fieldName}: {chip.display}
               </TooltipTrigger>
               <TooltipContent>
@@ -914,9 +915,9 @@ function Card({
       )}
 
       {(cardFields.assignee || !readOnly) && (
-        <div className="board-card-status">
+        <div className={bs.cardStatus}>
           {cardFields.assignee ? (
-            <p className="board-card-assignee">
+            <p className={bs.cardAssignee}>
               <UserRound size={14} className="shrink-0" aria-hidden="true" />
               <span>
                 {item.assigneeName ?? t('shl.bd.unassigned')}

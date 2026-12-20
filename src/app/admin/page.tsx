@@ -21,7 +21,10 @@ import {
   AdminTokenSummary,
   type AdminTokenView,
 } from '@/ui/management/admin-token-forms';
+import { cn } from '@/lib/utils';
+import * as ms from '@/ui/management/styles';
 import { AppTopBar } from '@/ui/shell/app-topbar';
+import * as ws from '@/ui/workspace/styles';
 import { AdminAccountActions, AdminForm } from './form';
 
 export default async function AdminPage({ searchParams }: { searchParams?: Promise<{ section?: string }> }) {
@@ -43,9 +46,9 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
   const people = accounts.filter((a) => a.active);
   const readyById = new Map(accounts.map((a) => [a.id, a.ready]));
   const select = (label: string, readyOnly = false, excludeIds?: ReadonlySet<string>) => (
-    <label className="app-field mgmt-field-grow">
-      <span className="app-label">{label}</span>
-      <select className="app-select" name="userId" required defaultValue="">
+    <label className={cn(ws.appField, ms.mgmtFieldGrow)}>
+      <span className={ws.appLabel}>{label}</span>
+      <select className={ws.appSelect} name="userId" required defaultValue="">
         <option value="" disabled>
           {t('adm.page.choose')}
         </option>
@@ -102,12 +105,12 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
             >
               {account.displayName}
             </span>
-            {account.id === actor.userId && <span className="app-chip app-chip-primary">{t('adm.page.me')}</span>}
+            {account.id === actor.userId && <span className={ws.appChip('primary')}>{t('adm.page.me')}</span>}
           </div>
           <span className="truncate text-[13px] text-[var(--ws-text-secondary)]">{account.login}</span>
           <div className="min-w-0">
             {account.workspaceAdmin ? (
-              <span className="app-chip app-chip-primary">
+              <span className={ws.appChip('primary')}>
                 <ShieldCheck size={12} strokeWidth={1.75} aria-hidden="true" />
                 {t('adm.page.roleWsAdmin')}
               </span>
@@ -125,24 +128,24 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
         <div className="flex flex-col gap-4">
           <section className="flex flex-col gap-2.5 rounded-[var(--ws-radius-md)] border border-border bg-secondary p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mgmt-row-title">{account.displayName}</span>
-              <span className="mgmt-row-sub"> ({account.login})</span>
+              <span className={ms.mgmtRowTitle}>{account.displayName}</span>
+              <span className={ms.mgmtRowSub}> ({account.login})</span>
               {account.id === actor.userId && (
-                <span className="app-chip app-chip-primary">{t('adm.page.currentAccount')}</span>
+                <span className={ws.appChip('primary')}>{t('adm.page.currentAccount')}</span>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {account.workspaceAdmin ? (
-                <span className="app-chip app-chip-primary">{t('adm.page.roleWsAdmin')}</span>
+                <span className={ws.appChip('primary')}>{t('adm.page.roleWsAdmin')}</span>
               ) : (
-                <span className="app-chip">{t('adm.page.roleMember')}</span>
+                <span className={ws.appChip()}>{t('adm.page.roleMember')}</span>
               )}
               {!account.active ? (
-                <span className="app-chip app-chip-muted">{t('adm.page.stateDisabled')}</span>
+                <span className={ws.appChip('muted')}>{t('adm.page.stateDisabled')}</span>
               ) : !account.ready ? (
-                <span className="app-chip app-chip-warn">{t('adm.page.statePwdPending')}</span>
+                <span className={ws.appChip('warn')}>{t('adm.page.statePwdPending')}</span>
               ) : (
-                <span className="app-chip app-chip-success">{t('adm.page.stateNormal')}</span>
+                <span className={ws.appChip('success')}>{t('adm.page.stateNormal')}</span>
               )}
             </div>
             {account.email && (
@@ -198,7 +201,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
               {project.name}
             </span>
           </div>
-          <span className="ws-project-code">{project.code}</span>
+          <span className={ws.wsProjectCode}>{project.code}</span>
           <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
             {primaryAdmin ? (
               <>
@@ -213,7 +216,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
                   <span className="shrink-0 text-xs text-muted-foreground">+{administrators.length - 1}</span>
                 )}
                 {administrators.some((a) => a.id === actor.userId) && (
-                  <span className="app-chip app-chip-primary">{t('adm.page.me')}</span>
+                  <span className={ws.appChip('primary')}>{t('adm.page.me')}</span>
                 )}
               </>
             ) : (
@@ -245,7 +248,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
                 operation="supplement-project"
                 label={t('adm.page.supplementLabel')}
                 pendingLabel={t('adm.page.supplementPending')}
-                className="app-inline-form mgmt-supplement-form"
+                className={cn(ws.appInlineForm, ms.mgmtSupplementForm)}
               >
                 <input type="hidden" name="projectId" value={project.id} />
                 {select(t('adm.page.supplementAccount'), false, adminIds)}
@@ -317,20 +320,20 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
           operation="create-account"
           label={t('adm.page.accIssue')}
           pendingLabel={t('adm.page.accIssuing')}
-          className="mgmt-admin-form-stacked flex flex-col gap-3.5"
+          className={cn(ms.mgmtAdminFormStacked, 'flex flex-col gap-3.5')}
           variant="primary"
         >
-          <label className="app-field">
-            <span className="app-label">{t('adm.page.accNewLogin')}</span>
-            <input className="app-input" name="login" maxLength={120} required />
+          <label className={ws.appField}>
+            <span className={ws.appLabel}>{t('adm.page.accNewLogin')}</span>
+            <input className={ws.appInput} name="login" maxLength={120} required />
           </label>
-          <label className="app-field">
-            <span className="app-label">{t('adm.page.accDisplayName')}</span>
-            <input className="app-input" name="displayName" maxLength={120} required />
+          <label className={ws.appField}>
+            <span className={ws.appLabel}>{t('adm.page.accDisplayName')}</span>
+            <input className={ws.appInput} name="displayName" maxLength={120} required />
           </label>
-          <label className="app-field">
-            <span className="app-label">{t('adm.page.accEmailOpt')}</span>
-            <input className="app-input" type="email" name="email" maxLength={254} />
+          <label className={ws.appField}>
+            <span className={ws.appLabel}>{t('adm.page.accEmailOpt')}</span>
+            <input className={ws.appInput} type="email" name="email" maxLength={254} />
           </label>
         </AdminForm>
       ) : undefined,
@@ -413,7 +416,7 @@ export default async function AdminPage({ searchParams }: { searchParams?: Promi
   return (
     <WorkspaceFrame actor={actor} canAdmin={admin}>
       <AppTopBar title={t('adm.browser.title')} />
-      <main className="app-container">
+      <main className={ws.appContainer}>
         <AdminBrowser initialSection={initialSection} sections={sections} />
       </main>
     </WorkspaceFrame>

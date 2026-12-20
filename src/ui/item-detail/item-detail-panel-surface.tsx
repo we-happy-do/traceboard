@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils';
 import type { ErrorCode, Id } from '@/shared/contracts';
 import type { MessageKey } from '@/shared/i18n';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ws from '@/ui/workspace/styles';
+import * as ds from './styles';
 
 export type ItemDetailPlacement = 'inline' | 'overlay';
 
@@ -19,8 +21,7 @@ export function hasActiveOverlay(): boolean {
   );
 }
 
-const DRAWER_CONTENT_CLASS =
-  'item-drawer-panel w-[min(1020px,92vw)] sm:max-w-none overflow-hidden rounded-l-xl bg-background max-[900px]:w-screen max-[900px]:overflow-y-auto max-[900px]:rounded-none max-[900px]:border-l-0';
+const DRAWER_CONTENT_CLASS = cn(ds.itemDrawerPanel, 'sm:max-w-none bg-background');
 
 export function collectNeighborIds(itemId: Id): Id[] {
   const triggers = Array.from(document.querySelectorAll<HTMLElement>('[data-detail-trigger]'));
@@ -86,14 +87,19 @@ export function DetailPanelSurface({
     <>
       <header
         className={cn(
-          'item-drawer-header',
+          ds.itemDrawerHeader,
           placement === 'inline' && 'min-h-0 px-3 py-1 [&_.item-drawer-close]:size-8 [&_.item-drawer-open-link]:h-8',
         )}
       >
-        <div className="item-drawer-header-left">{headerLeft}</div>
-        <div className="item-drawer-header-right">
+        <div className={ds.itemDrawerHeaderLeft}>{headerLeft}</div>
+        <div className={ds.itemDrawerHeaderRight}>
           {headerActions}
-          <button type="button" className="ws-btn item-drawer-close" aria-label={t('dtl.close')} onClick={onClose}>
+          <button
+            type="button"
+            className={ws.wsBtn(undefined, ds.itemDrawerClose)}
+            aria-label={t('dtl.close')}
+            onClick={onClose}
+          >
             <X size={15} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
@@ -109,7 +115,9 @@ export function DetailPanelSurface({
         aria-busy={busy || undefined}
         data-detail-inline-panel="true"
         className={cn(
-          'item-drawer-panel item-drawer-panel-inline h-full max-w-full rounded-none shadow-none',
+          ds.itemDrawerPanel,
+          ds.itemDrawerPanelInline,
+          'h-full max-w-full rounded-none shadow-none',
           className,
         )}
       >
@@ -136,7 +144,7 @@ export function DetailPanelSurface({
 /** Loading skeleton body rendered inside DetailPanelSurface on cold panel open. */
 export function DetailPanelLoadingBody() {
   return (
-    <div className="item-drawer-body">
+    <div className={ds.itemDrawerBody}>
       <div className="flex flex-col gap-4 p-6" aria-hidden="true">
         <div className="h-7 w-3/4 animate-pulse rounded bg-muted" />
         <div className="grid grid-cols-2 gap-3">
@@ -170,16 +178,16 @@ export function DetailPanelErrorBody({
 }) {
   const { t } = useLocale();
   return (
-    <div className="item-drawer-body items-center justify-center p-6">
+    <div className={cn(ds.itemDrawerBody, 'items-center justify-center p-6')}>
       <div className="flex max-w-sm flex-col items-center gap-3 text-center">
-        <p role="alert" className="ws-alert m-0 w-full">
+        <p role="alert" className={cn(ws.wsAlert, 'm-0 w-full')}>
           {message}
         </p>
         <div className="flex items-center gap-2">
-          <button type="button" className="ws-btn ws-btn-primary" onClick={onRetry}>
+          <button type="button" className={ws.wsBtn({ variant: 'primary' })} onClick={onRetry}>
             {t('dtl.retry')}
           </button>
-          <button type="button" className="ws-btn" onClick={onClose}>
+          <button type="button" className={ws.wsBtn()} onClick={onClose}>
             {t('dtl.close')}
           </button>
         </div>

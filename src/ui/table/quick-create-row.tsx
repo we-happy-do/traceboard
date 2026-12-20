@@ -2,6 +2,8 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import { useLocale } from '../i18n/locale-context';
+import { wsBtn } from '../workspace/styles';
+import * as ts from './styles';
 
 export type QuickCreateRowProps = {
   groupLabel?: string;
@@ -29,11 +31,11 @@ export function QuickCreateRow({ groupLabel, parentLabel, disabled, onSubmit }: 
   }
 
   return (
-    <form className="work-quick-create" onSubmit={handleSubmit}>
+    <form className={ts.workQuickCreate} onSubmit={handleSubmit}>
       <input
         ref={inputRef}
         type="text"
-        className="work-quick-create-input"
+        className={ts.workQuickCreateInput}
         aria-label={groupLabel ? t('tbl.row.quickCreateInGroup', { subject, group: groupLabel }) : subject}
         placeholder={t('tbl.row.quickCreatePlaceholder', { subject })}
         maxLength={240}
@@ -49,7 +51,7 @@ export function QuickCreateRow({ groupLabel, parentLabel, disabled, onSubmit }: 
         }}
       />
       {title.trim().length > 0 && (
-        <button type="submit" className="ws-btn ws-btn-primary ws-btn-xs" disabled={disabled}>
+        <button type="submit" className={wsBtn({ variant: 'primary', size: 'xs' })} disabled={disabled}>
           {t('tbl.row.create')}
         </button>
       )}

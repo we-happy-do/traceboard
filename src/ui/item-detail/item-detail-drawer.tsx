@@ -27,6 +27,7 @@ import {
   setCachedItemDetail,
 } from './detail-prefetch';
 import { ItemDetailEditor, type ArchiveItemAction, type SaveItemAction } from './item-detail-editor';
+import * as ds from './styles';
 import {
   collectNeighborIds,
   DetailPanelErrorBody,
@@ -412,7 +413,7 @@ function ItemDetailDrawerPanel({
         className={className}
         onClose={onClose}
         headerLeft={
-          <span id={headingId} className="item-subbar-key">
+          <span id={headingId} className={ds.itemSubbarKey}>
             {t('dtl.drawer.loadFailedTitle')}
           </span>
         }
@@ -463,22 +464,22 @@ function ItemDetailDrawerPanel({
       onClose={onClose}
       headerLeft={
         <>
-          <span id={headingId} className="item-subbar-key">
+          <span id={headingId} className={ds.itemSubbarKey}>
             {detail.project.code}-{displayItem.number}
           </span>
-          <span className="item-drawer-type-chip" data-item-type={displayItem.type}>
+          <span className={ds.itemDrawerTypeChip} data-item-type={displayItem.type}>
             {typeLabels[displayItem.type]}
           </span>
         </>
       }
       headerActions={
-        <Link href={`/projects/${projectId}/items/${itemId}`} className="item-drawer-open-link">
+        <Link href={`/projects/${projectId}/items/${itemId}`} className={ds.itemDrawerOpenLink}>
           {t('dtl.drawer.openPage')}
           <ExternalLink size={14} strokeWidth={1.75} aria-hidden="true" />
         </Link>
       }
     >
-      <div className="item-drawer-body" inert={isSwitching || undefined}>
+      <div className={ds.itemDrawerBody} inert={isSwitching || undefined}>
         <ItemDetailEditor
           key={`${projectId}:${detail.item.id}:${editorSession}`}
           mode="drawer"

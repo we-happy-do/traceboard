@@ -2,7 +2,10 @@
 
 import { ExternalLink } from 'lucide-react';
 import { toSafeHttpUrl } from '@/shared/work-item-types';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { appField } from '@/ui/workspace/styles';
+import * as ds from './styles';
 
 /** Compact read-only external ticket key and link displayed when present. */
 export function ExternalSourceField({
@@ -21,9 +24,9 @@ export function ExternalSourceField({
   const label = key ? t('dtl.ed.externalKey') : t('dtl.ed.externalSource');
 
   return (
-    <div className="app-field col-span-full">
-      <span className="item-rail-label">{label}</span>
-      <div className="item-readonly-value">
+    <div className={cn(appField, 'col-span-full')}>
+      <span className={ds.itemRailLabel}>{label}</span>
+      <div className={ds.itemReadonlyValue}>
         {safeUrl ? (
           <a
             href={safeUrl}

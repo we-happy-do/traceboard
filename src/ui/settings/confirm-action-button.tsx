@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { wsBtn } from '@/ui/workspace/styles';
 
 export type ConfirmDialogProps = {
   open: boolean;
@@ -38,7 +39,7 @@ export function ConfirmDialog({
   onConfirm,
 }: ConfirmDialogProps) {
   const { t } = useLocale();
-  const confirmClass = confirmVariant === 'danger' ? 'ws-btn app-btn-danger' : 'ws-btn ws-btn-primary';
+  const confirmClass = wsBtn({ variant: confirmVariant });
 
   return (
     <Dialog
@@ -58,7 +59,7 @@ export function ConfirmDialog({
               </DialogTitle>
               <button
                 type="button"
-                className="ws-btn px-2"
+                className={wsBtn(undefined, 'px-2')}
                 aria-label={t('set.dialog.close')}
                 disabled={pending}
                 onClick={() => onOpenChange(false)}
@@ -70,7 +71,7 @@ export function ConfirmDialog({
               <DialogDescription className="leading-relaxed wrap-anywhere">{description}</DialogDescription>
             </div>
             <DialogFooter>
-              <button type="button" className="ws-btn" disabled={pending} onClick={() => onOpenChange(false)}>
+              <button type="button" className={wsBtn()} disabled={pending} onClick={() => onOpenChange(false)}>
                 {cancelLabel ?? t('set.common.cancel')}
               </button>
               <button type="button" className={confirmClass} disabled={pending} onClick={onConfirm}>
@@ -102,7 +103,7 @@ export type ConfirmActionButtonProps = {
 
 export function ConfirmActionButton({
   triggerLabel,
-  triggerClassName = 'ws-btn',
+  triggerClassName = wsBtn(),
   triggerAriaLabel,
   triggerTitle,
   disabled = false,

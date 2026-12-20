@@ -7,6 +7,7 @@ import type { ProjectRef } from '@/server/projects/access';
 import type { MessageKey } from '@/shared/i18n';
 import type { MyTasksCategory, MyTasksSummary } from '@/server/work-items/my-tasks';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { appChip, wsBtn } from '@/ui/workspace/styles';
 import type { MyTasksDisplayOrder } from './my-tasks-list';
 
 export type MyTasksFilters = {
@@ -30,6 +31,13 @@ const orderOptions: readonly { value: MyTasksDisplayOrder; labelKey: MessageKey 
   { value: 'project', labelKey: 'mt.order.project' },
   { value: 'dueDate', labelKey: 'mt.order.dueDate' },
 ];
+
+const mtKpiCardClass = 'flex items-baseline gap-2.5';
+const mtKpiLabelClass = 'text-[13px] text-[var(--ws-text-secondary)]';
+const mtKpiValueClass = 'mt-kpi-value text-xl leading-[1.2] font-semibold tabular-nums';
+const mtSegmentedClass = 'inline-flex max-w-full flex-wrap items-center gap-0.5 p-0.5';
+const mtSegBtnClass =
+  'cursor-pointer rounded-[4px] border border-transparent bg-transparent px-2.5 py-1 font-[inherit] text-xs leading-[1.4] font-medium whitespace-nowrap text-[var(--ws-text-secondary)] hover:bg-muted hover:text-foreground aria-pressed:bg-accent aria-pressed:font-semibold aria-pressed:text-primary';
 
 /** Renders the /my-tasks hero summary banner alongside the three legacy KPI counters. */
 export function MyTasksHero({
@@ -80,7 +88,7 @@ export function MyTasksHero({
           </div>
           <button
             type="button"
-            className="ws-btn ws-btn-primary shrink-0"
+            className={wsBtn({ variant: 'primary' }, 'shrink-0')}
             disabled={!canCreate || isCreatePending}
             title={canCreate ? t('mt.hero.createTitle') : t('mt.hero.createDisabled')}
             onClick={onOpenCreate}
@@ -90,20 +98,22 @@ export function MyTasksHero({
           </button>
         </div>
         <div
-          className="mt-kpi-grid mb-0 border-t border-[var(--ws-blue-border)] pt-3"
+          className="mb-0 flex items-center gap-6 border-t border-[var(--ws-blue-border)] pt-3 [&>div+div]:border-l [&>div+div]:border-[var(--ws-border-strong)] [&>div+div]:pl-6"
           aria-label={t('mt.hero.kpiAria')}
         >
-          <div className="mt-kpi-card" data-tone="unstarted">
-            <span className="mt-kpi-label">{t('mt.hero.pending')}</span>
-            <span className="mt-kpi-value">{summary.pendingCount}</span>
+          <div className={mtKpiCardClass} data-tone="unstarted">
+            <span className={mtKpiLabelClass}>{t('mt.hero.pending')}</span>
+            <span className={mtKpiValueClass}>{summary.pendingCount}</span>
           </div>
-          <div className="mt-kpi-card" data-tone="started">
-            <span className="mt-kpi-label">{t('mt.hero.inProgress')}</span>
-            <span className="mt-kpi-value">{summary.inProgressCount}</span>
+          <div className={mtKpiCardClass} data-tone="started">
+            <span className={mtKpiLabelClass}>{t('mt.hero.inProgress')}</span>
+            <span className={`${mtKpiValueClass} text-primary`}>{summary.inProgressCount}</span>
           </div>
-          <div className="mt-kpi-card" data-tone={summary.dueSoonOrOverdueCount > 0 ? 'alert' : 'unstarted'}>
-            <span className="mt-kpi-label">{t('mt.hero.overdueSoon')}</span>
-            <span className="mt-kpi-value">{summary.dueSoonOrOverdueCount}</span>
+          <div className={mtKpiCardClass} data-tone={summary.dueSoonOrOverdueCount > 0 ? 'alert' : 'unstarted'}>
+            <span className={mtKpiLabelClass}>{t('mt.hero.overdueSoon')}</span>
+            <span className={`${mtKpiValueClass} ${summary.dueSoonOrOverdueCount > 0 ? 'text-destructive' : ''}`}>
+              {summary.dueSoonOrOverdueCount}
+            </span>
           </div>
         </div>
       </div>
@@ -141,7 +151,7 @@ export function MyTasksToolbar({
   const allProjectsLabel = t('mt.tb.allProjects', { count: projects.length });
   return (
     <>
-      <div className="mt-toolbar border-t-0 pt-0">
+      <div className="mb-4 flex flex-wrap items-center gap-2.5 border-t-0 pt-0">
         <Select
           value={filters.projectId || '__all__'}
           onValueChange={(next) => {
@@ -172,12 +182,12 @@ export function MyTasksToolbar({
           </SelectContent>
         </Select>
 
-        <div className="mt-segmented" role="group" aria-label={t('mt.tb.filterCategory')}>
+        <div className={mtSegmentedClass} role="group" aria-label={t('mt.tb.filterCategory')}>
           {categoryOptions.map((opt) => (
             <button
               key={opt.value}
               type="button"
-              className="mt-seg-btn"
+              className={mtSegBtnClass}
               aria-pressed={filters.category === opt.value}
               onClick={() => onCategoryChange(opt.value)}
             >
@@ -186,16 +196,24 @@ export function MyTasksToolbar({
           ))}
         </div>
 
-        <button type="button" className="mt-toggle-btn" aria-pressed={filters.overdueOnly} onClick={onToggleOverdue}>
+        <button
+          type="button"
+          className="inline-flex h-8 cursor-pointer items-center gap-[5px] rounded-[var(--ws-radius-sm)] border border-[var(--ws-border-strong)] bg-card px-2.5 font-[inherit] text-[12px] font-medium whitespace-nowrap text-[var(--ws-text-secondary)] hover:bg-muted hover:text-foreground aria-pressed:border-danger-border aria-pressed:bg-danger-surface aria-pressed:font-semibold aria-pressed:text-destructive"
+          aria-pressed={filters.overdueOnly}
+          onClick={onToggleOverdue}
+        >
           {t('mt.tb.overdueOnly')}
         </button>
 
-        <form className="mt-search-form" onSubmit={onSearchSubmit}>
+        <form
+          className="m-0 flex min-w-0 max-w-[300px] flex-[1_1_200px] items-center gap-1.5"
+          onSubmit={onSearchSubmit}
+        >
           <span className="relative inline-flex min-w-0 flex-1 items-center">
             <input
               type="search"
               name="q"
-              className="mt-search-input pr-7"
+              className="h-8 min-w-0 flex-1 rounded-[var(--ws-radius-sm)] border border-[var(--ws-border-strong)] bg-card pr-7 pl-2.5 font-[inherit] text-[13px] text-foreground focus:border-primary focus:shadow-[var(--ws-focus-ring)] focus:outline-none"
               aria-label={t('mt.tb.searchAria')}
               placeholder={t('mt.tb.searchPlaceholder')}
               value={searchDraft}
@@ -215,17 +233,17 @@ export function MyTasksToolbar({
               </button>
             )}
           </span>
-          <button type="submit" className="ws-btn" disabled={isQueryPending}>
+          <button type="submit" className={wsBtn()} disabled={isQueryPending}>
             {t('mt.tb.search')}
           </button>
         </form>
 
-        <div className="mt-segmented mt-toolbar-spacer" role="group" aria-label={t('mt.tb.orderAria')}>
+        <div className={`${mtSegmentedClass} ml-auto`} role="group" aria-label={t('mt.tb.orderAria')}>
           {orderOptions.map((opt) => (
             <button
               key={opt.value}
               type="button"
-              className="mt-seg-btn"
+              className={mtSegBtnClass}
               aria-pressed={filters.order === opt.value}
               onClick={() => onNavigate({ order: opt.value })}
             >
@@ -237,7 +255,7 @@ export function MyTasksToolbar({
 
       {filters.dueOn && (
         <div className="mb-3 flex items-center gap-2 text-xs">
-          <span className="app-chip app-chip-primary tabular-nums">
+          <span className={appChip('primary', 'tabular-nums')}>
             {t('mt.tb.dueOn', { date: filters.dueOn })}
             <button
               type="button"

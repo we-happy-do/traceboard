@@ -11,6 +11,7 @@ import { translate, type MessageKey } from '@/shared/i18n';
 import { getPriorityLabelsT, getTypeLabelsT } from '@/ui/table/config';
 import { CustomFieldDot } from './custom-field-tag';
 import { resolveStatusColor } from './status-colors';
+import { wsBtn } from './styles';
 
 export type ActiveFilterBarProps = {
   filters: Filters;
@@ -189,7 +190,7 @@ export function ActiveFilterBar({
       <button
         type="button"
         onClick={handleClearAll}
-        className="ws-btn h-6 px-2 text-xs text-[var(--ws-text-secondary)]"
+        className={wsBtn(undefined, 'h-6 px-2 text-xs text-[var(--ws-text-secondary)]')}
       >
         {t('shl.wk.clearFilters')}
       </button>

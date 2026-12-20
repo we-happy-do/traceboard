@@ -31,6 +31,9 @@ import { domainLabel } from '@/shared/i18n/domain';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { PROJECT_PALETTE } from '@/ui/charts/project-colors';
 import { EChart, type EChartDatumClick } from '@/ui/charts/echart';
+import * as ws from '@/ui/workspace/styles';
+import { cn } from '@/lib/utils';
+import * as rs from './styles';
 import { formatShortWeekRange, stepIsoDate, stepIsoMonth } from '@/ui/date/date-utils';
 import { serializeStatsQuery, SERVER_QUERY_OPTIONS, statsQueryParsers } from '@/ui/workspace/query-parsers';
 import { isPlainLeftClick, StatsAlertStrip } from './stats-alert-strip';
@@ -282,27 +285,27 @@ export function ProjectStatsDashboard({
     <>
       {/* 1. Top Global Control Bar */}
       <div role="region" aria-label={t('ins.rep.cfb.regionAria')}>
-        <section className="app-card report-filter-bar" aria-label={t('ins.rep.dash.filterBarAria')}>
-          <div className="report-controls-row">
-            <div className="report-controls-left">
-              <div className="report-segment" role="group" aria-label={t('ins.rep.dash.periodAria')}>
+        <section className={cn(ws.appCard, rs.reportFilterBar)} aria-label={t('ins.rep.dash.filterBarAria')}>
+          <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2.5">
+            <div className={rs.reportControlsGroup}>
+              <div className={ws.reportSegment} role="group" aria-label={t('ins.rep.dash.periodAria')}>
                 <Link
                   href={statsHref({ period: 'week', month: null, week: null })}
-                  className="report-segment-link"
+                  className={ws.reportSegmentBtn}
                   aria-current={period === 'week' ? 'page' : undefined}
                 >
                   {t('ins.rep.dash.thisWeek')}
                 </Link>
                 <Link
                   href={statsHref({ period: 'month', month: null, week: null })}
-                  className="report-segment-link"
+                  className={ws.reportSegmentBtn}
                   aria-current={period === 'month' ? 'page' : undefined}
                 >
                   {t('ins.rep.dash.byMonth')}
                 </Link>
                 <Link
                   href={statsHref({ period: 'iteration', month: null, week: null })}
-                  className="report-segment-link"
+                  className={ws.reportSegmentBtn}
                   aria-current={period === 'iteration' ? 'page' : undefined}
                 >
                   {t('ins.rep.dash.wholeIteration')}
@@ -310,18 +313,18 @@ export function ProjectStatsDashboard({
               </div>
 
               {period === 'month' && (
-                <div className="report-stepper" role="group" aria-label={t('ins.rep.dash.monthStepAria')}>
+                <div className={rs.reportStepper} role="group" aria-label={t('ins.rep.dash.monthStepAria')}>
                   <Link
                     href={statsHref({ period: 'month', month: stepIsoMonth(activeMonth, -1) })}
-                    className="report-stepper-link"
+                    className={rs.reportStepperLink}
                     aria-label={t('ins.rep.dash.prevMonth')}
                   >
                     {t('ins.rep.dash.prevMonthBtn')}
                   </Link>
-                  <span className="report-stepper-label">{activeMonth}</span>
+                  <span className={rs.reportStepperLabel}>{activeMonth}</span>
                   <Link
                     href={statsHref({ period: 'month', month: stepIsoMonth(activeMonth, 1) })}
-                    className="report-stepper-link"
+                    className={rs.reportStepperLink}
                     aria-label={t('ins.rep.dash.nextMonth')}
                   >
                     {t('ins.rep.dash.nextMonthBtn')}
@@ -330,24 +333,24 @@ export function ProjectStatsDashboard({
               )}
 
               {period === 'week' && (
-                <div className="report-stepper" role="group" aria-label={t('ins.rep.dash.weekStepAria')}>
+                <div className={rs.reportStepper} role="group" aria-label={t('ins.rep.dash.weekStepAria')}>
                   <Link
                     href={statsHref({
                       period: 'week',
                       week: stepIsoDate(activeWeekStart, -7),
                     })}
-                    className="report-stepper-link"
+                    className={rs.reportStepperLink}
                     aria-label={t('ins.rep.dash.prevWeek')}
                   >
                     {t('ins.rep.dash.prevWeekBtn')}
                   </Link>
-                  <span className="report-stepper-label">{formatShortWeekRange(range.startDate, range.endDate)}</span>
+                  <span className={rs.reportStepperLabel}>{formatShortWeekRange(range.startDate, range.endDate)}</span>
                   <Link
                     href={statsHref({
                       period: 'week',
                       week: stepIsoDate(activeWeekStart, 7),
                     })}
-                    className="report-stepper-link"
+                    className={rs.reportStepperLink}
                     aria-label={t('ins.rep.dash.nextWeek')}
                   >
                     {t('ins.rep.dash.nextWeekBtn')}
@@ -355,15 +358,18 @@ export function ProjectStatsDashboard({
                 </div>
               )}
 
-              <div className="report-type-select-wrap">
-                <label htmlFor="stats-type" className="report-inline-label">
+              <div className="inline-flex min-w-0 max-w-full items-center gap-2">
+                <label
+                  htmlFor="stats-type"
+                  className="text-[12px] font-semibold whitespace-nowrap text-[var(--ws-text-secondary)]"
+                >
                   {t('ins.rep.dash.statsType')}
                 </label>
                 <select
                   id="stats-type"
                   name="type"
                   value={queryState.type}
-                  className="app-select report-type-select"
+                  className={cn(ws.appSelect, 'h-8 min-w-[150px] max-w-full text-[13px] leading-[1.45]')}
                   onChange={(event) => {
                     const nextType = event.target.value as TypeFilter;
                     void setStatsQuery({ scope: queryState.scope, type: nextType, cursor: null }, SERVER_QUERY_OPTIONS);
@@ -378,18 +384,18 @@ export function ProjectStatsDashboard({
               </div>
             </div>
 
-            <div className="report-controls-right">
-              <div className="report-segment" role="group" aria-label={t('ins.rep.dash.unitAria')}>
+            <div className={rs.reportControlsGroup}>
+              <div className={ws.reportSegment} role="group" aria-label={t('ins.rep.dash.unitAria')}>
                 <Link
                   href={statsHref({ unit: 'days' })}
-                  className="report-segment-link"
+                  className={ws.reportSegmentBtn}
                   aria-current={unit === 'days' ? 'page' : undefined}
                 >
                   {t('ins.rep.dash.byDays')}
                 </Link>
                 <Link
                   href={statsHref({ unit: 'count' })}
-                  className="report-segment-link"
+                  className={ws.reportSegmentBtn}
                   aria-current={unit === 'count' ? 'page' : undefined}
                 >
                   {t('ins.rep.dash.byCount')}
@@ -399,7 +405,10 @@ export function ProjectStatsDashboard({
           </div>
 
           {analytics.autoFallbackToCount && (
-            <div className="report-info-banner" role="status">
+            <div
+              className="report-info-banner mt-2.5 rounded-[var(--ws-radius-sm)] border border-[var(--ws-status-started-border)] bg-accent px-3 py-2 text-[12px] leading-normal text-[var(--ws-status-started-fg)]"
+              role="status"
+            >
               {project.archived ? t('ins.rep.dash.fallbackArchived') : t('ins.rep.dash.fallbackActive')}
             </div>
           )}
@@ -421,48 +430,50 @@ export function ProjectStatsDashboard({
 
       {/* 2. 4-Card KPI Summary Strip */}
       <section
-        className="app-card divide-x divide-border report-kpi-grid report-kpi-grid-4"
+        className={cn(ws.appCard, ws.kpiGridFrame, 'report-kpi-grid grid grid-cols-4 gap-0 divide-x divide-border')}
         aria-label={t('ins.rep.dash.kpiAria')}
       >
-        <div className="report-kpi-card">
-          <div className="report-kpi-top">
-            <span className="report-kpi-label">{t('ins.rep.dash.plannedTotal', { prefix: periodPrefix })}</span>
-            <span className="app-chip">
+        <div className={rs.reportKpiCard}>
+          <div className={rs.reportKpiTop}>
+            <span className={rs.reportKpiLabel}>{t('ins.rep.dash.plannedTotal', { prefix: periodPrefix })}</span>
+            <span className={ws.appChip()}>
               {statsTypeOptions.find((o) => o.value === queryState.type)?.label ?? t('ins.rep.type.task')}
             </span>
           </div>
-          <div className="report-kpi-value-row">
-            <span className="report-kpi-value">
+          <div className={rs.reportKpiValueRow}>
+            <span className={rs.reportKpiValue}>
               {unit === 'days' ? formatDaysValue(kpis.plannedDays) : kpis.totalCount}
-              <span className="report-kpi-unit">
+              <span className={rs.reportKpiUnit}>
                 {unit === 'days' ? t('ins.rep.dash.unitDay') : t('ins.rep.dash.unitItem')}
               </span>
             </span>
           </div>
-          <span className="report-kpi-sub">
+          <span className={rs.reportKpiSub}>
             {unit === 'days'
               ? t('ins.rep.dash.totalItems', { count: kpis.totalCount })
               : t('ins.rep.dash.totalDays', { days: formatDaysValue(kpis.plannedDays) })}
           </span>
         </div>
 
-        <div className="report-kpi-card">
-          <div className="report-kpi-top">
-            <span className="report-kpi-label">{t('ins.rep.dash.completed')}</span>
-            <span className="report-kpi-rate-badge">{formatCompletionRate(primaryCompletionRate)}</span>
+        <div className={rs.reportKpiCard}>
+          <div className={rs.reportKpiTop}>
+            <span className={rs.reportKpiLabel}>{t('ins.rep.dash.completed')}</span>
+            <span className="text-[13px] font-bold text-primary tabular-nums">
+              {formatCompletionRate(primaryCompletionRate)}
+            </span>
           </div>
-          <div className="report-kpi-value-row">
-            <span className="report-kpi-value report-kpi-value-primary">
+          <div className={rs.reportKpiValueRow}>
+            <span className={cn(rs.reportKpiValue, 'text-primary')}>
               {unit === 'days' ? formatDaysValue(kpis.completedDays) : kpis.completedCount}
-              <span className="report-kpi-unit">
+              <span className={rs.reportKpiUnit}>
                 {unit === 'days' ? t('ins.rep.dash.unitDay') : t('ins.rep.dash.unitItem')}
               </span>
             </span>
           </div>
-          <div className="report-progress" aria-hidden="true">
-            <div className="report-progress-fill" style={{ width: `${primaryCompletionPercent}%` }} />
+          <div className={rs.reportProgress} aria-hidden="true">
+            <div className={rs.reportProgressFill} style={{ width: `${primaryCompletionPercent}%` }} />
           </div>
-          <span className="report-kpi-sub">
+          <span className={rs.reportKpiSub}>
             {unit === 'days'
               ? t('ins.rep.dash.subItems', {
                   done: kpis.completedCount,
@@ -476,13 +487,13 @@ export function ProjectStatsDashboard({
           </span>
         </div>
 
-        <div className="report-kpi-card">
-          <div className="report-kpi-top">
-            <span className="report-kpi-label">{t('ins.rep.dash.open')}</span>
+        <div className={rs.reportKpiCard}>
+          <div className={rs.reportKpiTop}>
+            <span className={rs.reportKpiLabel}>{t('ins.rep.dash.open')}</span>
             {kpis.overdueCount > 0 && (
               <Link
                 href={statsHref({ a: null, filter: 'overdue' })}
-                className="report-overdue-badge"
+                className="inline-flex items-center rounded-full border border-danger-border bg-danger-surface px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-destructive no-underline hover:underline"
                 onClick={(event) =>
                   requestDetailScroll(event, drilldownActive && activeFilter === 'overdue' && !selectedMember)
                 }
@@ -491,43 +502,45 @@ export function ProjectStatsDashboard({
               </Link>
             )}
           </div>
-          <div className="report-kpi-value-row">
-            <span className="report-kpi-value">
+          <div className={rs.reportKpiValueRow}>
+            <span className={rs.reportKpiValue}>
               {unit === 'days' ? formatDaysValue(kpis.openDays) : kpis.openCount}
-              <span className="report-kpi-unit">
+              <span className={rs.reportKpiUnit}>
                 {unit === 'days' ? t('ins.rep.dash.unitDay') : t('ins.rep.dash.unitItem')}
               </span>
             </span>
           </div>
-          <span className="report-kpi-sub">
+          <span className={rs.reportKpiSub}>
             {unit === 'days'
               ? t('ins.rep.dash.openRemainItems', { count: kpis.openCount })
               : t('ins.rep.dash.openRemainDays', { days: formatDaysValue(kpis.openDays) })}
           </span>
         </div>
 
-        <div className="report-kpi-card">
-          <div className="report-kpi-top">
-            <span className="report-kpi-label">{t('ins.rep.dash.delivered', { prefix: periodPrefix })}</span>
+        <div className={rs.reportKpiCard}>
+          <div className={rs.reportKpiTop}>
+            <span className={rs.reportKpiLabel}>{t('ins.rep.dash.delivered', { prefix: periodPrefix })}</span>
             {period === 'iteration' ? (
-              <span className="app-chip">{t('ins.rep.dash.workdaysLeft', { count: analytics.remainingWorkdays })}</span>
+              <span className={ws.appChip()}>
+                {t('ins.rep.dash.workdaysLeft', { count: analytics.remainingWorkdays })}
+              </span>
             ) : (
               deltaBadge && (
-                <span className="report-delta-badge" data-tone={deltaBadge.tone}>
+                <span className={rs.reportDeltaBadge} data-tone={deltaBadge.tone}>
                   {deltaBadge.text}
                 </span>
               )
             )}
           </div>
-          <div className="report-kpi-value-row">
-            <span className="report-kpi-value">
+          <div className={rs.reportKpiValueRow}>
+            <span className={rs.reportKpiValue}>
               {unit === 'days' ? formatDaysValue(kpis.deliveredDays) : kpis.deliveredCount}
-              <span className="report-kpi-unit">
+              <span className={rs.reportKpiUnit}>
                 {unit === 'days' ? t('ins.rep.dash.unitDay') : t('ins.rep.dash.unitItem')}
               </span>
             </span>
           </div>
-          <span className="report-kpi-sub">
+          <span className={rs.reportKpiSub}>
             {period === 'iteration'
               ? unit === 'days'
                 ? analytics.requiredDailyBurnDays !== null
@@ -544,21 +557,21 @@ export function ProjectStatsDashboard({
       </section>
 
       {/* 3. Core Charts Grid */}
-      <section className="report-charts-grid" aria-label={t('ins.rep.dash.chartsAria')}>
+      <section className="grid grid-cols-2 gap-4" aria-label={t('ins.rep.dash.chartsAria')}>
         {/* Card 1: Full-width Progress Curve */}
-        <article className="app-card report-chart-card report-chart-full">
-          <div className="app-card-header report-chart-header">
-            <div className="report-chart-title-group">
-              <h2 className="app-card-title">{t('ins.rep.dash.progressTitle')}</h2>
-              <span className="app-card-meta">
+        <article className={cn(ws.appCard, rs.reportChartCard, 'col-span-full')}>
+          <div className={cn(ws.appCardHeader, 'flex-wrap gap-x-3 gap-y-2.5')}>
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1.5">
+              <h2 className={ws.appCardTitle}>{t('ins.rep.dash.progressTitle')}</h2>
+              <span className={ws.appCardMeta}>
                 {iteration.startsOn} ~ {iteration.endsOn}
               </span>
             </div>
-            <div className="report-chart-actions">
-              <div className="report-segment" role="group" aria-label={t('ins.rep.dash.curveAria')}>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className={ws.reportSegment} role="group" aria-label={t('ins.rep.dash.curveAria')}>
                 <button
                   type="button"
-                  className="report-segment-btn"
+                  className={ws.reportSegmentBtn}
                   data-active={progressTab === 'burndown' ? 'true' : undefined}
                   aria-pressed={progressTab === 'burndown'}
                   onClick={() => setProgressTab('burndown')}
@@ -567,7 +580,7 @@ export function ProjectStatsDashboard({
                 </button>
                 <button
                   type="button"
-                  className="report-segment-btn"
+                  className={ws.reportSegmentBtn}
                   data-active={progressTab === 'burnup' ? 'true' : undefined}
                   aria-pressed={progressTab === 'burnup'}
                   onClick={() => setProgressTab('burnup')}
@@ -576,7 +589,7 @@ export function ProjectStatsDashboard({
                 </button>
                 <button
                   type="button"
-                  className="report-segment-btn"
+                  className={ws.reportSegmentBtn}
                   data-active={progressTab === 'daily' ? 'true' : undefined}
                   aria-pressed={progressTab === 'daily'}
                   onClick={() => setProgressTab('daily')}
@@ -586,7 +599,7 @@ export function ProjectStatsDashboard({
               </div>
               <button
                 type="button"
-                className="chart-export-btn disabled:cursor-not-allowed disabled:opacity-50"
+                className={cn(ws.chartExportBtn, 'disabled:cursor-not-allowed disabled:opacity-50')}
                 disabled={!hasProgressData}
                 onClick={() => progressExportRef.current?.()}
               >
@@ -595,7 +608,7 @@ export function ProjectStatsDashboard({
               </button>
             </div>
           </div>
-          <div className="app-card-body">
+          <div className={ws.appCardBody}>
             <EChart
               option={progressOption}
               height={260}
@@ -614,38 +627,38 @@ export function ProjectStatsDashboard({
         </article>
 
         {/* Card 2: Status Distribution Donut */}
-        <article className="app-card report-chart-card">
-          <div className="app-card-header">
-            <h2 className="app-card-title">{t('ins.rep.dash.statusTitle')}</h2>
-            <span className="app-card-meta">{t('ins.rep.dash.statusMeta')}</span>
+        <article className={cn(ws.appCard, rs.reportChartCard)}>
+          <div className={ws.appCardHeader}>
+            <h2 className={ws.appCardTitle}>{t('ins.rep.dash.statusTitle')}</h2>
+            <span className={ws.appCardMeta}>{t('ins.rep.dash.statusMeta')}</span>
           </div>
-          <div className="app-card-body report-donut-layout">
-            <div className="report-donut-box">
+          <div className={cn(ws.appCardBody, rs.reportDonutLayout)}>
+            <div className={rs.reportDonutBox}>
               <EChart
                 option={statusDonutOption}
                 height={176}
                 ariaLabel={t('ins.rep.dash.statusDonutAria')}
                 onDatumClick={handleStatusSliceClick}
               />
-              <div className="report-donut-center" aria-hidden="true">
-                <span className="report-donut-center-value">{formatCompletionRate(primaryCompletionRate)}</span>
-                <span className="report-donut-center-label">{t('ins.rep.dash.completed')}</span>
+              <div className={rs.reportDonutCenter} aria-hidden="true">
+                <span className={rs.reportDonutCenterValue}>{formatCompletionRate(primaryCompletionRate)}</span>
+                <span className={rs.reportDonutCenterLabel}>{t('ins.rep.dash.completed')}</span>
               </div>
             </div>
-            <ul className="report-donut-legend">
+            <ul className={rs.reportDonutLegend}>
               {analytics.statusBreakdown.map((slice) => (
-                <li key={slice.key} className="report-donut-legend-item">
-                  <Link href={statusFilterHref(slice.key)} className="report-donut-legend-link">
-                    <span className="report-legend-left">
+                <li key={slice.key} className="min-w-0">
+                  <Link href={statusFilterHref(slice.key)} className={rs.reportDonutLegendLink}>
+                    <span className={rs.reportLegendLeft}>
                       <span
-                        className="report-legend-dot"
+                        className={rs.reportLegendDot}
                         style={{ backgroundColor: STATUS_SLICE_COLORS[slice.key] }}
                         aria-hidden="true"
                       />
-                      <span className="report-legend-name">{domainLabel(slice.label, locale)}</span>
+                      <span className={rs.reportLegendName}>{domainLabel(slice.label, locale)}</span>
                     </span>
                     <span
-                      className="report-legend-val"
+                      className={rs.reportLegendVal}
                       data-danger={slice.key === 'overdue' && slice.count > 0 ? 'true' : undefined}
                     >
                       {t('ins.rep.dash.legendVal', { days: formatDaysValue(slice.days), count: slice.count })}
@@ -658,19 +671,19 @@ export function ProjectStatsDashboard({
         </article>
 
         {/* Card 3: Effort / Type or Priority Breakdown Donut */}
-        <article className="app-card report-chart-card">
-          <div className="app-card-header">
-            <h2 className="app-card-title">
+        <article className={cn(ws.appCard, rs.reportChartCard)}>
+          <div className={ws.appCardHeader}>
+            <h2 className={ws.appCardTitle}>
               {analytics.typeBreakdown.mode === 'type'
                 ? t('ins.rep.dash.breakdownByType')
                 : t('ins.rep.dash.breakdownByPriority')}
             </h2>
-            <span className="app-card-meta">
+            <span className={ws.appCardMeta}>
               {unit === 'days' ? t('ins.rep.dash.shareByDays') : t('ins.rep.dash.shareByCount')}
             </span>
           </div>
-          <div className="app-card-body report-donut-layout">
-            <div className="report-donut-box">
+          <div className={cn(ws.appCardBody, rs.reportDonutLayout)}>
+            <div className={rs.reportDonutBox}>
               <EChart
                 option={breakdownDonutOption}
                 height={176}
@@ -680,16 +693,16 @@ export function ProjectStatsDashboard({
                     : t('ins.rep.dash.priorityDonutAria')
                 }
               />
-              <div className="report-donut-center" aria-hidden="true">
-                <span className="report-donut-center-value">
+              <div className={rs.reportDonutCenter} aria-hidden="true">
+                <span className={rs.reportDonutCenterValue}>
                   {unit === 'days' ? formatDaysValue(breakdownTotal) : Math.round(breakdownTotal)}
                 </span>
-                <span className="report-donut-center-label">
+                <span className={rs.reportDonutCenterLabel}>
                   {unit === 'days' ? t('ins.rep.dash.totalDaysLabel') : t('ins.rep.dash.totalItemsLabel')}
                 </span>
               </div>
             </div>
-            <ul className="report-donut-legend">
+            <ul className={rs.reportDonutLegend}>
               {analytics.typeBreakdown.slices.map((slice, idx) => {
                 const sliceVal = unit === 'days' ? slice.days : slice.count;
                 const pct =
@@ -698,15 +711,15 @@ export function ProjectStatsDashboard({
                     : '0%';
                 const color = BREAKDOWN_SLICE_COLORS[slice.key] ?? PROJECT_PALETTE[idx % PROJECT_PALETTE.length];
                 return (
-                  <li key={slice.key} className="report-donut-legend-item">
-                    <div className="report-donut-legend-row">
-                      <span className="report-legend-left">
-                        <span className="report-legend-dot" style={{ backgroundColor: color }} aria-hidden="true" />
-                        <span className="report-legend-name">
+                  <li key={slice.key} className="min-w-0">
+                    <div className={rs.reportDonutLegendRow}>
+                      <span className={rs.reportLegendLeft}>
+                        <span className={rs.reportLegendDot} style={{ backgroundColor: color }} aria-hidden="true" />
+                        <span className={rs.reportLegendName}>
                           {domainLabel(slice.label, locale)} {pct}
                         </span>
                       </span>
-                      <span className="report-legend-val">
+                      <span className={rs.reportLegendVal}>
                         {unit === 'days'
                           ? t('ins.rep.dash.valDays', { days: formatDaysValue(slice.days) })
                           : t('ins.rep.dash.valItems', { count: slice.count })}
@@ -720,16 +733,16 @@ export function ProjectStatsDashboard({
         </article>
 
         {/* Card 4: Full-width Member Stacked Bar */}
-        <article className="app-card report-chart-card report-chart-full">
-          <div className="app-card-header">
-            <h2 className="app-card-title">{t('ins.rep.dash.memberBarTitle')}</h2>
-            <span className="app-card-meta">
+        <article className={cn(ws.appCard, rs.reportChartCard, 'col-span-full')}>
+          <div className={ws.appCardHeader}>
+            <h2 className={ws.appCardTitle}>{t('ins.rep.dash.memberBarTitle')}</h2>
+            <span className={ws.appCardMeta}>
               {unit === 'days'
                 ? t('ins.rep.dash.memberBarMetaDays', { days: formatDaysValue(analytics.benchmarkCapacityDays) })
                 : t('ins.rep.dash.memberBarMeta')}
             </span>
           </div>
-          <div className="app-card-body">
+          <div className={ws.appCardBody}>
             {analytics.members.length > 0 ? (
               <EChart
                 option={memberBarOption}
@@ -738,28 +751,28 @@ export function ProjectStatsDashboard({
                 onDatumClick={handleMemberBarClick}
               />
             ) : (
-              <p className="report-empty-text">{t('ins.rep.dash.memberBarEmpty')}</p>
+              <p className={rs.reportEmptyText}>{t('ins.rep.dash.memberBarEmpty')}</p>
             )}
           </div>
         </article>
       </section>
 
       {/* 4. Master-Detail Split: Member Table & Drilldown */}
-      <div className="report-split">
-        <section className="app-card">
-          <div className="app-card-header">
-            <h2 className="app-card-title">{t('ins.rep.dash.memberTableTitle')}</h2>
-            <span className="app-card-meta">{t('ins.rep.dash.memberCount', { count: analytics.members.length })}</span>
+      <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)] items-start gap-4 [&>*]:min-w-0 [&>*]:max-w-full">
+        <section className={ws.appCard}>
+          <div className={ws.appCardHeader}>
+            <h2 className={ws.appCardTitle}>{t('ins.rep.dash.memberTableTitle')}</h2>
+            <span className={ws.appCardMeta}>{t('ins.rep.dash.memberCount', { count: analytics.members.length })}</span>
           </div>
-          <div className="ws-scroll-x">
-            <table className="app-table report-members-table">
+          <div className={ws.wsScrollX}>
+            <table className={cn(ws.appTable, 'min-w-[600px]')}>
               <thead>
                 <tr>
                   <th>{t('ins.rep.dash.thAssignee')}</th>
-                  <th className="report-num-col">{t('ins.rep.dash.thLoad')}</th>
-                  <th className="report-num-col">{t('ins.rep.dash.thCompleted')}</th>
-                  <th className="report-num-col">{t('ins.rep.dash.thOpen')}</th>
-                  <th className="report-num-col">{t('ins.rep.dash.thTotal')}</th>
+                  <th className={rs.reportNumCol}>{t('ins.rep.dash.thLoad')}</th>
+                  <th className={rs.reportNumCol}>{t('ins.rep.dash.thCompleted')}</th>
+                  <th className={rs.reportNumCol}>{t('ins.rep.dash.thOpen')}</th>
+                  <th className={rs.reportNumCol}>{t('ins.rep.dash.thTotal')}</th>
                   <th>{t('ins.rep.dash.thRate')}</th>
                 </tr>
               </thead>
@@ -796,54 +809,63 @@ export function ProjectStatsDashboard({
                     }
 
                     return (
-                      <tr key={key} data-selected={isSelected ? 'true' : undefined}>
-                        <th scope="row">
-                          <div className="report-member-cell">
+                      <tr
+                        key={key}
+                        data-selected={isSelected ? 'true' : undefined}
+                        className={isSelected ? 'bg-accent' : undefined}
+                      >
+                        <th scope="row" className={isSelected ? 'shadow-[var(--ws-shadow-primary-inset)]' : undefined}>
+                          <div className="flex min-w-0 items-center gap-2.5">
                             <span
-                              className="report-avatar"
+                              className={cn(
+                                rs.reportAvatar,
+                                isSelected && 'border-primary bg-primary text-primary-foreground',
+                              )}
                               aria-hidden="true"
                               data-unassigned={m.assigneeId === null ? 'true' : undefined}
                               data-inactive={!m.active ? 'true' : undefined}
                             >
                               {initial}
                             </span>
-                            <span className="report-member-name">
+                            <span className="font-medium whitespace-nowrap text-foreground">
                               {m.assigneeId === null ? t('wl.dash.item.unassigned') : m.displayName}
                               {!m.active && t('ins.rep.dash.inactive')}
                             </span>
                           </div>
                         </th>
-                        <td className="report-num-col">
-                          <span className="report-load-cell">
-                            <span className="report-load-days">
+                        <td className={rs.reportNumCol}>
+                          <span className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                            <span className="text-[13px] font-medium text-foreground">
                               {t('ins.rep.dash.assignedDays', { value: formatDaysValue(m.assignedDays) })}
                             </span>
-                            <span className="report-load-rate" data-tone={loadTone}>
+                            <span className={rs.reportLoadRate} data-tone={loadTone}>
                               {loadText}
                             </span>
                           </span>
                         </td>
-                        <td className="report-num-col">
-                          <Link href={statsHref({ a: key, filter: 'completed' })} className="report-count-link">
+                        <td className={rs.reportNumCol}>
+                          <Link href={statsHref({ a: key, filter: 'completed' })} className={rs.reportCountLink}>
                             {m.completed}
                           </Link>
                         </td>
-                        <td className="report-num-col">
-                          <Link href={statsHref({ a: key, filter: 'open' })} className="report-count-link">
+                        <td className={rs.reportNumCol}>
+                          <Link href={statsHref({ a: key, filter: 'open' })} className={rs.reportCountLink}>
                             {m.open}
                           </Link>
                         </td>
-                        <td className="report-num-col">
-                          <Link href={statsHref({ a: key, filter: 'all' })} className="report-count-link">
+                        <td className={rs.reportNumCol}>
+                          <Link href={statsHref({ a: key, filter: 'all' })} className={rs.reportCountLink}>
                             {m.total}
                           </Link>
                         </td>
                         <td>
-                          <div className="report-rate-cell">
-                            <div className="report-progress" aria-hidden="true">
-                              <div className="report-progress-fill" style={{ width: `${ratePercent}%` }} />
+                          <div className="flex min-w-[132px] items-center gap-2.5">
+                            <div className={cn(rs.reportProgress, 'w-[72px] shrink-0')} aria-hidden="true">
+                              <div className={rs.reportProgressFill} style={{ width: `${ratePercent}%` }} />
                             </div>
-                            <span className="report-rate-text">{formatCompletionRate(m.rate)}</span>
+                            <span className="text-[13px] font-medium whitespace-nowrap text-foreground tabular-nums">
+                              {formatCompletionRate(m.rate)}
+                            </span>
                           </div>
                         </td>
                       </tr>
@@ -851,7 +873,7 @@ export function ProjectStatsDashboard({
                   })
                 ) : (
                   <tr>
-                    <td colSpan={6} className="report-empty-cell">
+                    <td colSpan={6} className="!px-3.5 !py-6 !text-center text-muted-foreground">
                       {t('ins.rep.dash.memberEmpty')}
                     </td>
                   </tr>

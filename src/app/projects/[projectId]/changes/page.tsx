@@ -12,9 +12,24 @@ import { categories, changeCategorySchema } from '@/server/reporting/types';
 import { resolveScope, urlScope } from '@/server/views/preferences';
 import { ChangesFilterBar } from '@/ui/reporting/changes-filter-bar';
 import { LocalTime } from '@/ui/reporting/local-time';
+import { reportEmptyText, reportMain, reportNextLink, reportNumCol } from '@/ui/reporting/styles';
 import { changeCategoryTone } from '@/ui/reporting/summary';
 import { ArchivedProjectBanner } from '@/ui/workspace/archived-project-banner';
 import { ProjectHeader } from '@/ui/workspace/project-header';
+import {
+  appCard,
+  appCardBody,
+  appCardFooter,
+  appCardHeader,
+  appCardMeta,
+  appCardTitle,
+  appChip,
+  appTable,
+  wsAlert,
+  wsMain,
+  wsScrollX,
+} from '@/ui/workspace/styles';
+import { cn } from '@/lib/utils';
 import { requirePageActor } from '@/actions/session';
 import { statusLabel } from '@/shared/i18n/status';
 import { getRequestLocale } from '@/app/locale';
@@ -153,7 +168,7 @@ export default async function ChangesPage({
         tabHrefs={tabHrefs}
         switchScope={setScopeAction.bind(null, projectId, { scope: scopeValue, tab: 'changes', type, from, to })}
       />
-      <main className="ws-main report-main">
+      <main className={cn(wsMain, reportMain)}>
         {project.archivedAt !== null && <ArchivedProjectBanner projectId={project.id} admin={admin} />}
         <ChangesFilterBar
           projectId={projectId}
@@ -168,43 +183,53 @@ export default async function ChangesPage({
         />
 
         {!reports && (
-          <p role="alert" className="ws-alert">
+          <p role="alert" className={wsAlert}>
             {t('chg.invalidRange')}
           </p>
         )}
 
         {summary && (
-          <section className="app-card">
-            <div className="app-card-header">
-              <h2 className="app-card-title">{t('chg.summaryTitle', { type: typeLabels(type) })}</h2>
-              <span className="app-card-meta">{t('chg.summaryNote')}</span>
+          <section className={appCard}>
+            <div className={appCardHeader}>
+              <h2 className={appCardTitle}>{t('chg.summaryTitle', { type: typeLabels(type) })}</h2>
+              <span className={appCardMeta}>{t('chg.summaryNote')}</span>
             </div>
-            <div className="ws-scroll-x">
-              <table className="app-table report-summary-table">
+            <div className={wsScrollX}>
+              <table className={cn(appTable, 'report-summary-table min-w-0')}>
                 <thead>
                   <tr>
                     <th>{t('chg.colCategory')}</th>
-                    <th className="report-num-col">{t('chg.colEvents')}</th>
-                    <th className="report-num-col">{t('chg.colDistinct')}</th>
+                    <th className={reportNumCol}>{t('chg.colEvents')}</th>
+                    <th className={reportNumCol}>{t('chg.colDistinct')}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {categories.map((c) => (
-                    <tr key={c} data-subset={c === 'created_completed' ? 'true' : undefined}>
-                      <th scope="row">
-                        <Link href={url({ category: c })} className="report-summary-link">
-                          {c === 'created_completed' && (
-                            <span className="report-subset-branch" aria-hidden="true">
-                              └
-                            </span>
-                          )}
-                          <span>{categoryLabels(c)}</span>
-                        </Link>
-                      </th>
-                      <td className="report-num-col">{summary.counts[c].eventCount}</td>
-                      <td className="report-num-col">{summary.counts[c].distinctItemCount}</td>
-                    </tr>
-                  ))}
+                  {categories.map((c) => {
+                    const isSubset = c === 'created_completed';
+                    return (
+                      <tr
+                        key={c}
+                        data-subset={isSubset ? 'true' : undefined}
+                        className={isSubset ? 'bg-[var(--ws-surface-subtle)]' : undefined}
+                      >
+                        <th scope="row" className={isSubset ? '!pl-7' : undefined}>
+                          <Link
+                            href={url({ category: c })}
+                            className="inline-flex items-center font-medium text-primary no-underline hover:underline"
+                          >
+                            {isSubset && (
+                              <span className="mr-1.5 inline-block font-mono text-muted-foreground" aria-hidden="true">
+                                └
+                              </span>
+                            )}
+                            <span>{categoryLabels(c)}</span>
+                          </Link>
+                        </th>
+                        <td className={reportNumCol}>{summary.counts[c].eventCount}</td>
+                        <td className={reportNumCol}>{summary.counts[c].distinctItemCount}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -212,16 +237,16 @@ export default async function ChangesPage({
         )}
 
         {events && (
-          <section className="app-card">
-            <div className="app-card-header">
-              <h2 className="app-card-title">
+          <section className={appCard}>
+            <div className={appCardHeader}>
+              <h2 className={appCardTitle}>
                 {t('chg.sourceTitle', { category: category ? categoryLabels(category) : t('chg.allRaw') })}
               </h2>
-              <span className="app-card-meta">{t('chg.pageCount', { count: events.items.length })}</span>
+              <span className={appCardMeta}>{t('chg.pageCount', { count: events.items.length })}</span>
             </div>
             {events.items.length ? (
-              <div className="ws-scroll-x">
-                <table className="app-table report-events-table">
+              <div className={wsScrollX}>
+                <table className={cn(appTable, 'report-events-table min-w-[780px]')}>
                   <thead>
                     <tr>
                       <th>{t('chg.colTime')}</th>
@@ -246,24 +271,29 @@ export default async function ChangesPage({
                       const tone = changeCategoryTone(eventKey);
                       return (
                         <tr key={e.id}>
-                          <td className="report-time-cell">
+                          <td className="text-[12px] whitespace-nowrap text-[var(--ws-text-secondary)] tabular-nums">
                             <LocalTime value={e.occurredAt} />
                           </td>
                           <td>
-                            <span className={`app-chip app-chip-${tone}`}>{eventLabel}</span>
+                            <span className={appChip(tone)}>{eventLabel}</span>
                           </td>
                           <td>
-                            <Link href={`${path}/items/${e.itemId}`} className="report-item-link">
+                            <Link
+                              href={`${path}/items/${e.itemId}`}
+                              className="font-medium text-primary no-underline hover:underline"
+                            >
                               {project.code}-{e.item.number} · {e.item.title}
                             </Link>
                           </td>
-                          <td className="report-actor-cell">{e.actorName}</td>
-                          <td className="report-snapshot-cell">
+                          <td className="font-medium whitespace-nowrap text-foreground">{e.actorName}</td>
+                          <td className="min-w-[280px] text-[12px] leading-normal text-[var(--ws-text-secondary)]">
                             <span>{snapshot(e.before, e.beforeAssigneeName)}</span>
-                            <span className="report-snapshot-arrow" aria-hidden="true">
+                            <span className="text-muted-foreground" aria-hidden="true">
                               {' → '}
                             </span>
-                            <span className="report-snapshot-after">{snapshot(e.after, e.afterAssigneeName)}</span>
+                            <span className="font-medium text-foreground">
+                              {snapshot(e.after, e.afterAssigneeName)}
+                            </span>
                           </td>
                         </tr>
                       );
@@ -272,19 +302,19 @@ export default async function ChangesPage({
                 </table>
               </div>
             ) : (
-              <div className="app-card-body">
-                <p className="report-empty-text">{t('chg.empty')}</p>
+              <div className={appCardBody}>
+                <p className={reportEmptyText}>{t('chg.empty')}</p>
               </div>
             )}
             {(query.cursor || events.nextCursor) && (
-              <div className="app-card-footer report-card-footer-end gap-4">
+              <div className={cn(appCardFooter, 'justify-end gap-4')}>
                 {query.cursor && (
-                  <Link href={url({ category })} className="report-next-link">
+                  <Link href={url({ category })} className={reportNextLink}>
                     {t('chg.backFirst')}
                   </Link>
                 )}
                 {events.nextCursor && (
-                  <Link href={url({ category, cursor: events.nextCursor })} className="report-next-link">
+                  <Link href={url({ category, cursor: events.nextCursor })} className={reportNextLink}>
                     {t('chg.nextPage')}
                   </Link>
                 )}

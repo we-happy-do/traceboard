@@ -10,8 +10,11 @@ import { DeleteProjectDialog } from '@/ui/projects/delete-project-dialog';
 import { EditProjectDialog } from '@/ui/projects/edit-project-dialog';
 import { resolveProjectColorBgClass } from '@/ui/projects/project-color-picker';
 import { ConfirmDialog } from '@/ui/settings/confirm-action-button';
+import { cn } from '@/lib/utils';
 import { notifySuccess } from '@/ui/workspace/toast';
+import * as ws from '@/ui/workspace/styles';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ms from './styles';
 
 export type AdminProjectMember = {
   id: Id;
@@ -102,12 +105,12 @@ export function AdminProjectRow({ project, administrators, supplementSlot }: Adm
                 className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${resolveProjectColorBgClass(project.color)}`}
                 aria-hidden="true"
               />
-              <span className="ws-project-code">{project.code}</span>
-              <span className="mgmt-row-title">{project.name}</span>
+              <span className={ws.wsProjectCode}>{project.code}</span>
+              <span className={ms.mgmtRowTitle}>{project.name}</span>
               {isArchived ? (
-                <span className="app-chip app-chip-warn">{t('adm.row.archivedChip')}</span>
+                <span className={ws.appChip('warn')}>{t('adm.row.archivedChip')}</span>
               ) : (
-                <span className="app-chip app-chip-success">{t('adm.row.activeChip')}</span>
+                <span className={ws.appChip('success')}>{t('adm.row.activeChip')}</span>
               )}
             </div>
             <p className="mt-1.5 mb-0 wrap-anywhere text-xs leading-relaxed text-[var(--ws-text-secondary)]">
@@ -142,7 +145,7 @@ export function AdminProjectRow({ project, administrators, supplementSlot }: Adm
                   className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-bg)] px-2.5 py-1.5"
                 >
                   <span className="min-w-0 wrap-anywhere font-medium text-[var(--ws-text)]">{admin.displayName}</span>
-                  {!admin.ready && <span className="app-chip app-chip-warn">{t('adm.row.pendingPassword')}</span>}
+                  {!admin.ready && <span className={ws.appChip('warn')}>{t('adm.row.pendingPassword')}</span>}
                   <button
                     type="button"
                     className="rounded border border-[var(--ws-border)] bg-card px-1.5 py-0.5 text-[11px] text-[var(--ws-text-secondary)] transition-colors hover:border-[var(--ws-border-strong)] hover:text-[var(--ws-text)] disabled:cursor-not-allowed disabled:opacity-45"
@@ -182,7 +185,7 @@ export function AdminProjectRow({ project, administrators, supplementSlot }: Adm
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="ws-btn"
+            className={ws.wsBtn()}
             disabled={pending}
             onClick={() => (isArchived ? handleToggleArchive() : setConfirmTarget({ kind: 'archive' }))}
           >
@@ -203,7 +206,7 @@ export function AdminProjectRow({ project, administrators, supplementSlot }: Adm
       </section>
 
       {error && (
-        <p role="alert" className="ws-alert m-0">
+        <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
           {error}
         </p>
       )}

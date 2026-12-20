@@ -10,6 +10,8 @@ import { loadItemDetailPayload } from '@/server/work-items/detail';
 import { listMyWorkItems, type MyTasksCategory, type MyTasksOrder } from '@/server/work-items/my-tasks';
 import type { HomeCreateState } from '@/ui/my-tasks/home-create';
 import { MyTasksWorkbench, type MyTasksDisplayOrder } from '@/ui/my-tasks/my-tasks';
+import { cn } from '@/lib/utils';
+import { appContainer } from '@/ui/workspace/styles';
 import { AppTopBar } from '@/ui/shell/app-topbar';
 import { createItemInline } from '@/actions/project';
 import { getPageWorkspaceAdmin, requirePageActor } from '@/actions/session';
@@ -175,7 +177,7 @@ export default async function MyTasksPage({ searchParams }: Props) {
   return (
     <WorkspaceFrame actor={actor} canAdmin={admin} visibleIds={projectCards.map((project) => project.id)}>
       <AppTopBar title={translate(locale, 'mt.pageTitle')} />
-      <main className="app-container mt-container">
+      <main className={cn(appContainer, 'mt-container')}>
         <Suspense fallback={null}>
           <MyTasksWorkbench
             key={`${effectiveProjectId}|${category}|${overdueOnly}|${dueOn}|${search}|${order}`}

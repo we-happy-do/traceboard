@@ -7,7 +7,9 @@ import { itemTypeSchema, type Id, type ItemType } from '@/shared/contracts';
 import { recommendedItemTemplates, type ProjectItemTemplatesMap } from '@/shared/item-templates';
 import { domainLabel } from '@/shared/i18n/domain';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { cn } from '@/lib/utils';
 import { getTypeLabels } from '@/ui/table/config';
+import * as ws from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
 
 type Props = {
@@ -59,16 +61,16 @@ export function ItemTemplatesPanel({ projectId, initialTemplates, readOnly = fal
   }
 
   return (
-    <section className="app-card" aria-labelledby="project-item-templates">
-      <div className="app-card-header">
-        <h2 className="app-card-title" id="project-item-templates">
+    <section className={ws.appCard} aria-labelledby="project-item-templates">
+      <div className={ws.appCardHeader}>
+        <h2 className={ws.appCardTitle} id="project-item-templates">
           {t('set.tpl.title')}
         </h2>
-        <span className="app-card-meta">{t('set.tpl.meta')}</span>
+        <span className={ws.appCardMeta}>{t('set.tpl.meta')}</span>
       </div>
-      <div className="app-card-body flex flex-col gap-3">
+      <div className={cn(ws.appCardBody, 'flex flex-col gap-3')}>
         {error && (
-          <p role="alert" className="ws-alert m-0">
+          <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
             {error}
           </p>
         )}
@@ -82,7 +84,7 @@ export function ItemTemplatesPanel({ projectId, initialTemplates, readOnly = fal
                 type="button"
                 role="tab"
                 aria-selected={active}
-                className={active ? 'ws-btn ws-btn-primary' : 'ws-btn'}
+                className={ws.wsBtn({ variant: active ? 'primary' : 'default' })}
                 onClick={() => setActiveType(type)}
               >
                 {typeLabels[type]}
@@ -96,15 +98,18 @@ export function ItemTemplatesPanel({ projectId, initialTemplates, readOnly = fal
           })}
         </div>
 
-        <label className="app-field">
+        <label className={ws.appField}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="app-label">{t('set.tpl.fieldLabel', { label: currentLabel })}</span>
+            <span className={ws.appLabel}>{t('set.tpl.fieldLabel', { label: currentLabel })}</span>
             <span className="text-xs text-[var(--ws-text-secondary)]">
               {currentValue.length} / {MAX_LENGTH}
             </span>
           </div>
           <textarea
-            className="app-textarea min-h-[168px] font-mono text-[13px] leading-relaxed disabled:cursor-not-allowed disabled:opacity-60"
+            className={cn(
+              ws.appTextarea,
+              'min-h-[168px] font-mono text-[13px] leading-relaxed disabled:cursor-not-allowed disabled:opacity-60',
+            )}
             value={currentValue}
             maxLength={MAX_LENGTH}
             disabled={isReadOnly || pending}
@@ -120,7 +125,7 @@ export function ItemTemplatesPanel({ projectId, initialTemplates, readOnly = fal
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="ws-btn h-9"
+              className={ws.wsBtn({ size: 'inline' })}
               disabled={isReadOnly || pending}
               onClick={() =>
                 setDrafts((prev) => ({
@@ -133,7 +138,7 @@ export function ItemTemplatesPanel({ projectId, initialTemplates, readOnly = fal
             </button>
             <button
               type="button"
-              className="ws-btn h-9"
+              className={ws.wsBtn({ size: 'inline' })}
               disabled={isReadOnly || pending || currentValue.length === 0}
               onClick={() => setDrafts((prev) => ({ ...prev, [activeType]: '' }))}
             >
@@ -142,7 +147,7 @@ export function ItemTemplatesPanel({ projectId, initialTemplates, readOnly = fal
           </div>
           <button
             type="button"
-            className="ws-btn ws-btn-primary h-9"
+            className={ws.wsBtn({ variant: 'primary', size: 'inline' })}
             disabled={isReadOnly || pending || !isDirty}
             onClick={handleSave}
           >

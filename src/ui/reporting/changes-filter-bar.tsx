@@ -7,7 +7,19 @@ import type { TypeFilter } from '@/shared/contracts';
 import { categories, type ChangeCategory } from '@/shared/reporting-types';
 import { DateRangePicker, type DateRangePreset } from '@/ui/date/date-range-picker';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { cn } from '@/lib/utils';
+import {
+  appCard,
+  appField,
+  appLabel,
+  appSelect,
+  reportSegment,
+  reportSegmentBtn,
+  wsAlert,
+  wsBtn,
+} from '@/ui/workspace/styles';
 import { getCategoryLabels, getTypeLabels } from './labels';
+import { reportFilterBar } from './styles';
 import {
   detectRangePreset,
   isoToLocalDate,
@@ -169,16 +181,16 @@ export function ChangesFilterBar({
 
   return (
     <div role="region" aria-label={t('ins.rep.cfb.regionAria')}>
-      <section className="app-card report-filter-bar">
-        <div className="report-preset-row">
-          <div className="report-segment" role="group" aria-label={t('ins.rep.cfb.quickAria')}>
+      <section className={cn(appCard, reportFilterBar)}>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <div className={reportSegment} role="group" aria-label={t('ins.rep.cfb.quickAria')}>
             {presets.map((preset) => {
               const isActive = current.activePreset === preset.key;
               return (
                 <button
                   key={preset.key}
                   type="button"
-                  className="report-segment-btn"
+                  className={reportSegmentBtn}
                   data-active={isActive ? 'true' : undefined}
                   aria-pressed={isActive}
                   onClick={() => handlePresetClick(preset.key)}
@@ -188,13 +200,16 @@ export function ChangesFilterBar({
               );
             })}
           </div>
-          <span className="report-tz-badge gap-1.5">
+          <span className="report-tz-badge inline-flex items-center gap-1.5 py-1 text-[12px] leading-[1.4] whitespace-nowrap text-[var(--ws-text-secondary)]">
             <Globe size={14} strokeWidth={1.75} aria-hidden="true" />
             {t('ins.rep.cfb.tz', { tz: base.timeZone })}
           </span>
         </div>
 
-        <form onSubmit={handleSubmit} className="report-changes-form">
+        <form
+          onSubmit={handleSubmit}
+          className="report-changes-form grid grid-cols-[minmax(150px,1fr)_minmax(150px,1fr)_minmax(120px,0.85fr)_minmax(140px,0.95fr)_auto] items-end gap-x-3 gap-y-2.5 [&_.app-input]:tabular-nums"
+        >
           <DateRangePicker
             startId="changes-start-date"
             endId="changes-end-date"
@@ -214,8 +229,8 @@ export function ChangesFilterBar({
               navigateWithRange(range.from, range.to);
             }}
           />
-          <div className="app-field">
-            <label htmlFor="changes-type" className="app-label">
+          <div className={appField}>
+            <label htmlFor="changes-type" className={appLabel}>
               {t('ins.rep.cfb.itemType')}
             </label>
             <select
@@ -223,7 +238,7 @@ export function ChangesFilterBar({
               name="type"
               value={current.type}
               onChange={(event) => patchDraft({ type: event.target.value as TypeFilter })}
-              className="app-select"
+              className={appSelect}
             >
               {Object.entries(typeLabels).map(([key, label]) => (
                 <option key={key} value={key}>
@@ -232,8 +247,8 @@ export function ChangesFilterBar({
               ))}
             </select>
           </div>
-          <div className="app-field">
-            <label htmlFor="changes-category" className="app-label">
+          <div className={appField}>
+            <label htmlFor="changes-category" className={appLabel}>
               {t('ins.rep.cfb.category')}
             </label>
             <select
@@ -241,7 +256,7 @@ export function ChangesFilterBar({
               name="category"
               value={current.category}
               onChange={(event) => patchDraft({ category: event.target.value })}
-              className="app-select"
+              className={appSelect}
             >
               <option value="">{t('ins.rep.cfb.allEvents')}</option>
               {categories.map((key) => (
@@ -251,15 +266,15 @@ export function ChangesFilterBar({
               ))}
             </select>
           </div>
-          <div className="report-filter-submit">
-            <button type="submit" className="ws-btn ws-btn-primary h-9">
+          <div className="flex items-end">
+            <button type="submit" className={wsBtn({ variant: 'primary', size: 'inline' })}>
               <Search size={14} strokeWidth={1.75} aria-hidden="true" />
               {t('ins.rep.cfb.submit')}
             </button>
           </div>
         </form>
         {dateError && (
-          <p role="alert" className="ws-alert mt-2">
+          <p role="alert" className={cn(wsAlert, 'mt-2')}>
             {dateError}
           </p>
         )}

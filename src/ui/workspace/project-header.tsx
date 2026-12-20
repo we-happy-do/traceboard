@@ -11,8 +11,10 @@ import { formatIterationRange, type WorkspaceTab } from '@/shared/workspace-mode
 import { useLocale } from '@/ui/i18n/locale-context';
 import { isPlainLeftClick, useDetailNavigation } from '@/ui/item-detail/detail-navigation';
 import { resolveProjectColorBgClass } from '@/ui/projects/project-color-picker';
+import { cn } from '@/lib/utils';
 import { IterationRolloverTrigger } from './iteration-rollover-trigger';
 import { WorkspacePopover } from './popover';
+import * as ws from './styles';
 
 export type ProjectHeaderProps = {
   project: ProjectRef;
@@ -95,56 +97,56 @@ export function ProjectHeader({
   const visualTab = isPending && pendingTab ? pendingTab : activeTab;
 
   return (
-    <header className="ws-header sticky top-0 z-40">
+    <header className={cn(ws.wsHeader, 'sticky top-0 z-40')}>
       {isPending && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-0.5 animate-pulse bg-[var(--ws-primary)]"
         />
       )}
-      <div className="ws-header-inner">
-        <div className="ws-header-top">
-          <div className="ws-header-left">
-            <nav aria-label={t('workspace.breadcrumbAria')} className="ws-breadcrumb">
+      <div className={ws.wsHeaderInner}>
+        <div className={ws.wsHeaderTop}>
+          <div className={ws.wsHeaderLeft}>
+            <nav aria-label={t('workspace.breadcrumbAria')} className={ws.wsBreadcrumb}>
               <Link
                 href="/my-tasks"
                 data-detail-guarded="true"
-                className="ws-back-link"
+                className={ws.wsBackLink}
                 onClick={(event) => handleGuardedLinkClick(event, '/my-tasks')}
               >
                 {t('workspace.backMyTasks')}
               </Link>
-              <span className="ws-header-sep" aria-hidden="true">
+              <span className={ws.wsHeaderSep} aria-hidden="true">
                 /
               </span>
               <Link
                 href="/projects"
                 data-detail-guarded="true"
-                className="ws-back-link"
+                className={ws.wsBackLink}
                 onClick={(event) => handleGuardedLinkClick(event, '/projects')}
               >
                 {t('workspace.backProjects')}
               </Link>
-              <span className="ws-header-sep" aria-hidden="true">
+              <span className={ws.wsHeaderSep} aria-hidden="true">
                 /
               </span>
             </nav>
-            <h1 className="ws-project-title">
+            <h1 className={ws.wsProjectTitle}>
               <span
                 className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${resolveProjectColorBgClass(project.color)}`}
                 aria-hidden="true"
               />
-              <span className="ws-project-name" title={project.name}>
+              <span className={ws.wsProjectName} title={project.name}>
                 {project.name}
               </span>
-              <span className="ws-project-code">{project.code}</span>
-              {project.archivedAt && <span className="ws-badge ws-badge-archived">{t('workspace.archivedBadge')}</span>}
+              <span className={ws.wsProjectCode}>{project.code}</span>
+              {project.archivedAt && <span className={ws.wsBadgeArchived}>{t('workspace.archivedBadge')}</span>}
             </h1>
             <WorkspacePopover
               key={currentScopeValue}
               label={<span title={currentScopeName}>{currentScopeName}</span>}
               ariaLabel={t('workspace.switchScopeAria')}
-              panelClassName="ws-scope-popover"
+              panelClassName={ws.wsScopePopover}
             >
               {(close) => {
                 const closeIfCurrent = (value: string) =>
@@ -157,7 +159,7 @@ export function ProjectHeader({
                 return (
                   <form
                     action={switchScope}
-                    className="ws-scope-form"
+                    className={ws.wsScopeForm}
                     onSubmit={(event) => {
                       event.preventDefault();
                       const submitter = (event.nativeEvent as SubmitEvent).submitter;
@@ -180,48 +182,48 @@ export function ProjectHeader({
                       type="submit"
                       name="scope"
                       value="backlog"
-                      className="ws-scope-option"
+                      className={ws.wsScopeOption}
                       aria-current={currentScopeValue === 'backlog' ? 'true' : undefined}
                       onClick={closeIfCurrent('backlog')}
                     >
                       <span>{t('workspace.backlog')}</span>
                     </button>
                     {active.length > 0 && (
-                      <div className="ws-scope-group">
+                      <div className={ws.wsScopeGroup}>
                         {active.map((iter) => (
                           <button
                             key={iter.id}
                             type="submit"
                             name="scope"
                             value={iter.id}
-                            className="ws-scope-option"
+                            className={ws.wsScopeOption}
                             aria-current={currentScopeValue === iter.id ? 'true' : undefined}
                             onClick={closeIfCurrent(iter.id)}
                           >
-                            <span className="ws-scope-option-name">{iter.name}</span>
-                            <span className="ws-scope-option-meta">{formatIterationRange(iter)}</span>
+                            <span className={ws.wsScopeOptionName}>{iter.name}</span>
+                            <span className={ws.wsScopeOptionMeta}>{formatIterationRange(iter)}</span>
                           </button>
                         ))}
                       </div>
                     )}
                     {historic.length > 0 && (
-                      <details className="ws-scope-historic">
-                        <summary className="ws-scope-historic-summary">
+                      <details className={ws.wsScopeHistoric}>
+                        <summary className={ws.wsScopeHistoricSummary}>
                           {t('workspace.historicIterations', { count: historic.length })}
                         </summary>
-                        <div className="ws-scope-historic-list">
+                        <div className={ws.wsScopeHistoricList}>
                           {historic.map((iter) => (
                             <button
                               key={iter.id}
                               type="submit"
                               name="scope"
                               value={iter.id}
-                              className="ws-scope-option"
+                              className={ws.wsScopeOption}
                               aria-current={currentScopeValue === iter.id ? 'true' : undefined}
                               onClick={closeIfCurrent(iter.id)}
                             >
-                              <span className="ws-scope-option-name">{iter.name}</span>
-                              <span className="ws-badge ws-badge-archived">{t('workspace.archivedBadge')}</span>
+                              <span className={ws.wsScopeOptionName}>{iter.name}</span>
+                              <span className={ws.wsBadgeArchived}>{t('workspace.archivedBadge')}</span>
                             </button>
                           ))}
                         </div>
@@ -231,15 +233,15 @@ export function ProjectHeader({
                 );
               }}
             </WorkspacePopover>
-            {selected && <span className="ws-header-dates">{formatIterationRange(selected)}</span>}
-            {selected?.archivedAt && <span className="ws-badge ws-badge-archived">{t('workspace.archivedBadge')}</span>}
+            {selected && <span className={ws.wsHeaderDates}>{formatIterationRange(selected)}</span>}
+            {selected?.archivedAt && <span className={ws.wsBadgeArchived}>{t('workspace.archivedBadge')}</span>}
           </div>
           <div className="flex grow shrink-0 items-center gap-3 max-[1080px]:min-w-0 max-[1080px]:shrink">
-            <nav aria-label={t('workspace.projectViewsAria')} className="ws-tabs">
+            <nav aria-label={t('workspace.projectViewsAria')} className={ws.wsTabs}>
               <Link
                 href={tabHrefs.table}
                 data-detail-guarded="true"
-                className="ws-tab"
+                className={ws.wsTab}
                 aria-current={activeTab === 'table' ? 'page' : undefined}
                 data-pending={isPending && visualTab === 'table' && activeTab !== 'table' ? 'true' : undefined}
                 onMouseEnter={() => handleTabPrefetch(tabHrefs.table)}
@@ -252,7 +254,7 @@ export function ProjectHeader({
               <Link
                 href={tabHrefs.board}
                 data-detail-guarded="true"
-                className="ws-tab"
+                className={ws.wsTab}
                 aria-current={activeTab === 'board' ? 'page' : undefined}
                 data-pending={isPending && visualTab === 'board' && activeTab !== 'board' ? 'true' : undefined}
                 onMouseEnter={() => handleTabPrefetch(tabHrefs.board)}
@@ -265,7 +267,7 @@ export function ProjectHeader({
               <Link
                 href={tabHrefs.timeline}
                 data-detail-guarded="true"
-                className="ws-tab"
+                className={ws.wsTab}
                 aria-current={activeTab === 'timeline' ? 'page' : undefined}
                 data-pending={isPending && visualTab === 'timeline' && activeTab !== 'timeline' ? 'true' : undefined}
                 onMouseEnter={() => handleTabPrefetch(tabHrefs.timeline)}
@@ -279,7 +281,7 @@ export function ProjectHeader({
                 <Link
                   href={tabHrefs.stats}
                   data-detail-guarded="true"
-                  className="ws-tab"
+                  className={ws.wsTab}
                   aria-current={activeTab === 'stats' ? 'page' : undefined}
                   data-pending={isPending && visualTab === 'stats' && activeTab !== 'stats' ? 'true' : undefined}
                   onMouseEnter={() => handleTabPrefetch(tabHrefs.stats!)}
@@ -293,7 +295,7 @@ export function ProjectHeader({
               <Link
                 href={tabHrefs.changes}
                 data-detail-guarded="true"
-                className="ws-tab"
+                className={ws.wsTab}
                 aria-current={activeTab === 'changes' ? 'page' : undefined}
                 data-pending={isPending && visualTab === 'changes' && activeTab !== 'changes' ? 'true' : undefined}
                 onMouseEnter={() => handleTabPrefetch(tabHrefs.changes)}
@@ -304,7 +306,7 @@ export function ProjectHeader({
                 {t('workspace.tabChanges')}
               </Link>
             </nav>
-            <div className="ws-header-right">
+            <div className={ws.wsHeaderRight}>
               {admin && !project.archivedAt && selected && !selected.archivedAt && (
                 <IterationRolloverTrigger
                   projectId={project.id}
@@ -312,14 +314,14 @@ export function ProjectHeader({
                   iterationId={selected.id}
                   iterationName={selected.name}
                   navigateOnSuccess
-                  className="ws-btn ws-btn-sm"
+                  className={ws.wsBtn({ size: 'sm' })}
                 />
               )}
               {admin && (
                 <Link
                   href={`/projects/${project.id}/settings`}
                   data-detail-guarded="true"
-                  className="ws-settings-link"
+                  className={ws.wsSettingsLink}
                   onClick={(event) => handleGuardedLinkClick(event, `/projects/${project.id}/settings`)}
                 >
                   <Settings size={15} strokeWidth={1.75} aria-hidden="true" />

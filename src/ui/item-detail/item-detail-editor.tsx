@@ -14,12 +14,14 @@ import { SchedulePicker } from '@/ui/date/schedule-picker';
 import { ItemTypeSelect } from '@/ui/workspace/item-type-select';
 import { MemberCombobox } from '@/ui/workspace/member-combobox';
 import { PrioritySelect } from '@/ui/workspace/priority-select';
+import { cn } from '@/lib/utils';
 import {
   RequiredMark,
   findMissingRequiredFieldLabels,
   parseEstimateDaysValue,
 } from '@/ui/workspace/required-field-helpers';
 import { StatusSelect } from '@/ui/workspace/status-select';
+import * as ws from '@/ui/workspace/styles';
 import { allowedStatusOptions, pickRemappedStatus } from '@/shared/workflow-helpers';
 import { resolveStatusColor } from '@/ui/workspace/status-colors';
 import { notifySuccess, notifyWarning } from '@/ui/workspace/toast';
@@ -46,6 +48,7 @@ import { ReadonlyRailFields } from './readonly-rail-fields';
 import { ItemDetailTabs, type DetailTabKey } from './item-detail-tabs';
 import { LinksSection } from './links-section';
 import { DeletedAttachmentUrlsProvider, SafeMarkdown } from './safe-markdown';
+import * as ds from './styles';
 
 export type SaveItemAction = (
   itemId: Id,
@@ -256,11 +259,9 @@ export function ItemDetailEditor({
   const fieldId = (suffix: string) => `${baseId}-${suffix}`;
   const editFormId = fieldId('edit-form');
 
-  const propertyGrid = inline
-    ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-x-2 gap-y-1.5 min-[1920px]:grid-cols-4'
-    : 'grid grid-cols-2 gap-x-3 gap-y-4';
+  const propertyGrid = inline ? ds.itemPropertyGridInline : ds.itemPropertyGridRail;
   const archiveWarning = initialDetail.childProgress && initialDetail.childProgress.total > 0 && (
-    <p className="item-archive-warning mb-2" role="note">
+    <p className={cn(ds.itemArchiveWarning, 'mb-2')} role="note">
       {t('dtl.ed.archiveChildNote', { count: initialDetail.childProgress.total })}
     </p>
   );
@@ -430,8 +431,8 @@ export function ItemDetailEditor({
   }
 
   const statusPill = displayStage ? (
-    <span className="ws-status-pill" data-category={displayStage.category} data-status-color={statusColor}>
-      <span className="ws-status-dot" data-status-color={statusColor} aria-hidden="true" />
+    <span className={ws.wsStatusPill} data-category={displayStage.category} data-status-color={statusColor}>
+      <span className={ws.wsStatusDot} data-status-color={statusColor} aria-hidden="true" />
       {statusLabel(displayStage.name, t)}
     </span>
   ) : null;
@@ -463,13 +464,7 @@ export function ItemDetailEditor({
     />
   );
   const descriptionExtras = (
-    <div
-      className={
-        inline
-          ? 'item-detail-extras mt-(--extras-gap) flex shrink-0 flex-col gap-(--extras-gap) border-t border-border pt-(--extras-gap) pb-1.5 [&_.item-checklist-row]:gap-x-1.5 [&_.item-checklist-row]:py-(--row-pad) [&_.item-checklist-row_.item-delete-label]:sr-only [&_.item-collaboration-body]:gap-1 [&_.app-card-header]:pb-1 [&_.app-card-body]:pt-1'
-          : 'mt-4 flex shrink-0 flex-col gap-4 border-t border-border pt-4 pb-3'
-      }
-    >
+    <div className={inline ? ds.itemExtrasInline : ds.itemExtrasDefault}>
       <ChecklistSection
         projectId={project.id}
         itemId={item.id}
@@ -563,7 +558,7 @@ export function ItemDetailEditor({
     <DeletedAttachmentUrlsProvider urls={deletedAttachmentUrls}>
       <DetailShell canSave={fieldsDirty && !pending} onSave={() => editFormRef.current?.requestSubmit()}>
         {error && (
-          <p role="alert" className="ws-alert item-detail-notice">
+          <p role="alert" className={cn(ws.wsAlert, ds.itemDetailNotice)}>
             {error}
           </p>
         )}
@@ -607,16 +602,16 @@ export function ItemDetailEditor({
                     />
                   </div>
                   {visibleCustomFields.length > 0 && (
-                    <div className="item-cf-section">
-                      <h3 className="item-cf-heading">{t('dtl.cf.heading')}</h3>
+                    <div className={ds.itemCfSection}>
+                      <h3 className={ds.itemCfHeading}>{t('dtl.cf.heading')}</h3>
                       <div className={inline ? 'contents' : propertyGrid}>
                         {visibleCustomFields.map((field) => (
-                          <div key={field.id} className="app-field">
-                            <span className="item-rail-label">
+                          <div key={field.id} className={ws.appField}>
+                            <span className={ds.itemRailLabel}>
                               {field.name}
                               {field.enabled ? '' : t('dtl.cf.disabledSuffix')}
                             </span>
-                            <div className="item-readonly-value">
+                            <div className={ds.itemReadonlyValue}>
                               {formatCustomFieldReadonly(field, savedCustomValues[field.id], t)}
                             </div>
                           </div>
@@ -628,18 +623,18 @@ export function ItemDetailEditor({
               }
               archive={
                 projectArchived ? (
-                  <section className="item-detail-archive max-[900px]:-order-1">
-                    <p className="item-archive-note">{t('dtl.ed.projectArchivedNote')}</p>
+                  <section className={ds.itemDetailArchive}>
+                    <p className={ds.itemArchiveNote}>{t('dtl.ed.projectArchivedNote')}</p>
                   </section>
                 ) : (
                   <form
                     key={`restore-${item.id}:${item.version}`}
                     onSubmit={handleRestore}
-                    className="item-detail-archive max-[900px]:-order-1"
+                    className={ds.itemDetailArchive}
                   >
                     {(!stage?.enabled || !stage.applicableTypes.includes(item.type)) && (
-                      <div className="app-field mb-2">
-                        <label className="item-rail-label" htmlFor={fieldId('restore-status')}>
+                      <div className={cn(ws.appField, 'mb-2')}>
+                        <label className={ds.itemRailLabel} htmlFor={fieldId('restore-status')}>
                           {t('dtl.ed.restoreStatusLabel')}
                         </label>
                         <StatusSelect
@@ -655,7 +650,11 @@ export function ItemDetailEditor({
                         />
                       </div>
                     )}
-                    <button type="submit" className="ws-btn ws-btn-primary h-8 w-full text-[12px]" disabled={pending}>
+                    <button
+                      type="submit"
+                      className={ws.wsBtn({ variant: 'primary' }, 'h-8 w-full text-[12px]')}
+                      disabled={pending}
+                    >
                       {t('dtl.ed.restore')}
                     </button>
                   </form>
@@ -664,20 +663,18 @@ export function ItemDetailEditor({
             >
               <ItemDetailTabs activeTab={activeTab} onSelect={setActiveTab} counts={tabCounts}>
                 <div
-                  className={activeTab !== 'description' ? 'hidden' : 'item-desc-panel flex h-full flex-col'}
+                  className={activeTab !== 'description' ? 'hidden' : ds.itemDescPanel}
                   hidden={activeTab !== 'description'}
                 >
                   {item.description ? (
                     <SafeMarkdown
                       source={item.description}
-                      className="item-markdown item-readonly-desc min-h-[90px] flex-1 overflow-y-auto"
+                      className={cn('item-markdown', ds.itemReadonlyDescScroll)}
                       attachmentProjectId={project.id}
                       onPreviewImage={setPreviewImage}
                     />
                   ) : (
-                    <p className="item-readonly-desc item-readonly-desc-empty min-h-[90px] flex-1">
-                      {t('dtl.desc.empty')}
-                    </p>
+                    <p className={ds.itemReadonlyDescEmptyFill}>{t('dtl.desc.empty')}</p>
                   )}
                   {descriptionExtras}
                 </div>
@@ -718,8 +715,8 @@ export function ItemDetailEditor({
               properties={
                 <>
                   <div className={propertyGrid}>
-                    <div className="app-field">
-                      <label className="item-rail-label" htmlFor={fieldId('status')}>
+                    <div className={ws.appField}>
+                      <label className={ds.itemRailLabel} htmlFor={fieldId('status')}>
                         {t('dtl.ed.status')}
                       </label>
                       <StatusSelect
@@ -733,8 +730,8 @@ export function ItemDetailEditor({
                         }
                       />
                     </div>
-                    <div className="app-field">
-                      <label className="item-rail-label" htmlFor={fieldId('priority')}>
+                    <div className={ws.appField}>
+                      <label className={ds.itemRailLabel} htmlFor={fieldId('priority')}>
                         {t('dtl.ed.priority')}
                       </label>
                       <PrioritySelect
@@ -745,8 +742,8 @@ export function ItemDetailEditor({
                         onValueChange={(value) => setPriorityDraft({ version: item.version, value })}
                       />
                     </div>
-                    <div className="app-field">
-                      <label className="item-rail-label" htmlFor={fieldId('assignee')}>
+                    <div className={ws.appField}>
+                      <label className={ds.itemRailLabel} htmlFor={fieldId('assignee')}>
                         {t('dtl.ed.assignee')}
                         {isRequiredBuiltin('assignee') && <RequiredMark />}
                       </label>
@@ -766,8 +763,8 @@ export function ItemDetailEditor({
                       />
                     </div>
 
-                    <div className="app-field">
-                      <label className="item-rail-label" htmlFor={fieldId('type')}>
+                    <div className={ws.appField}>
+                      <label className={ds.itemRailLabel} htmlFor={fieldId('type')}>
                         {t('dtl.ed.type')}
                       </label>
                       <ItemTypeSelect
@@ -778,8 +775,8 @@ export function ItemDetailEditor({
                         onValueChange={selectType}
                       />
                     </div>
-                    <div className="app-field">
-                      <label className="item-rail-label" htmlFor={fieldId('estimate-days')}>
+                    <div className={ws.appField}>
+                      <label className={ds.itemRailLabel} htmlFor={fieldId('estimate-days')}>
                         {t('dtl.ed.estimate')}
                         {initialDetail.estimateRolledUp
                           ? t(inline ? 'dtl.ed.rollupShort' : 'dtl.ed.rolledUpSuffix')
@@ -790,7 +787,7 @@ export function ItemDetailEditor({
                         key={`est-${item.id}:${item.version}:${item.estimateDays ?? ''}:${initialDetail.estimateRolledUp}`}
                         id={fieldId('estimate-days')}
                         form={editFormId}
-                        className="app-input h-8 text-[13px]"
+                        className={cn(ws.appInput, 'h-8 text-[13px] leading-[1.45]')}
                         type="number"
                         name="estimateDays"
                         min="0"
@@ -816,10 +813,10 @@ export function ItemDetailEditor({
                         }
                       />
                     </div>
-                    <div className="app-field">
-                      <span className="item-rail-label">{t('dtl.ed.scope')}</span>
+                    <div className={ws.appField}>
+                      <span className={ds.itemRailLabel}>{t('dtl.ed.scope')}</span>
                       <div
-                        className="item-readonly-value"
+                        className={ds.itemReadonlyValue}
                         title={
                           currentIteration ? `${currentIteration.startsOn} ~ ${currentIteration.endsOn}` : undefined
                         }

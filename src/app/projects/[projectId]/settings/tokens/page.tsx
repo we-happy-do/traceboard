@@ -8,7 +8,10 @@ import { translate } from '@/shared/i18n';
 import { canAdministerWorkspace } from '@/server/accounts/admin';
 import { listTokens } from '@/server/integrations/tokens';
 import { getProject, withProjectAccessScope } from '@/server/projects/access';
+import { cn } from '@/lib/utils';
+import * as ms from '@/ui/management/styles';
 import { LocalTime } from '@/ui/reporting/local-time';
+import * as ws from '@/ui/workspace/styles';
 import { IssueToken, RevokeToken } from './form';
 
 export default async function TokensPage({ params }: { params: Promise<{ projectId: string }> }) {
@@ -30,27 +33,30 @@ export default async function TokensPage({ params }: { params: Promise<{ project
 
   return (
     <WorkspaceFrame actor={actor} projectId={projectId} canAdmin={workspaceAdmin}>
-      <header className="app-subbar sticky top-0 z-40 min-h-14">
-        <div className="app-subbar-inner min-h-full max-w-[1080px] py-2">
-          <div className="app-subbar-left min-w-0">
-            <Link href={`/projects/${projectId}/settings`} className="app-subbar-back min-h-[36px] px-3 text-sm">
+      <header className={cn(ws.appSubbar, 'sticky top-0 z-40 min-h-14')}>
+        <div className={cn(ws.appSubbarInner, 'min-h-full max-w-[1080px] py-2')}>
+          <div className={cn(ws.appSubbarLeft, 'min-w-0')}>
+            <Link
+              href={`/projects/${projectId}/settings`}
+              className={cn(ws.appSubbarBack, 'min-h-[36px] px-3 text-sm')}
+            >
               {translate(locale, 'tokens.backToSettings')}
             </Link>
-            <span className="app-subbar-sep" aria-hidden="true">
+            <span className={ws.appSubbarSep} aria-hidden="true">
               /
             </span>
-            <h1 className="app-subbar-title min-w-0 truncate text-base">
+            <h1 className={cn(ws.appSubbarTitle, 'min-w-0 truncate text-base')}>
               {translate(locale, 'tokens.pageTitle', { code: project.code })}
             </h1>
             {projectArchived && (
-              <span className="app-chip app-chip-warn">{translate(locale, 'workspace.archivedBadge')}</span>
+              <span className={ws.appChip('warn')}>{translate(locale, 'workspace.archivedBadge')}</span>
             )}
           </div>
         </div>
       </header>
 
-      <main className="app-container">
-        <div className="app-status-banner app-status-banner-warn mgmt-tokens-banner">
+      <main className={ws.appContainer}>
+        <div className={ws.appStatusBanner('warn', ms.mgmtTokensBanner)}>
           <span className="leading-relaxed">{translate(locale, 'tokens.banner')}</span>
           <p className="m-0 w-full border-t border-warning-border pt-2 text-xs leading-relaxed">
             {workspaceAdmin ? (
@@ -70,11 +76,11 @@ export default async function TokensPage({ params }: { params: Promise<{ project
           </p>
         </div>
 
-        <section className="app-card mgmt-tokens-issue-card">
-          <div className="app-card-header">
-            <h2 className="app-card-title">{translate(locale, 'tokens.issueSectionTitle')}</h2>
+        <section className={cn(ws.appCard, ms.mgmtTokensIssueCard)}>
+          <div className={ws.appCardHeader}>
+            <h2 className={ws.appCardTitle}>{translate(locale, 'tokens.issueSectionTitle')}</h2>
           </div>
-          <div className="app-card-body">
+          <div className={ws.appCardBody}>
             {projectArchived ? (
               <p className="m-0 text-sm text-[var(--ws-text-secondary)]">
                 {translate(locale, 'tokens.archivedNotice')}
@@ -85,13 +91,13 @@ export default async function TokensPage({ params }: { params: Promise<{ project
           </div>
         </section>
 
-        <section className="app-card">
-          <div className="app-card-header">
-            <h2 className="app-card-title">{translate(locale, 'tokens.issuedSectionTitle')}</h2>
-            <span className="app-card-meta">{translate(locale, 'tokens.totalRecords', { count: tokens.length })}</span>
+        <section className={ws.appCard}>
+          <div className={ws.appCardHeader}>
+            <h2 className={ws.appCardTitle}>{translate(locale, 'tokens.issuedSectionTitle')}</h2>
+            <span className={ws.appCardMeta}>{translate(locale, 'tokens.totalRecords', { count: tokens.length })}</span>
           </div>
-          <div className="ws-scroll-x">
-            <table className="app-table min-w-[680px]">
+          <div className={ws.wsScrollX}>
+            <table className={cn(ws.appTable, 'min-w-[680px]')}>
               <thead>
                 <tr>
                   <th>{translate(locale, 'tokens.colName')}</th>
@@ -105,7 +111,7 @@ export default async function TokensPage({ params }: { params: Promise<{ project
               <tbody>
                 {tokens.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="mgmt-empty-row">
+                    <td colSpan={6} className={ms.mgmtEmptyRow}>
                       {translate(locale, 'tokens.empty')}
                     </td>
                   </tr>
@@ -117,14 +123,12 @@ export default async function TokensPage({ params }: { params: Promise<{ project
                       </th>
                       <td>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span
-                            className={t.scope === 'read_write' ? 'app-chip app-chip-warn' : 'app-chip app-chip-muted'}
-                          >
+                          <span className={ws.appChip(t.scope === 'read_write' ? 'warn' : 'muted')}>
                             {t.scope === 'read_write'
                               ? translate(locale, 'tokens.scopeReadWriteBadge')
                               : translate(locale, 'tokens.scopeReadOnlyBadge')}
                           </span>
-                          <span className={t.allowComments ? 'app-chip app-chip-primary' : 'app-chip app-chip-muted'}>
+                          <span className={ws.appChip(t.allowComments ? 'primary' : 'muted')}>
                             {t.allowComments
                               ? translate(locale, 'tokens.withComments')
                               : translate(locale, 'tokens.metadataOnly')}
@@ -142,7 +146,7 @@ export default async function TokensPage({ params }: { params: Promise<{ project
                       </td>
                       <td>
                         {t.revokedAt ? (
-                          <span className="app-chip app-chip-muted">
+                          <span className={ws.appChip('muted')}>
                             {translate(locale, 'tokens.revokedPrefix')}
                             <LocalTime value={t.revokedAt.toISOString()} />
                           </span>

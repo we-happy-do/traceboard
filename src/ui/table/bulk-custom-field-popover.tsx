@@ -10,6 +10,7 @@ import { translate, type MessageKey } from '@/shared/i18n';
 import type { CustomFieldDef } from '@/shared/work-item-types';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { CustomFieldDot } from '../workspace/custom-field-tag';
+import { wsBtn } from '../workspace/styles';
 
 export type BulkCustomFieldMode = BulkCustomFieldOperation['mode'];
 
@@ -97,7 +98,7 @@ export function BulkCustomFieldPopover({
   selectedCount,
   disabled = false,
   onApply,
-  triggerClassName = 'ws-btn ws-btn-sm',
+  triggerClassName = wsBtn({ size: 'sm' }),
 }: BulkCustomFieldPopoverProps) {
   const { t } = useLocale();
   const selectableFields = getBulkSelectableCustomFields(customFields);
@@ -280,12 +281,12 @@ export function BulkCustomFieldPopover({
           )}
 
           <div className="flex items-center justify-end gap-1.5 border-t border-border pt-2">
-            <button type="button" className="ws-btn h-[26px] px-2 text-xs" onClick={() => setOpen(false)}>
+            <button type="button" className={wsBtn(undefined, 'h-[26px] px-2 text-xs')} onClick={() => setOpen(false)}>
               {t('tbl.bulk.cancel')}
             </button>
             <button
               type="button"
-              className="ws-btn ws-btn-primary h-[26px] px-2.5 text-xs"
+              className={wsBtn({ variant: 'primary' }, 'h-[26px] px-2.5 text-xs')}
               disabled={disabled || selectedCount === 0 || !operation}
               onClick={() => {
                 if (!operation) return;

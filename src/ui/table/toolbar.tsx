@@ -33,6 +33,7 @@ import { WorkspacePopover } from '@/ui/workspace/popover';
 import { SERVER_QUERY_OPTIONS, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
 import { QuickFilterBar } from '@/ui/workspace/quick-filter-bar';
 import { SortableList, SortableRow } from '@/ui/workspace/sortable-list';
+import { wsBtn } from '@/ui/workspace/styles';
 import { columnLabels as baseColumnLabels, getColumnLabels, getPriorityLabelsT, getTypeLabelsT } from './config';
 import {
   GroupCollapseToggle,
@@ -98,8 +99,8 @@ function withQuery(href: string, changes: Record<string, string | null>): string
   return qs ? `${pathname}?${qs}` : pathname;
 }
 
-const smallBtnClass = 'ws-btn h-6.5 px-2 text-xs';
-const smallPrimaryBtnClass = 'ws-btn ws-btn-primary h-6.5 px-2 text-xs';
+const smallBtnClass = wsBtn(undefined, 'h-6.5 px-2 text-xs');
+const smallPrimaryBtnClass = wsBtn({ variant: 'primary' }, 'h-6.5 px-2 text-xs');
 const fieldsetClass = 'm-0 rounded-sm border border-border px-2 py-1.5';
 const legendClass = 'px-1 text-xs font-semibold text-[var(--ws-text-secondary)]';
 const checkLabelClass = 'inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-foreground';
@@ -329,7 +330,10 @@ export function TableToolbar({
               </span>
               <button
                 type="submit"
-                className="ws-btn h-9 px-2.5 text-sm @max-[900px]:px-1 @max-[900px]:text-xs @min-[1680px]:px-3.5"
+                className={wsBtn(
+                  undefined,
+                  'h-9 px-2.5 text-sm @max-[900px]:px-1 @max-[900px]:text-xs @min-[1680px]:px-3.5',
+                )}
               >
                 {t('tbl.tb.search.submit')}
               </button>
@@ -625,7 +629,7 @@ export function TableToolbar({
           className="ws-archive-banner mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md border border-[var(--ws-warn-border)] bg-[var(--ws-warn-bg)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--ws-warn-fg)]"
         >
           <span>{project.archivedAt ? t('tbl.tb.archive.projectArchived') : t('tbl.tb.archive.readonly')}</span>
-          <Link href={activeHref} className="ws-btn">
+          <Link href={activeHref} className={wsBtn()}>
             {t('tbl.tb.archive.back')}
           </Link>
         </div>

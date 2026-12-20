@@ -2,8 +2,11 @@
 
 import { type ReactNode, useActionState, useRef, useState, useTransition } from 'react';
 import { administerWorkspace, type AdminState } from '@/actions/admin';
+import { cn } from '@/lib/utils';
 import { ConfirmDialog } from '@/ui/settings/confirm-action-button';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ms from '@/ui/management/styles';
+import * as ws from '@/ui/workspace/styles';
 
 export type AdminFormConfirm = {
   title: string;
@@ -27,22 +30,22 @@ function AdminFeedback({ state }: { state: AdminState }) {
   return (
     <>
       {state.error && (
-        <p role="alert" className="ws-alert mgmt-admin-form-feedback">
+        <p role="alert" className={cn(ws.wsAlert, ms.mgmtAdminFormFeedback)}>
           {state.error}
         </p>
       )}
       {state.credential ? (
-        <div role="status" className="app-secret-box mgmt-admin-form-feedback">
-          <div className="app-secret-box-head">
+        <div role="status" className={cn(ws.appSecretBox, ms.mgmtAdminFormFeedback)}>
+          <div className={ws.appSecretBoxHead}>
             <span>{t('adm.form.credentialNotice')}</span>
           </div>
-          <code className="app-secret-value" data-testid="temporary-credential">
+          <code className={ws.appSecretValue} data-testid="temporary-credential">
             {state.credential}
           </code>
         </div>
       ) : (
         state.success && (
-          <p role="status" className="app-status-banner mgmt-admin-form-feedback">
+          <p role="status" className={ws.appStatusBanner('default', ms.mgmtAdminFormFeedback)}>
             {t('adm.form.done')}
           </p>
         )
@@ -65,11 +68,10 @@ export function AdminForm({
   const formRef = useRef<HTMLFormElement | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [state, action, pending] = useActionState(administerWorkspace, {});
-  const btnClass =
-    variant === 'primary' ? 'ws-btn ws-btn-primary' : variant === 'danger' ? 'ws-btn app-btn-danger' : 'ws-btn';
+  const btnClass = ws.wsBtn({ variant });
 
   return (
-    <form ref={formRef} action={action} className={className ? `mgmt-admin-form ${className}` : 'mgmt-admin-form'}>
+    <form ref={formRef} action={action} className={cn(ms.mgmtAdminForm, className)}>
       <input type="hidden" name="operation" value={operation} />
       <fieldset disabled={pending} className="contents">
         {children}
@@ -179,21 +181,26 @@ export function AdminAccountActions({
           <h3 className="m-0 text-sm font-semibold text-foreground">{t('adm.form.credsTitle')}</h3>
           <p className="m-0 text-xs text-[var(--ws-text-secondary)]">{t('adm.form.credsHint')}</p>
         </div>
-        <div className="mgmt-actions">
-          <button type="button" className="ws-btn" disabled={pending} onClick={() => setConfirmOp('reset-account')}>
+        <div className={ms.mgmtActions}>
+          <button type="button" className={ws.wsBtn()} disabled={pending} onClick={() => setConfirmOp('reset-account')}>
             {pending && activeOp === 'reset-account' ? t('adm.form.resetting') : t('adm.form.resetBtn')}
           </button>
           {workspaceAdmin ? (
             <button
               type="button"
-              className="ws-btn"
+              className={ws.wsBtn()}
               disabled={pending}
               onClick={() => setConfirmOp('revoke-workspace')}
             >
               {pending && activeOp === 'revoke-workspace' ? t('adm.form.revoking') : t('adm.form.revokeBtn')}
             </button>
           ) : (
-            <button type="button" className="ws-btn" disabled={pending} onClick={() => runOperation('grant-workspace')}>
+            <button
+              type="button"
+              className={ws.wsBtn()}
+              disabled={pending}
+              onClick={() => runOperation('grant-workspace')}
+            >
               {pending && activeOp === 'grant-workspace' ? t('adm.form.granting') : t('adm.form.grantBtn')}
             </button>
           )}
@@ -205,10 +212,10 @@ export function AdminAccountActions({
           <h3 className="m-0 text-sm font-semibold text-destructive">{t('adm.form.dangerTitle')}</h3>
           <p className="m-0 text-xs leading-relaxed text-destructive">{t('adm.form.dangerHint')}</p>
         </div>
-        <div className="mgmt-actions">
+        <div className={ms.mgmtActions}>
           <button
             type="button"
-            className="ws-btn app-btn-danger"
+            className={ws.wsBtn({ variant: 'danger' })}
             disabled={pending}
             onClick={() => setConfirmOp('disable-account')}
           >

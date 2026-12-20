@@ -8,7 +8,9 @@ import { useLocale } from '@/ui/i18n/locale-context';
 import { MemberCombobox } from '@/ui/workspace/member-combobox';
 import { PrioritySelect } from '@/ui/workspace/priority-select';
 import { StatusSelect } from '@/ui/workspace/status-select';
+import { wsBtn } from '@/ui/workspace/styles';
 import { BulkCustomFieldPopover } from './bulk-custom-field-popover';
+import * as ts from './styles';
 
 type Props = {
   pickedCount: number;
@@ -42,8 +44,8 @@ export function TableBulkBar({
 }: Props) {
   const { t } = useLocale();
   return (
-    <div role="region" aria-label={t('tbl.bulk.region')} className="ws-bulk-bar">
-      <span className="ws-bulk-count">{t('tbl.bulk.selected', { n: pickedCount })}</span>
+    <div role="region" aria-label={t('tbl.bulk.region')} className={ts.wsBulkBar}>
+      <span className={ts.wsBulkCount}>{t('tbl.bulk.selected', { n: pickedCount })}</span>
       <StatusSelect
         compact
         statuses={statuses.filter((s) => s.enabled)}
@@ -84,8 +86,8 @@ export function TableBulkBar({
         onApply={onBulkUpdate}
       />
       {scopeOptions.length > 0 && (
-        <span className="ws-bulk-move">
-          <span className="ws-bulk-target">
+        <span className={ts.wsBulkMove}>
+          <span className={ts.wsBulkTarget}>
             <span>{t('tbl.bulk.moveTo')}</span>
             <Select
               value={target || null}
@@ -111,7 +113,7 @@ export function TableBulkBar({
           </span>
           <button
             type="button"
-            className="ws-btn ws-btn-primary ws-btn-sm"
+            className={wsBtn({ variant: 'primary', size: 'sm' })}
             disabled={pending || !target || pickedCount === 0}
             onClick={onMove}
           >
@@ -121,13 +123,18 @@ export function TableBulkBar({
       )}
       <button
         type="button"
-        className="ws-btn ws-btn-sm ws-bulk-archive"
+        className={wsBtn({ size: 'sm' }, ts.wsBulkArchive)}
         disabled={pending || pickedCount === 0}
         onClick={() => onBulkUpdate({ kind: 'archive' })}
       >
         {t('tbl.bulk.archive')}
       </button>
-      <button type="button" className="ws-btn ws-btn-sm ws-bulk-clear" disabled={pending} onClick={onClearSelection}>
+      <button
+        type="button"
+        className={wsBtn({ size: 'sm' }, ts.wsBulkClear)}
+        disabled={pending}
+        onClick={onClearSelection}
+      >
         {t('tbl.bulk.clearSelection')}
       </button>
     </div>

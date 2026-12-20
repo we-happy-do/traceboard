@@ -19,6 +19,8 @@ import { TableWorkspaceShell } from '@/ui/table/table-workspace-shell';
 import { TimelineView } from '@/ui/timeline/timeline-view';
 import { tableMutation } from '@/actions/table';
 import { resolveEffectiveViewConfig, defaultView } from '@/shared/view-config';
+import { cn } from '@/lib/utils';
+import { wsAlert, wsMain } from '@/ui/workspace/styles';
 import { ArchivedProjectBanner } from '@/ui/workspace/archived-project-banner';
 import { ProjectHeader } from '@/ui/workspace/project-header';
 import { requirePageActor } from '@/actions/session';
@@ -280,16 +282,16 @@ export default async function ProjectPage({ params, searchParams }: Props) {
       />
       <div className={activeTab === 'table' ? 'md:flex md:min-h-0 md:flex-1' : undefined}>
         <main
-          className={activeTab === 'table' ? 'ws-main md:flex md:min-h-0 md:min-w-0 md:flex-1 md:flex-col' : 'ws-main'}
+          className={activeTab === 'table' ? cn(wsMain, 'md:flex md:min-h-0 md:min-w-0 md:flex-1 md:flex-col') : wsMain}
         >
           {projectArchived && <ArchivedProjectBanner projectId={projectId} admin={admin} />}
           {unavailable && (
-            <p role="alert" className="ws-alert">
+            <p role="alert" className={wsAlert}>
               {translate(locale, 'shl.pj.viewUnavailable')}
             </p>
           )}
           {(error || (rawConfig && !custom)) && (
-            <p role="alert" className="ws-alert">
+            <p role="alert" className={wsAlert}>
               {translate(locale, 'shl.pj.configInvalid')}
             </p>
           )}

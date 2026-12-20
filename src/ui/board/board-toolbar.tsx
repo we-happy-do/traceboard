@@ -28,7 +28,10 @@ import { WorkspacePopover } from '@/ui/workspace/popover';
 import { SERVER_QUERY_OPTIONS, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
 import { QuickFilterBar } from '@/ui/workspace/quick-filter-bar';
 import { syncHrefSearchQuery, useWorkspaceSearchSync } from '@/ui/workspace/use-workspace-search-sync';
+import { cn } from '@/lib/utils';
+import { wsBtn } from '@/ui/workspace/styles';
 import { defaultCardFields, type CardFieldPrefs } from '@/shared/board-model';
+import * as bs from './styles';
 
 export type BoardToolbarProps = {
   href: string;
@@ -174,9 +177,9 @@ export function BoardToolbar({
 
   return (
     <>
-      <div className="board-toolbar" role="toolbar" aria-label={t('board.toolbarAria')}>
-        <div className="board-toolbar-left">
-          <form role="search" onSubmit={submitSearch} className="board-search-form">
+      <div className={bs.toolbar} role="toolbar" aria-label={t('board.toolbarAria')}>
+        <div className={bs.toolbarLeft}>
+          <form role="search" onSubmit={submitSearch} className="inline-flex max-w-full items-center gap-1">
             <span className="relative inline-flex max-w-full items-center">
               <Search
                 size={14}
@@ -194,7 +197,7 @@ export function BoardToolbar({
                 onChange={handleSearchChange}
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
-                className="board-search-input pr-7 pl-7"
+                className="h-8 w-48 max-w-full rounded-[var(--ws-radius-sm)] border border-border bg-[var(--ws-surface-subtle)] pr-7 pl-7 text-[13px] text-foreground"
               />
               {searchInput.length > 0 && (
                 <button
@@ -207,7 +210,7 @@ export function BoardToolbar({
                 </button>
               )}
             </span>
-            <button type="submit" className="ws-btn">
+            <button type="submit" className={wsBtn()}>
               {t('board.searchBtn')}
             </button>
           </form>
@@ -221,8 +224,8 @@ export function BoardToolbar({
             onDismiss={() => setFilterDraft(cloneBoardFilters(config.filters))}
           >
             {(close) => (
-              <div className="board-popover-body">
-                <div className="board-filter-scroll" tabIndex={0}>
+              <div className={bs.popoverBody}>
+                <div className="flex max-h-[25rem] flex-col gap-2.5 overflow-y-auto pt-0 pr-0.5 pb-1 pl-0" tabIndex={0}>
                   <CustomFieldFilterFieldsets
                     fields={filterableCustomFields}
                     selectedByField={filterDraft.customFields}
@@ -233,18 +236,18 @@ export function BoardToolbar({
                       }))
                     }
                     classNames={{
-                      fieldset: 'board-fieldset',
-                      legend: 'board-legend',
-                      list: 'board-check-list',
-                      label: 'board-check-label',
+                      fieldset: bs.fieldset,
+                      legend: bs.legend,
+                      list: bs.checkList,
+                      label: bs.checkLabel,
                     }}
                   />
 
-                  <fieldset className="board-fieldset">
-                    <legend className="board-legend">{t('shl.bd.tb.legendAssignee')}</legend>
-                    <div className="board-check-list">
+                  <fieldset className={bs.fieldset}>
+                    <legend className={bs.legend}>{t('shl.bd.tb.legendAssignee')}</legend>
+                    <div className={bs.checkList}>
                       {assigneeOptions.map(([value, label]) => (
-                        <label key={value} className="board-check-label">
+                        <label key={value} className={bs.checkLabel}>
                           <input
                             type="checkbox"
                             checked={filterDraft.assignees.includes(value)}
@@ -261,12 +264,12 @@ export function BoardToolbar({
                     </div>
                   </fieldset>
 
-                  <fieldset className="board-fieldset">
-                    <legend className="board-legend">{t('shl.bd.tb.legendType')}</legend>
-                    <div className="board-check-list">
+                  <fieldset className={bs.fieldset}>
+                    <legend className={bs.legend}>{t('shl.bd.tb.legendType')}</legend>
+                    <div className={bs.checkList}>
                       {(Object.entries(typeLabels) as [NonNullable<Filters['types']>[number], string][]).map(
                         ([value, label]) => (
-                          <label key={value} className="board-check-label">
+                          <label key={value} className={bs.checkLabel}>
                             <input
                               type="checkbox"
                               checked={filterDraft.types.includes(value)}
@@ -284,12 +287,12 @@ export function BoardToolbar({
                     </div>
                   </fieldset>
 
-                  <fieldset className="board-fieldset">
-                    <legend className="board-legend">{t('shl.bd.tb.legendPriority')}</legend>
-                    <div className="board-check-list">
+                  <fieldset className={bs.fieldset}>
+                    <legend className={bs.legend}>{t('shl.bd.tb.legendPriority')}</legend>
+                    <div className={bs.checkList}>
                       {(Object.entries(priorityLabels) as [NonNullable<Filters['priorities']>[number], string][]).map(
                         ([value, label]) => (
-                          <label key={value} className="board-check-label">
+                          <label key={value} className={bs.checkLabel}>
                             <input
                               type="checkbox"
                               checked={filterDraft.priorities.includes(value)}
@@ -308,10 +311,10 @@ export function BoardToolbar({
                   </fieldset>
                 </div>
 
-                <div className="board-popover-footer">
+                <div className={bs.popoverFooter}>
                   <button
                     type="button"
-                    className="ws-btn board-btn-sm"
+                    className={wsBtn(undefined, bs.btnSm)}
                     disabled={
                       activeFilterCount === 0 &&
                       filterDraft.assignees.length === 0 &&
@@ -335,7 +338,7 @@ export function BoardToolbar({
                   </button>
                   <button
                     type="button"
-                    className="ws-btn board-btn-sm"
+                    className={wsBtn(undefined, bs.btnSm)}
                     onClick={() => {
                       setFilterDraft(cloneBoardFilters(config.filters));
                       close();
@@ -345,7 +348,7 @@ export function BoardToolbar({
                   </button>
                   <button
                     type="button"
-                    className="ws-btn ws-btn-primary board-btn-sm"
+                    className={wsBtn({ variant: 'primary' }, bs.btnSm)}
                     onClick={() => {
                       applyBoardFilters(filterDraft);
                       close();
@@ -358,10 +361,10 @@ export function BoardToolbar({
             )}
           </WorkspacePopover>
         </div>
-        <div className="board-toolbar-left flex-auto">
+        <div className={cn(bs.toolbarLeft, 'flex-auto')}>
           <Link
             href={toggleHref}
-            className={swimlanes ? 'ws-btn board-btn-active' : 'ws-btn'}
+            className={wsBtn(undefined, swimlanes ? bs.btnActive : undefined)}
             data-active={swimlanes ? 'true' : undefined}
           >
             <Layers size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -374,10 +377,10 @@ export function BoardToolbar({
             ariaLabel={t('board.cardFieldsBtn')}
           >
             {() => (
-              <div className="board-popover-body board-fields-popover">
-                <div className="board-check-list">
+              <div className={cn(bs.popoverBody, 'board-fields-popover min-w-[12rem]')}>
+                <div className={bs.checkList}>
                   {cardFieldOptions.map((option) => (
-                    <label key={option.key} className="board-check-label">
+                    <label key={option.key} className={bs.checkLabel}>
                       <input
                         type="checkbox"
                         checked={cardFields[option.key]}
@@ -392,7 +395,7 @@ export function BoardToolbar({
                     </label>
                   ))}
                   {boardCustomFields.map((field) => (
-                    <label key={field.id} className="board-check-label">
+                    <label key={field.id} className={bs.checkLabel}>
                       <input
                         type="checkbox"
                         checked={cardFields.customFields[field.id] ?? true}
@@ -410,10 +413,10 @@ export function BoardToolbar({
                     </label>
                   ))}
                 </div>
-                <div className="board-popover-footer">
+                <div className={bs.popoverFooter}>
                   <button
                     type="button"
-                    className="ws-btn board-btn-sm"
+                    className={wsBtn(undefined, bs.btnSm)}
                     onClick={() => onChangeCardFields({ ...defaultCardFields, customFields: {} })}
                   >
                     {t('shl.bd.tb.resetDefault')}
@@ -424,22 +427,22 @@ export function BoardToolbar({
           </WorkspacePopover>
 
           {firstHref && (
-            <Link href={firstHref} className="ws-btn">
+            <Link href={firstHref} className={wsBtn()}>
               {t('shl.bd.tb.backHome')}
             </Link>
           )}
           {nextHref && (
-            <Link href={nextHref} className="ws-btn" prefetch={false}>
+            <Link href={nextHref} className={wsBtn()} prefetch={false}>
               {t('shl.bd.tb.nextPage')}
             </Link>
           )}
-          {(firstHref || nextHref) && <span className="board-toolbar-note">{t('shl.bd.tb.noteCounts')}</span>}
-          {ignoredFilter && <span className="board-toolbar-note">{t('shl.bd.tb.noteStatusFilter')}</span>}
-          {quickFilters.includes('open') && <span className="board-toolbar-note">{t('shl.bd.tb.noteOpenFilter')}</span>}
+          {(firstHref || nextHref) && <span className={bs.toolbarNote}>{t('shl.bd.tb.noteCounts')}</span>}
+          {ignoredFilter && <span className={bs.toolbarNote}>{t('shl.bd.tb.noteStatusFilter')}</span>}
+          {quickFilters.includes('open') && <span className={bs.toolbarNote}>{t('shl.bd.tb.noteOpenFilter')}</span>}
           {(admin || (canCreate && createItem)) && (
-            <div className="board-toolbar-right ml-auto">
+            <div className={cn(bs.toolbarRight, 'ml-auto')}>
               {admin && onOpenStatusManager && (
-                <button type="button" className="ws-btn" onClick={onOpenStatusManager}>
+                <button type="button" className={wsBtn()} onClick={onOpenStatusManager}>
                   <Settings size={14} strokeWidth={1.75} aria-hidden="true" />
                   {t('board.manageStatusesBtn')}
                 </button>

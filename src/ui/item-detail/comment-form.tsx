@@ -6,10 +6,13 @@ import { formatMarkdownImageInsert, type WorkItemAttachment } from '@/shared/att
 import type { Id } from '@/shared/contracts';
 import type { ProjectMember } from '@/server/projects/access';
 import type { WorkItemComment } from '@/server/work-items/comments';
+import { cn } from '@/lib/utils';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ws from '@/ui/workspace/styles';
 import { extractClipboardImages, insertTextAtSelection, uploadItemAttachment } from './attachment-upload';
 import { mentionPattern } from './comment-body';
 import { detailCommentSource, useDetailEditState } from './detail-navigation';
+import * as ds from './styles';
 
 export type CommentInput = { body: string; mentionedUserIds: Id[] };
 type MentionRange = { id: Id; start: number; end: number };
@@ -246,7 +249,7 @@ export function CommentForm({
 
   return (
     <form
-      className="item-comment-form"
+      className={ds.itemCommentForm}
       onSubmit={(event) => {
         event.preventDefault();
         if (pending || uploadingImage) return;
@@ -255,14 +258,14 @@ export function CommentForm({
         onSubmit({ body, mentionedUserIds: [...new Set(ordered.map(({ id }) => id))] });
       }}
     >
-      <label className="app-label" htmlFor={id}>
+      <label className={ws.appLabel} htmlFor={id}>
         {initial ? t('dtl.cmt.edit') : t('dtl.cmt.post')}
       </label>
-      <div className="item-comment-input">
+      <div className={ds.itemCommentInput}>
         <textarea
           id={id}
           ref={inputRef}
-          className="app-textarea"
+          className={ws.appTextarea}
           aria-autocomplete="list"
           aria-controls={candidates.length ? listId : undefined}
           aria-activedescendant={candidates[activeOption] ? optionId(candidates[activeOption]) : undefined}
@@ -315,13 +318,14 @@ export function CommentForm({
             role="listbox"
             id={listId}
             aria-label={t('dtl.cmt.mentionsAria')}
-            className="item-mention-options"
+            className={ds.itemMentionOptions}
           >
             {candidates.map((member, index) => (
               <li
                 key={member.id}
                 id={optionId(member)}
                 role="option"
+                className={ds.itemMentionOption}
                 aria-selected={activeOption === index}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => selectMention(member)}
@@ -338,11 +342,11 @@ export function CommentForm({
         </span>
       )}
       {uploadError && (
-        <p role="alert" className="ws-alert m-0">
+        <p role="alert" className={cn(ws.wsAlert, 'm-0')}>
           {uploadError}
         </p>
       )}
-      <div className="item-collaboration-controls item-comment-form-actions">
+      <div className={cn(ds.itemCollaborationControls, ds.itemCommentFormActions)}>
         <input
           ref={imageInputRef}
           type="file"
@@ -354,7 +358,7 @@ export function CommentForm({
         />
         <button
           type="button"
-          className="ws-btn mr-auto"
+          className={ws.wsBtn({ size: 'compact' }, 'mr-auto')}
           disabled={pending || uploadingImage}
           onClick={() => imageInputRef.current?.click()}
         >
@@ -362,11 +366,20 @@ export function CommentForm({
           {t('dtl.cmt.insertImage')}
         </button>
         {onCancel && (
-          <button type="button" className="ws-btn" disabled={pending || uploadingImage} onClick={onCancel}>
+          <button
+            type="button"
+            className={ws.wsBtn({ size: 'compact' })}
+            disabled={pending || uploadingImage}
+            onClick={onCancel}
+          >
             {t('dtl.cancel')}
           </button>
         )}
-        <button type="submit" className="ws-btn ws-btn-primary" disabled={pending || uploadingImage || !body.trim()}>
+        <button
+          type="submit"
+          className={ws.wsBtn({ variant: 'primary', size: 'compact' })}
+          disabled={pending || uploadingImage || !body.trim()}
+        >
           {initial ? t('dtl.cmt.save') : t('dtl.cmt.post')}
         </button>
       </div>

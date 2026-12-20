@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { wsBtn } from '@/ui/workspace/styles';
 import {
   createContext,
   useCallback,
@@ -181,14 +182,14 @@ export function DetailNavigationProvider({ children }: { children: ReactNode }) 
             <DialogDescription className="leading-relaxed">{t('dtl.nav.desc')}</DialogDescription>
           </div>
           <DialogFooter>
-            <button type="button" className="ws-btn app-btn-danger" onClick={handleConfirmDiscard}>
+            <button type="button" className={wsBtn({ variant: 'danger' })} onClick={handleConfirmDiscard}>
               {t('dtl.nav.discard')}
             </button>
-            <button ref={keepEditingBtnRef} type="button" className="ws-btn" onClick={handleKeepEditing}>
+            <button ref={keepEditingBtnRef} type="button" className={wsBtn()} onClick={handleKeepEditing}>
               {t('dtl.nav.keepEditing')}
             </button>
             {snapshot.canSaveDirty && (
-              <button type="button" className="ws-btn ws-btn-primary" onClick={handleSaveAndLeave}>
+              <button type="button" className={wsBtn({ variant: 'primary' })} onClick={handleSaveAndLeave}>
                 {t('dtl.nav.saveLeave')}
               </button>
             )}

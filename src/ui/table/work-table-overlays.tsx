@@ -15,6 +15,8 @@ import { allowedStatusOptions, type ProjectWorkflowConfig } from '@/shared/workf
 import { useLocale } from '../i18n/locale-context';
 import { CreateItemDialog, type SelectedParentRef } from '../workspace/create-item-dialog';
 import { createQuickCreateDialogBinding, type QuickCreateFallbackState } from '../workspace/required-field-helpers';
+import { cn } from '@/lib/utils';
+import { appField, appLabel, wsAlert, wsBtn, wsDialogBody } from '../workspace/styles';
 import { StatusSelect } from '../workspace/status-select';
 import { BulkActionBar } from './bulk-action-bar';
 import type { BulkEditFieldChoice } from './bulk-edit-dialog';
@@ -202,14 +204,14 @@ export function WorkTableOverlays({
               <DialogHeader>
                 <DialogTitle>{t('tbl.row.remapTitle')}</DialogTitle>
               </DialogHeader>
-              <div className="ws-dialog-body">
+              <div className={wsDialogBody}>
                 {remapError && (
-                  <p role="alert" className="ws-alert m-0">
+                  <p role="alert" className={cn(wsAlert, 'm-0')}>
                     {remapError}
                   </p>
                 )}
-                <div className="app-field">
-                  <span className="app-label">{t('tbl.row.remapTarget', { type: typeLabels[remap.type] })}</span>
+                <div className={appField}>
+                  <span className={appLabel}>{t('tbl.row.remapTarget', { type: typeLabels[remap.type] })}</span>
                   <StatusSelect
                     statuses={allowedStatusOptions(statuses, undefined, remap.type)}
                     value={remap.statusId}
@@ -220,10 +222,10 @@ export function WorkTableOverlays({
                 </div>
               </div>
               <DialogFooter>
-                <button type="button" className="ws-btn" disabled={pending} onClick={onCloseRemap}>
+                <button type="button" className={wsBtn()} disabled={pending} onClick={onCloseRemap}>
                   {t('tbl.row.cancel')}
                 </button>
-                <button type="submit" className="ws-btn ws-btn-primary" disabled={pending}>
+                <button type="submit" className={wsBtn({ variant: 'primary' })} disabled={pending}>
                   {t('tbl.row.confirmRemap')}
                 </button>
               </DialogFooter>

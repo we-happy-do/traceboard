@@ -5,6 +5,8 @@ import { Download } from 'lucide-react';
 import { memo, useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { toast } from 'sonner';
 import { useLocale } from '@/ui/i18n/locale-context';
+import { chartExportBtn } from '@/ui/workspace/styles';
+import { cn } from '@/lib/utils';
 import type { ECElementEvent, ECharts, EChartsCoreOption } from './echarts-setup';
 
 type EChartsModule = typeof import('./echarts-setup');
@@ -204,24 +206,34 @@ export const EChart = memo(function EChart({
   const showInlineExport = Boolean(exportFilename) && !hideExportButton && !loadFailed;
 
   return (
-    <div className={className ? `chart-host ${className}` : 'chart-host'}>
+    <div className={cn('chart-host relative w-full min-w-0 max-w-full', className)}>
       {showInlineExport && (
-        <div className="chart-host-header">
-          <button type="button" className="chart-export-btn" onClick={handleExport}>
+        <div className="mb-2 flex items-center justify-end gap-2">
+          <button type="button" className={chartExportBtn} onClick={handleExport}>
             <Download size={14} strokeWidth={1.75} aria-hidden="true" />
             {t('ins.ch.exportImage')}
           </button>
         </div>
       )}
       {loadFailed ? (
-        <div className="chart-empty flex-col gap-2" role="alert" style={{ height }}>
+        <div
+          className="flex w-full flex-col items-center justify-center gap-2 rounded-[var(--ws-radius-md)] border border-dashed border-border bg-[var(--ws-surface-subtle)] text-[13px] text-muted-foreground"
+          role="alert"
+          style={{ height }}
+        >
           <span>{t('ins.ch.loadFailed')}</span>
-          <button type="button" className="chart-export-btn" onClick={handleRetry}>
+          <button type="button" className={chartExportBtn} onClick={handleRetry}>
             {t('ins.ch.retry')}
           </button>
         </div>
       ) : (
-        <div ref={containerRef} className="chart-canvas" role="img" aria-label={ariaLabel} style={{ height }} />
+        <div
+          ref={containerRef}
+          className="chart-canvas w-full min-w-0 max-w-full overflow-hidden tabular-nums [&_svg]:block [&_svg]:max-w-full"
+          role="img"
+          aria-label={ariaLabel}
+          style={{ height }}
+        />
       )}
     </div>
   );

@@ -2,8 +2,10 @@
 
 import { useId, type ReactNode } from 'react';
 import { DescriptionToggle } from './description-field';
+import { cn } from '@/lib/utils';
 import { RequiredMark } from '@/ui/workspace/required-field-helpers';
 import { useLocale } from '@/ui/i18n/locale-context';
+import * as ds from './styles';
 
 /** `description` stacks description, checklist and attachments; `hierarchy` holds subtasks/links; `activity` holds comments and history. */
 export type DetailTabKey = 'description' | 'hierarchy' | 'activity';
@@ -97,7 +99,7 @@ export function ItemDetailTabs({
         )}
       </div>
       <div
-        className="item-detail-tabpanel has-[>.item-desc-panel:not([hidden])]:pb-0"
+        className={cn(ds.itemDetailTabpanel, 'has-[>.item-desc-panel:not([hidden])]:pb-0')}
         role="tabpanel"
         id={id}
         aria-labelledby={id + '-' + activeTab}
