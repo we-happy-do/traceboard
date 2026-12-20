@@ -220,7 +220,11 @@ export function SettingsNavShell({ items, initialSectionId, autoScrollSectionId,
           );
         })}
       </nav>
-      <div ref={contentRef} data-settings-scroll-container="true" className="h-full min-w-0 overflow-y-auto py-6 pb-12">
+      <div
+        ref={contentRef}
+        data-settings-scroll-container="true"
+        className="-mx-1.5 h-full min-w-0 overflow-y-auto px-1.5 py-6 pb-12"
+      >
         {children}
       </div>
     </div>

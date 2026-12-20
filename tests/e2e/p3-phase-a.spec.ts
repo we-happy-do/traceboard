@@ -128,7 +128,12 @@ test.describe.serial('P3 Phase A comprehensive E2E & zero-overflow suite', () =>
       await page.goto(`${e2e.url}/projects/${projectId}/settings`);
       await page.getByLabel('新状态名称').fill('待验收');
       await page.getByLabel('状态语义').selectOption('started');
-      await page.getByLabel('状态颜色').selectOption('violet');
+      await page.getByRole('button', { name: '状态颜色', exact: true }).click();
+      await page
+        .locator('[data-slot="popover-content"]')
+        .last()
+        .getByRole('button', { name: '罗兰紫', exact: true })
+        .click();
       await page.getByRole('button', { name: '添加状态', exact: true }).click();
 
       const statusRow = page.locator('.mgmt-row').filter({ has: page.locator('input[value="待验收"]') });
