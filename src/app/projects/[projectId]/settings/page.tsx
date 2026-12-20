@@ -16,13 +16,13 @@ import { SettingsActionForm, SettingsSectionProvider } from '@/ui/settings/setti
 import { SettingsNavShell, type SettingsNavItem } from '@/ui/settings/settings-nav-shell';
 import { IterationRowActions, MemberRowActions, StatusRowActions } from '@/ui/settings/settings-row-actions';
 import { WorkflowSettingsPanel } from '@/ui/settings/workflow-settings-panel';
-import { colorLabelKeys } from '@/ui/settings/settings-labels';
+import { StatusColorPicker } from '@/ui/workspace/status-color-picker';
 import { StatusTypeFields } from '@/ui/workspace/status-type-fields';
 import { getTypeLabels } from '@/ui/table/config';
 import { withProjectAccessScope } from '@/server/projects/access';
 import { loadProjectWorkspaceMeta } from '@/server/projects/workspace-meta';
 import type { Iteration } from '@/server/work-items/types';
-import { resolveStatusColor, statusColorOptions } from '@/ui/workspace/status-colors';
+import { resolveStatusColor } from '@/ui/workspace/status-colors';
 import { cn } from '@/lib/utils';
 import * as ms from '@/ui/management/styles';
 import * as ws from '@/ui/workspace/styles';
@@ -306,19 +306,14 @@ export default async function SettingsPage({
                           ))}
                         </select>
                       </label>
-                      <label className={ws.appField}>
-                        <span className="sr-only">{t('set.page.statusColor')}</span>
-                        <select className={ws.appSelect} name="color" defaultValue="">
-                          <option value="">{t('set.page.colorDefault')}</option>
-                          {statusColorOptions.map((c) => (
-                            <option key={c.value} value={c.value}>
-                              {t(colorLabelKeys[c.value])}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <StatusColorPicker ariaLabel={t('set.page.statusColor')} disabled={projectArchived} />
 
-                      <StatusTypeFields key={selectedType} types={selectedType ? [selectedType] : undefined} />
+                      <StatusTypeFields
+                        key={selectedType}
+                        types={selectedType ? [selectedType] : undefined}
+                        disabled={projectArchived}
+                        iconOnly
+                      />
                       <PendingSubmitButton
                         className={ws.wsBtn({ variant: 'primary' }, 'col-span-2 justify-self-start')}
                         pendingLabel={t('set.page.adding')}
@@ -346,23 +341,19 @@ export default async function SettingsPage({
                               />
                               {t(categoryNameKeys[s.category])}
                             </span>
-                            <label className={ws.appField}>
-                              <span className="sr-only">{t('set.page.color')}</span>
-                              <select
-                                key={s.color ?? ''}
-                                className={ws.appSelect}
-                                name="color"
-                                defaultValue={s.color ?? ''}
-                              >
-                                <option value="">{t('set.page.colorDefault')}</option>
-                                {statusColorOptions.map((c) => (
-                                  <option key={c.value} value={c.value}>
-                                    {t(colorLabelKeys[c.value])}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <StatusTypeFields key={s.applicableTypes.join()} types={s.applicableTypes} />
+                            <StatusColorPicker
+                              key={s.color ?? ''}
+                              defaultValue={s.color ?? ''}
+                              category={s.category}
+                              ariaLabel={t('set.page.color')}
+                              disabled={projectArchived}
+                            />
+                            <StatusTypeFields
+                              key={s.applicableTypes.join()}
+                              types={s.applicableTypes}
+                              disabled={projectArchived}
+                              iconOnly
+                            />
                             <PendingSubmitButton
                               className={ws.wsBtn(undefined, 'justify-self-start')}
                               pendingLabel={t('set.common.saving')}

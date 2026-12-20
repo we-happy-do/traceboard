@@ -540,6 +540,25 @@ test.describe.serial('P2 app pages style unification', () => {
       const firstNameBefore = await statusRows.nth(0).getByLabel('状态名').inputValue();
       const secondNameBefore = await statusRows.nth(1).getByLabel('状态名').inputValue();
 
+      // Status name focus ring is not clipped by the status section card, and row action buttons stay on a single line
+      const statusLayout = await statusRows.nth(1).evaluate((row) => {
+        const card = row.closest('#settings-statuses') as HTMLElement;
+        const buttons = Array.from(row.querySelectorAll('.mgmt-actions button')).map((el) =>
+          Math.round(el.getBoundingClientRect().top),
+        );
+        const typeIcons = Array.from(row.querySelectorAll('.ws-status-types label')).map((el) =>
+          Math.round(el.getBoundingClientRect().top),
+        );
+        return {
+          cardOverflowX: getComputedStyle(card).overflowX,
+          distinctActionRows: new Set(buttons).size,
+          distinctTypeRows: new Set(typeIcons).size,
+        };
+      });
+      expect(statusLayout.cardOverflowX).toBe('visible');
+      expect(statusLayout.distinctActionRows).toBe(1);
+      expect(statusLayout.distinctTypeRows).toBe(1);
+
       // Move second status up -> swaps first and second without jumping scroll or focus to top
       const moveUpBtn = statusRows.nth(1).getByRole('button', { name: '上移', exact: true });
       await moveUpBtn.scrollIntoViewIfNeeded();
@@ -589,10 +608,15 @@ test.describe.serial('P2 app pages style unification', () => {
       expect(Math.abs((await getScrollTop()) - scrollBeforeDisabledMember)).toBeLessThanOrEqual(80);
       await expect(memberCard).toBeVisible();
 
-      // Applying a workflow template that updates an existing status's color refreshes its <select> value
+      // Applying a workflow template that updates an existing status's color refreshes its color picker value
       await statusCard.scrollIntoViewIfNeeded();
       const doneRow = page.locator('#settings-statuses ol > li').filter({ has: page.locator('input[value="已完成"]') });
-      await doneRow.getByLabel('颜色').selectOption('rose');
+      await doneRow.getByRole('button', { name: '颜色', exact: true }).click();
+      await page
+        .locator('[data-slot="popover-content"]')
+        .last()
+        .getByRole('button', { name: '珊瑚红', exact: true })
+        .click();
       const saveColorBtn = doneRow.getByRole('button', { name: '保存', exact: true });
       await saveColorBtn.scrollIntoViewIfNeeded();
       const scrollBeforeSaveColor = await getScrollTop();
@@ -610,7 +634,7 @@ test.describe.serial('P2 app pages style unification', () => {
       await expect(page.getByRole('dialog')).toBeHidden();
       await expect(page.locator('#settings-statuses input[value="待开发"]')).toBeVisible();
       await expect(doneRow.locator('.ws-status-pill')).toHaveAttribute('data-status-color', 'emerald');
-      await expect(doneRow.getByLabel('颜色')).toHaveValue('emerald');
+      await expect(doneRow.getByRole('button', { name: '颜色', exact: true })).toHaveAttribute('data-color', 'emerald');
     } finally {
       await ctx.close();
     }

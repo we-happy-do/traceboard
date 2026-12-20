@@ -43,9 +43,9 @@ export const mgmtTransitionList = 'mgmt-transition-list grid min-w-0 gap-3 [&_le
 export const mgmtWorkflowTypes = 'mgmt-workflow-types flex flex-wrap gap-2';
 export const mgmtStatusFilter = 'mgmt-status-filter mb-3';
 export const mgmtStatusGrid =
-  'mgmt-status-grid grid grid-cols-[minmax(0,1fr)_6rem_8rem_10.25rem_3.75rem_12.75rem] items-center gap-x-2 gap-y-1.5 [&_.ws-status-types_legend]:sr-only';
+  'mgmt-status-grid grid grid-cols-[minmax(0,1fr)_6rem_4rem_7rem_3.75rem_13.75rem] items-center gap-x-2 gap-y-1.5 [&_.ws-status-types_legend]:sr-only';
 export const mgmtStatusGridRow =
-  'mgmt-row mgmt-status-grid grid min-w-0 grid-cols-[minmax(0,1fr)_6rem_8rem_10.25rem_3.75rem_12.75rem] items-center gap-x-2 gap-y-1.5 bg-card px-0 py-2 [&_.ws-status-types_legend]:sr-only';
+  'mgmt-row mgmt-status-grid grid min-w-0 grid-cols-[minmax(0,1fr)_6rem_4rem_7rem_3.75rem_13.75rem] items-center gap-x-2 gap-y-1.5 bg-card px-0 py-2 [&_.ws-status-types_legend]:sr-only';
 export const mgmtWorkflowCheck =
   'mgmt-workflow-check inline-flex min-w-0 items-center gap-1.5 text-[14px] [overflow-wrap:anywhere] [&_input]:shrink-0 [&_input]:accent-primary';
 
