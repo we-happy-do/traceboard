@@ -1,11 +1,12 @@
 'use client';
 
-import { Download, ImageOff, X } from 'lucide-react';
+import { Download, Scan, ScanSearch, X } from 'lucide-react';
 import { useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { formatAttachmentSize } from '@/shared/attachments';
+import { ImagePlaceholder } from './image-placeholder';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { wsBtn } from '@/ui/workspace/styles';
 
@@ -19,11 +20,13 @@ export type LightboxImage = {
 function LightboxBody({ image, onClose }: { image: LightboxImage; onClose: () => void }) {
   const { t } = useLocale();
   const [failed, setFailed] = useState(false);
+  const [actualSize, setActualSize] = useState(false);
+  const ScaleIcon = actualSize ? Scan : ScanSearch;
   const label = image.filename ?? (image.alt || t('dtl.img.preview'));
 
   return (
     <>
-      <DialogHeader className="min-w-0">
+      <DialogHeader className="min-w-0 shrink-0">
         <DialogTitle className="min-w-0 truncate">{label}</DialogTitle>
         <button
           type="button"
@@ -34,22 +37,25 @@ function LightboxBody({ image, onClose }: { image: LightboxImage; onClose: () =>
           <X className="size-4" aria-hidden="true" />
         </button>
       </DialogHeader>
-      <div className="flex min-h-[12rem] flex-1 items-center justify-center overflow-auto bg-[var(--ws-surface-subtle)] p-4">
+      <div
+        className="flex min-h-[12rem] overflow-auto overscroll-contain bg-[var(--ws-surface-subtle)] p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        tabIndex={actualSize && !failed ? 0 : undefined}
+      >
         {failed ? (
-          <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-[var(--ws-text-muted)]">
-            <ImageOff className="size-8" aria-hidden="true" />
-            <span>{t('dtl.img.deletedOrFailed')}</span>
-          </div>
+          <ImagePlaceholder message={t('dtl.img.deletedOrFailed')} />
         ) : (
           <img
             src={image.src}
             alt={image.alt || label}
             onError={() => setFailed(true)}
-            className="max-h-[75vh] max-w-full rounded-[var(--ws-radius-sm)] object-contain"
+            className={cn(
+              'm-auto h-auto w-auto shrink-0 rounded-[var(--ws-radius-sm)]',
+              actualSize ? 'max-w-none' : 'max-h-[calc(100dvh-12rem)] max-w-full object-contain',
+            )}
           />
         )}
       </div>
-      <DialogFooter className="flex-wrap justify-between gap-2">
+      <DialogFooter className="shrink-0 flex-wrap justify-between gap-2">
         {image.sizeBytes !== undefined ? (
           <span className="text-xs text-[var(--ws-text-muted)] tabular-nums">
             {formatAttachmentSize(image.sizeBytes)}
@@ -59,14 +65,20 @@ function LightboxBody({ image, onClose }: { image: LightboxImage; onClose: () =>
         )}
         <div className="flex shrink-0 items-center gap-2">
           {!failed && (
-            <a
-              href={`${image.src}?download=1`}
-              download={image.filename}
-              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
-            >
-              <Download className="size-3.5" aria-hidden="true" />
-              {t('dtl.img.download')}
-            </a>
+            <>
+              <Button type="button" variant="outline" size="sm" onClick={() => setActualSize(!actualSize)}>
+                <ScaleIcon className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                {actualSize ? t('dtl.img.fit') : t('dtl.img.actualSize')}
+              </Button>
+              <a
+                href={`${image.src}?download=1`}
+                download={image.filename}
+                className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+              >
+                <Download className="size-3.5" aria-hidden="true" />
+                {t('dtl.img.download')}
+              </a>
+            </>
           )}
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             {t('dtl.close')}

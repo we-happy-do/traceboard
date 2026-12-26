@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Copy, ImageOff } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import {
   createContext,
   isValidElement,
@@ -14,6 +14,7 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { parseSameProjectAttachmentUrl } from '@/shared/attachments';
 import type { Id } from '@/shared/contracts';
+import { ImagePlaceholder } from './image-placeholder';
 import { useLocale } from '@/ui/i18n/locale-context';
 import * as ids from './styles';
 
@@ -374,10 +375,7 @@ export function AttachmentInlineImage({
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   if (failedSrc === src || deletedUrls?.has(src.toLowerCase())) {
     return (
-      <span className="my-1.5 inline-flex items-center gap-1.5 rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-surface-subtle)] px-2.5 py-1.5 text-xs text-[var(--ws-text-muted)]">
-        <ImageOff className="size-3.5 shrink-0" aria-hidden="true" />
-        <span>{alt ? t('dtl.md.deletedImageAlt', { alt }) : t('dtl.img.deletedOrFailed')}</span>
-      </span>
+      <ImagePlaceholder inline message={alt ? t('dtl.md.deletedImageAlt', { alt }) : t('dtl.img.deletedOrFailed')} />
     );
   }
   const sizeClass = compact ? 'max-h-[200px]' : 'max-h-[360px]';
@@ -386,6 +384,7 @@ export function AttachmentInlineImage({
       src={src}
       alt={alt}
       loading="lazy"
+      decoding="async"
       onError={() => setFailedSrc(src)}
       className={`block ${sizeClass} max-w-full rounded-[var(--ws-radius-sm)] border border-[var(--ws-border)] bg-[var(--ws-surface-subtle)] object-contain`}
     />
@@ -396,7 +395,7 @@ export function AttachmentInlineImage({
       type="button"
       onClick={() => onPreviewImage({ src, alt })}
       aria-label={alt ? t('dtl.md.viewLargeAlt', { alt }) : t('dtl.md.viewLarge')}
-      className="my-1.5 inline-block max-w-full cursor-zoom-in rounded-[var(--ws-radius-sm)] border-0 bg-transparent p-0 text-left align-middle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ws-primary)]"
+      className="my-1.5 inline-block max-w-full cursor-zoom-in hover:[&_img]:border-primary rounded-[var(--ws-radius-sm)] border-0 bg-transparent p-0 text-left align-middle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ws-primary)]"
     >
       {imgElement}
     </button>

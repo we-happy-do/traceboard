@@ -18,7 +18,7 @@ export const itemRailLabel = 'item-rail-label text-[11px] leading-[1.3] font-med
 export const itemDetailDescTextarea = 'item-detail-desc-textarea h-full min-h-[180px] resize-none leading-[1.6]';
 export const itemDetailHint = 'item-detail-hint text-[12px] text-muted-foreground';
 export const itemReadonlyValue =
-  'item-readonly-value flex min-h-8 items-center rounded-[var(--ws-radius-sm)] border border-border bg-card px-2.5 py-1 text-[12px] font-medium text-foreground [overflow-wrap:anywhere]';
+  'item-readonly-value flex min-h-8 items-center gap-1.5 rounded-[var(--ws-radius-sm)] border border-border bg-card px-2.5 py-1 text-[12px] font-medium text-foreground [overflow-wrap:anywhere]';
 export const itemReadonlyMeta = 'item-readonly-meta text-[12px] whitespace-nowrap text-muted-foreground tabular-nums';
 export const itemArchiveNote = 'item-archive-note m-0 text-xs leading-normal text-[var(--ws-text-secondary)]';
 export const itemArchiveWarning =
@@ -38,7 +38,7 @@ export const itemDrawerHeader =
 export const itemDrawerHeaderLeft = 'item-drawer-header-left flex min-w-0 flex-wrap items-center gap-2';
 export const itemDrawerHeaderRight = 'item-drawer-header-right flex shrink-0 items-center gap-2';
 export const itemDrawerTypeChip =
-  'item-drawer-type-chip inline-flex h-[22px] items-center rounded-full border border-border bg-[var(--ws-surface-subtle)] px-2 text-[12px] font-medium text-[var(--ws-text-secondary)] data-[item-type=requirement]:border-[var(--ws-violet-border)] data-[item-type=requirement]:bg-[var(--ws-violet-bg)] data-[item-type=requirement]:text-[var(--ws-violet-fg)] data-[item-type=defect]:border-danger-border data-[item-type=defect]:bg-danger-surface data-[item-type=defect]:text-destructive';
+  'item-drawer-type-chip inline-flex h-[22px] items-center gap-1 rounded-full border border-border bg-[var(--ws-surface-subtle)] px-2 text-[12px] font-medium text-[var(--ws-text-secondary)] data-[item-type=requirement]:border-[var(--ws-violet-border)] data-[item-type=requirement]:bg-[var(--ws-violet-bg)] data-[item-type=requirement]:text-[var(--ws-violet-fg)] data-[item-type=defect]:border-danger-border data-[item-type=defect]:bg-danger-surface data-[item-type=defect]:text-destructive';
 export const itemDrawerOpenLink =
   'item-drawer-open-link inline-flex h-9 items-center gap-[5px] rounded-[var(--ws-radius-sm)] border border-border bg-card px-3 text-[13px] font-medium whitespace-nowrap text-[var(--ws-text-secondary)] no-underline hover:border-[var(--ws-border-strong)] hover:bg-[var(--ws-surface-subtle)] hover:text-foreground';
 export const itemDrawerClose = 'item-drawer-close size-9 p-0 text-[16px] leading-none';

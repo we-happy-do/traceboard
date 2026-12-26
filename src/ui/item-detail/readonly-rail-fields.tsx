@@ -1,5 +1,7 @@
 'use client';
 
+import type { ReactNode } from 'react';
+import { ItemTypeIcon, PriorityIcon } from '@/ui/workspace/item-icons';
 import type { WorkItem } from '@/shared/work-item-types';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { getColumnLabels, getPriorityLabelsT, getTypeLabelsT } from '@/ui/table/config';
@@ -30,11 +32,23 @@ export function ReadonlyRailFields({
   const { t } = useLocale();
   const columns = getColumnLabels(t);
   const unset = t('dtl.cf.unset');
-  const rows: ReadonlyArray<readonly [string, string, string?]> = [
+  const rows: ReadonlyArray<readonly [string, ReactNode, string?]> = [
     [t('dtl.ed.status'), stageName ?? t('dtl.ed.unknownStatus')],
-    [t('dtl.ed.priority'), getPriorityLabelsT(t)[item.priority]],
+    [
+      t('dtl.ed.priority'),
+      <>
+        <PriorityIcon priority={item.priority} />
+        {getPriorityLabelsT(t)[item.priority]}
+      </>,
+    ],
     [t('dtl.ed.assignee'), assigneeLabel],
-    [t('dtl.ed.type'), getTypeLabelsT(t)[item.type]],
+    [
+      t('dtl.ed.type'),
+      <>
+        <ItemTypeIcon type={item.type} />
+        {getTypeLabelsT(t)[item.type]}
+      </>,
+    ],
     [columns.startDate, item.startDate ?? unset],
     [columns.dueDate, item.dueDate ?? unset],
     [

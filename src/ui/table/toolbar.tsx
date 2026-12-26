@@ -1,7 +1,7 @@
 'use client';
 
 import { statusLabel } from '@/shared/i18n/status';
-import { Columns3, Download, ListFilter, MoreHorizontal, Search, X } from 'lucide-react';
+import { Columns3, Download, SlidersHorizontal, MoreHorizontal, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { useQueryStates } from 'nuqs';
 import { useState, useTransition } from 'react';
@@ -277,7 +277,7 @@ export function TableToolbar({
             <WorkspacePopover
               key={`${href}:${selectedView ? `${selectedView.id}:${selectedView.name}` : 'default-view'}`}
               label={t('tbl.tb.views')}
-              icon={<Columns3 size={14} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Columns3 size={16} strokeWidth={1.75} aria-hidden="true" />}
               disabled={isQueryPending}
             >
               {(close) => (
@@ -324,7 +324,7 @@ export function TableToolbar({
                     onClick={clearSearch}
                     className="absolute right-1.5 inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    <X size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <X size={14} strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 )}
               </span>
@@ -345,7 +345,7 @@ export function TableToolbar({
             <WorkspacePopover
               iconOnly
               label={t('tbl.tb.filter')}
-              icon={<ListFilter size={15} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />}
               badge={activeFilterCount}
               onDismiss={() => setFilterDraft(cloneFilters(config.filters))}
             >
@@ -461,7 +461,7 @@ export function TableToolbar({
             <WorkspacePopover
               iconOnly
               label={t('tbl.tb.more')}
-              icon={<MoreHorizontal size={15} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<MoreHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />}
               align="right"
               onDismiss={() => setColumnsDraft(cloneColumns(config))}
             >
@@ -576,7 +576,7 @@ export function TableToolbar({
                       }}
                       className={menuLinkClass}
                     >
-                      <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <Download size={16} strokeWidth={1.75} aria-hidden="true" />
                       {t('tbl.tb.exportCsv')}
                     </a>
                     {!archived && (

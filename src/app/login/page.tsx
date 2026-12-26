@@ -3,6 +3,7 @@ import { SignInForm } from './forms';
 import { currentSession } from '@/actions/session';
 import { getRequestLocale } from '@/app/locale';
 import { translate } from '@/shared/i18n';
+import { BrandMark } from '@/ui/brand-mark';
 import { LocaleSwitcher } from '@/ui/i18n/locale-switcher';
 import * as ws from '@/ui/workspace/styles';
 
@@ -18,6 +19,7 @@ export default async function LoginPage() {
       </div>
       <main className={ws.appAuthCard}>
         <div className={ws.appAuthHeader}>
+          <BrandMark size={40} className="mb-4" />
           <h1 className={ws.appAuthTitle}>{translate(locale, 'auth.loginTitle')}</h1>
           <p className={ws.appAuthSubtitle}>{translate(locale, 'auth.loginSubtitle')}</p>
         </div>

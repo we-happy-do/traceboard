@@ -167,7 +167,7 @@ export function TimelineToolbar({
                   onClick={clearSearch}
                   className="absolute right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
-                  <X size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <X size={14} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               )}
             </span>
@@ -180,7 +180,7 @@ export function TimelineToolbar({
 
           <WorkspacePopover
             label={t('ins.tl.filter')}
-            icon={<SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />}
+            icon={<SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />}
             badge={activeFilterCount}
             onDismiss={() => setFilterDraft(cloneFilters(config.filters))}
           >
@@ -372,9 +372,9 @@ export function TimelineToolbar({
                   )}
                 >
                   {option.value === 'hierarchy' ? (
-                    <ListTree size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <ListTree size={14} strokeWidth={1.75} aria-hidden="true" />
                   ) : (
-                    <Users size={13} strokeWidth={1.75} aria-hidden="true" />
+                    <Users size={14} strokeWidth={1.75} aria-hidden="true" />
                   )}
                   <span>{t(option.labelKey)}</span>
                 </button>
@@ -415,7 +415,7 @@ export function TimelineToolbar({
             title={hasTodayInViewport ? t('ins.tl.scrollToday') : t('ins.tl.noTodayInRange')}
             onClick={onScrollToday}
           >
-            <Crosshair size={14} strokeWidth={1.75} aria-hidden="true" />
+            <Crosshair size={16} strokeWidth={1.75} aria-hidden="true" />
             <span>{t('ins.tl.today')}</span>
           </button>
 

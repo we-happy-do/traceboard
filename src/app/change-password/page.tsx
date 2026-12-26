@@ -1,3 +1,4 @@
+import { BrandMark } from '@/ui/brand-mark';
 import { LocaleSwitcher } from '@/ui/i18n/locale-switcher';
 import { redirect } from 'next/navigation';
 import { ChangePasswordForm } from '../login/forms';
@@ -16,6 +17,7 @@ export default async function ChangePasswordPage() {
     <div className={ws.appAuthShell}>
       <main className={ws.appAuthCard}>
         <div className={ws.appAuthHeader}>
+          <BrandMark size={40} className="mb-4" />
           <h1 className={ws.appAuthTitle}>{translate(locale, 'shl.pj.cpTitle')}</h1>
           <p className={ws.appAuthSubtitle}>{translate(locale, 'shl.pj.cpSubtitle')}</p>
         </div>

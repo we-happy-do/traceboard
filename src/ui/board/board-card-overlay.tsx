@@ -1,5 +1,6 @@
 'use client';
 
+import { ItemTypeIcon, PriorityIcon } from '@/ui/workspace/item-icons';
 import { GripVertical } from 'lucide-react';
 import type { ProjectRef } from '@/server/projects/access';
 import { formatDays, type BoardCard, type CardFieldPrefs } from '@/shared/board-model';
@@ -57,11 +58,13 @@ export function BoardCardOverlay({
         <div className={bs.cardBadges}>
           {cardFields.type && (
             <span className={bs.chipType} data-item-type={item.type}>
+              <ItemTypeIcon type={item.type} />
               {getTypeLabels(locale)[item.type]}
             </span>
           )}
           {cardFields.priority && (
             <span className={bs.chipPriority} data-priority={item.priority}>
+              <PriorityIcon priority={item.priority} />
               {getPriorityLabels(locale)[item.priority]}
             </span>
           )}

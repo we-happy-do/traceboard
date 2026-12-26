@@ -1,7 +1,6 @@
 'use client';
 
 import { PriorityIcon } from './item-icons';
-import { priorityDotClass } from './status-colors';
 import { ChevronDown } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
@@ -55,27 +54,15 @@ export function PrioritySelect({
         : 'h-9 w-full text-[13px]',
     className,
   );
-  function renderMarker(item: Priority) {
-    return iconOnly ? (
-      <PriorityIcon priority={item} />
-    ) : (
-      <span
-        className={cn('size-2 shrink-0 rounded-full', priorityDotClass[item])}
-        data-priority={item}
-        aria-hidden="true"
-      />
-    );
-  }
-
   const triggerInner = value ? (
     iconOnly ? (
       <span className="inline-flex items-center justify-center">
-        {renderMarker(value)}
+        <PriorityIcon priority={value} />
         <span className="sr-only">{currentLabel}</span>
       </span>
     ) : (
-      <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-        {renderMarker(value)}
+      <span data-priority={value} className="inline-flex min-w-0 items-center gap-1.5 truncate">
+        <PriorityIcon priority={value} />
         <span className="truncate">{currentLabel}</span>
       </span>
     )
@@ -174,7 +161,7 @@ export function PrioritySelect({
           {priorityOrder.map((p) => (
             <SelectItem key={p} value={p}>
               <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-                {renderMarker(p)}
+                <PriorityIcon priority={p} />
                 <span className="truncate">{getPriorityLabelsT(t)[p]}</span>
               </span>
             </SelectItem>

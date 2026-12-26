@@ -28,9 +28,9 @@ export function GroupCollapseToggle({ anyExpanded, onToggle }: GroupCollapseTogg
       onClick={() => onToggle(!anyExpanded)}
     >
       {anyExpanded ? (
-        <FoldVertical size={15} strokeWidth={1.75} aria-hidden="true" />
+        <FoldVertical size={16} strokeWidth={1.75} aria-hidden="true" />
       ) : (
-        <UnfoldVertical size={15} strokeWidth={1.75} aria-hidden="true" />
+        <UnfoldVertical size={16} strokeWidth={1.75} aria-hidden="true" />
       )}
     </button>
   );
@@ -57,9 +57,9 @@ export function ParentCollapseToggle({ anyExpanded, disabled = false, onToggle }
       onClick={() => onToggle(!anyExpanded)}
     >
       {anyExpanded ? (
-        <ListCollapse size={15} strokeWidth={1.75} aria-hidden="true" />
+        <ListCollapse size={16} strokeWidth={1.75} aria-hidden="true" />
       ) : (
-        <ListTree size={15} strokeWidth={1.75} aria-hidden="true" />
+        <ListTree size={16} strokeWidth={1.75} aria-hidden="true" />
       )}
     </button>
   );

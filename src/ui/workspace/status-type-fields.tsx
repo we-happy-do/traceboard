@@ -39,12 +39,13 @@ export function StatusTypeFields({
               defaultChecked={types.includes(type)}
               className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
             />
-            <ItemTypeIcon type={type} className="opacity-35 transition-opacity peer-checked:opacity-100" />
+            <ItemTypeIcon type={type} className="peer-[:not(:checked)]:text-muted-foreground" />
             <span className="sr-only">{labels[type]}</span>
           </label>
         ) : (
           <label key={type}>
             <input type="checkbox" name="applicableTypes" value={type} defaultChecked={types.includes(type)} />
+            <ItemTypeIcon type={type} />
             {labels[type]}
           </label>
         ),

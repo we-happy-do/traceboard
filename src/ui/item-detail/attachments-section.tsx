@@ -1,6 +1,6 @@
 'use client';
 
-import { Download, FileText, ImageOff, Trash2, Upload, X } from 'lucide-react';
+import { Download, FileText, Trash2, Upload, X } from 'lucide-react';
 import { useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { deleteAttachmentAction } from '@/actions/attachments';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { cn } from '@/lib/utils';
 import { ATTACHMENT_MAX_COUNT_PER_ITEM, formatAttachmentSize, type WorkItemAttachment } from '@/shared/attachments';
 import type { Id } from '@/shared/contracts';
+import { ImagePlaceholder } from './image-placeholder';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { LocalTime } from '@/ui/reporting/local-time';
 import { notifySuccess } from '@/ui/workspace/toast';
@@ -57,21 +58,20 @@ function AttachmentThumbnail({
           sizeBytes: attachment.sizeBytes,
         })
       }
-      aria-label={t('dtl.att.previewImage', { name: attachment.filename })}
-      className="relative flex aspect-[4/3] w-full cursor-zoom-in items-center justify-center overflow-hidden border-0 bg-[var(--ws-surface)] p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ws-primary)]"
+      aria-label={failed ? undefined : t('dtl.att.previewImage', { name: attachment.filename })}
+      disabled={failed || !onPreview}
+      className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden border-0 bg-[var(--ws-surface-subtle)] p-1.5 enabled:cursor-zoom-in enabled:hover:bg-[var(--ws-surface-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
     >
       {failed ? (
-        <span className="flex flex-col items-center gap-1 px-2 text-center text-xs text-[var(--ws-text-muted)]">
-          <ImageOff className="size-5" aria-hidden="true" />
-          <span>{t('dtl.att.imageFailed')}</span>
-        </span>
+        <ImagePlaceholder message={t('dtl.att.imageFailed')} />
       ) : (
         <img
           src={attachment.url}
           alt={attachment.filename}
           loading="lazy"
           onError={() => setFailedUrl(attachment.url)}
-          className="h-full w-full object-cover"
+          decoding="async"
+          className="h-full w-full object-contain"
         />
       )}
     </button>

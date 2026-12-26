@@ -56,7 +56,7 @@ export function GroupConfigPopover({
     <WorkspacePopover
       iconOnly
       label={t('tbl.tb.group')}
-      icon={<Layers size={15} strokeWidth={1.75} aria-hidden="true" />}
+      icon={<Layers size={16} strokeWidth={1.75} aria-hidden="true" />}
       badge={groupBy.length}
       onDismiss={() => setGroupDraft([...groupBy])}
     >
@@ -172,7 +172,7 @@ export function SortConfigPopover({ configKey, sort, builtinColumns, columnLabel
     <WorkspacePopover
       iconOnly
       label={t('tbl.tb.sort')}
-      icon={<ArrowUpDown size={15} strokeWidth={1.75} aria-hidden="true" />}
+      icon={<ArrowUpDown size={16} strokeWidth={1.75} aria-hidden="true" />}
       badge={sort.length}
       onDismiss={() => setSortDraft(sort.map((s) => ({ ...s })))}
     >

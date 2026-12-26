@@ -172,7 +172,7 @@ export function ProjectsHome({ projects }: ProjectsHomeProps) {
                 onClick={() => setQuery('')}
                 className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-[var(--ws-text-secondary)] hover:bg-[var(--ws-bg)] hover:text-[var(--ws-text)]"
               >
-                <X size={13} strokeWidth={1.75} aria-hidden="true" />
+                <X size={14} strokeWidth={1.75} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -190,7 +190,7 @@ export function ProjectsHome({ projects }: ProjectsHomeProps) {
               onClick={() => setViewMode('card')}
               className="inline-flex h-7 w-8 items-center justify-center rounded-[var(--ws-radius-sm)] text-[var(--ws-text-secondary)] transition-colors hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs"
             >
-              <LayoutGrid size={15} strokeWidth={1.75} aria-hidden="true" />
+              <LayoutGrid size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -200,7 +200,7 @@ export function ProjectsHome({ projects }: ProjectsHomeProps) {
               onClick={() => setViewMode('list')}
               className="inline-flex h-7 w-8 items-center justify-center rounded-[var(--ws-radius-sm)] text-[var(--ws-text-secondary)] transition-colors hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs"
             >
-              <List size={15} strokeWidth={1.75} aria-hidden="true" />
+              <List size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -297,7 +297,7 @@ export function ProjectsHome({ projects }: ProjectsHomeProps) {
 
                   <div className="flex items-center justify-between gap-2 border-t border-[var(--ws-border)] px-4 py-2 text-xs text-muted-foreground">
                     <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap tabular-nums">
-                      <Users size={13} strokeWidth={1.75} aria-hidden="true" />
+                      <Users size={14} strokeWidth={1.75} aria-hidden="true" />
                       <span>{t('projects.membersCount', { count: project.memberCount })}</span>
                     </span>
                     <ProjectQuickTabs projectId={project.id} />

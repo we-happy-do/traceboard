@@ -72,21 +72,21 @@ export function ProjectQuickTabs({ projectId }: { projectId: string }) {
         href={`/projects/${projectId}?tab=table`}
         className="inline-flex items-center gap-1 rounded-[var(--ws-radius-sm)] px-2 py-1 text-xs text-[var(--ws-text-secondary)] no-underline transition-colors hover:bg-[var(--ws-surface-hover)] hover:text-foreground"
       >
-        <Table2 size={13} strokeWidth={1.75} aria-hidden="true" />
+        <Table2 size={14} strokeWidth={1.75} aria-hidden="true" />
         <span>{t('projects.tabTable')}</span>
       </Link>
       <Link
         href={`/projects/${projectId}?tab=board`}
         className="inline-flex items-center gap-1 rounded-[var(--ws-radius-sm)] px-2 py-1 text-xs text-[var(--ws-text-secondary)] no-underline transition-colors hover:bg-[var(--ws-surface-hover)] hover:text-foreground"
       >
-        <Kanban size={13} strokeWidth={1.75} aria-hidden="true" />
+        <Kanban size={14} strokeWidth={1.75} aria-hidden="true" />
         <span>{t('projects.tabBoard')}</span>
       </Link>
       <Link
         href={`/projects/${projectId}?tab=timeline`}
         className="inline-flex items-center gap-1 rounded-[var(--ws-radius-sm)] px-2 py-1 text-xs text-[var(--ws-text-secondary)] no-underline transition-colors hover:bg-[var(--ws-surface-hover)] hover:text-foreground"
       >
-        <GanttChart size={13} strokeWidth={1.75} aria-hidden="true" />
+        <GanttChart size={14} strokeWidth={1.75} aria-hidden="true" />
         <span>{t('projects.tabTimeline')}</span>
       </Link>
     </div>

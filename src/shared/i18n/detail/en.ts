@@ -38,6 +38,8 @@ export const en: Record<keyof typeof zh, string> = {
   'dtl.img.preview': 'Image preview',
   'dtl.img.closePreview': 'Close preview',
   'dtl.img.deletedOrFailed': 'Image was deleted or failed to load',
+  'dtl.img.actualSize': 'Actual size',
+  'dtl.img.fit': 'Fit to window',
   'dtl.img.download': 'Download',
   'dtl.close': 'Close',
   'dtl.fileError': '{name}: {error}',

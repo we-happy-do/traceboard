@@ -1,7 +1,6 @@
 'use client';
 
 import { ItemTypeIcon } from './item-icons';
-import { itemTypeDotClass } from './status-colors';
 import { ChevronDown } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
@@ -55,27 +54,15 @@ export function ItemTypeSelect({
         : 'h-9 w-full text-[13px]',
     className,
   );
-  function renderMarker(item: ItemType) {
-    return iconOnly ? (
-      <ItemTypeIcon type={item} />
-    ) : (
-      <span
-        className={cn('size-2 shrink-0 rounded-[2px]', itemTypeDotClass[item])}
-        data-item-type={item}
-        aria-hidden="true"
-      />
-    );
-  }
-
   const triggerInner = value ? (
     iconOnly ? (
       <span className="inline-flex items-center justify-center">
-        {renderMarker(value)}
+        <ItemTypeIcon type={value} />
         <span className="sr-only">{currentLabel}</span>
       </span>
     ) : (
-      <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-        {renderMarker(value)}
+      <span data-item-type={value} className="inline-flex min-w-0 items-center gap-1.5 truncate">
+        <ItemTypeIcon type={value} />
         <span className="truncate">{currentLabel}</span>
       </span>
     )
@@ -174,7 +161,7 @@ export function ItemTypeSelect({
           {itemTypeOrder.map((itemType) => (
             <SelectItem key={itemType} value={itemType}>
               <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-                {renderMarker(itemType)}
+                <ItemTypeIcon type={itemType} />
                 <span className="truncate">{getTypeLabelsT(t)[itemType]}</span>
               </span>
             </SelectItem>
