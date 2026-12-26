@@ -73,7 +73,8 @@ import {
   hasRequiredFields,
   type QuickCreateFallbackState,
 } from '../workspace/required-field-helpers';
-import { priorityDotClass, resolveStatusColor } from '../workspace/status-colors';
+import { ItemTypeIcon, PriorityIcon } from '@/ui/workspace/item-icons';
+import { resolveStatusColor } from '../workspace/status-colors';
 import { StatusSelect } from '../workspace/status-select';
 import { notifySuccess, notifyWarning } from '../workspace/toast';
 import { BoardCardOverlay } from './board-card-overlay';
@@ -808,10 +809,7 @@ function Card({
           <div className={bs.cardMetaRight}>
             {cardFields.priority && (
               <span className={bs.chipPriority} data-priority={item.priority}>
-                <span
-                  className={`inline-block size-1.5 shrink-0 rounded-full ${priorityDotClass[item.priority]}`}
-                  aria-hidden="true"
-                />
+                <PriorityIcon priority={item.priority} />
                 {localizedPriorities[item.priority]}
               </span>
             )}
@@ -851,6 +849,7 @@ function Card({
         <div className={bs.cardBadges}>
           {cardFields.type && (
             <span className={bs.chipType} data-item-type={item.type}>
+              <ItemTypeIcon type={item.type} />
               {localizedTypes[item.type]}
             </span>
           )}

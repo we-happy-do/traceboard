@@ -10,13 +10,12 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
-import { cn } from '@/lib/utils';
 import type { ProjectMember } from '@/server/projects/access';
 import type { Id, ItemType, Priority, Scope } from '@/shared/contracts';
 import type { Status } from '@/shared/work-item-types';
 import { statusLabel } from '@/shared/i18n/status';
 import { useLocale } from '../i18n/locale-context';
-import { itemTypeDotClass, priorityDotClass } from '../workspace/status-colors';
+import { ItemTypeIcon, PriorityIcon } from '@/ui/workspace/item-icons';
 import { resolveStatusColor } from '../workspace/status-colors';
 import { getPriorityLabelsT, getTypeLabelsT } from './config';
 import type { InactiveCurrentStatus, MoveScopeTarget } from './row-context-menu-model';
@@ -152,7 +151,7 @@ export function PrioritySubmenu({
         <DropdownMenuRadioGroup value={value} onValueChange={(next) => next && onSelect(next as Priority)}>
           {priorityOrder.map((p) => (
             <DropdownMenuRadioItem key={p} value={p} disabled={pending}>
-              <span className={cn('size-2 shrink-0 rounded-full', priorityDotClass[p])} aria-hidden="true" />
+              <PriorityIcon priority={p} />
               {priorityLabels[p]}
             </DropdownMenuRadioItem>
           ))}
@@ -186,7 +185,7 @@ export function TypeSubmenu({
         <DropdownMenuRadioGroup value={value} onValueChange={(next) => next && onSelect(next as ItemType)}>
           {itemTypeOrder.map((ty) => (
             <DropdownMenuRadioItem key={ty} value={ty} disabled={pending}>
-              <span className={cn('size-2 shrink-0 rounded-[2px]', itemTypeDotClass[ty])} aria-hidden="true" />
+              <ItemTypeIcon type={ty} />
               {typeLabels[ty]}
             </DropdownMenuRadioItem>
           ))}

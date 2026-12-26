@@ -100,10 +100,11 @@ test.describe.serial('P7A: 工作项附件上传、粘贴截图、灯箱预览�
     const attachmentsCard = drawer.getByRole('region', { name: '附件', exact: true });
     await expect(attachmentsCard).toContainText('0 / 30');
 
-    // 1a. Upload valid 1x1 PNG and .txt log file via 附件 file input
+    // 用测试页面自身的截图验证缩放与滚动，避免提交二进制样本。
+    const screenshot = await page.screenshot();
     const txtContent = '2026-12-09T10:00:00Z ERROR timeout\n2026-12-09T10:00:01Z INFO retried\n';
     await attachmentsCard.getByLabel('选择上传附件文件').setInputFiles([
-      { name: 'thumb.png', mimeType: 'image/png', buffer: VALID_1X1_PNG },
+      { name: 'thumb.png', mimeType: 'image/png', buffer: screenshot },
       { name: 'build.txt', mimeType: 'text/plain', buffer: Buffer.from(txtContent, 'utf8') },
     ]);
 
@@ -111,6 +112,7 @@ test.describe.serial('P7A: 工作项附件上传、粘贴截图、灯箱预览�
     const thumbButton = attachmentsCard.getByRole('button', { name: '预览图片 thumb.png' });
     await expect(thumbButton).toBeVisible();
     await expectImageLoaded(thumbButton.locator('img'));
+    await expect(thumbButton.locator('img')).toHaveCSS('object-fit', 'contain');
 
     await expect(attachmentsCard).toContainText('build.txt');
     const txtDownloadLink = attachmentsCard.getByRole('link', { name: '下载 build.txt' });
@@ -128,7 +130,22 @@ test.describe.serial('P7A: 工作项附件上传、粘贴截图、灯箱预览�
     await thumbButton.click();
     const lightbox = page.getByRole('dialog', { name: 'thumb.png' });
     await expect(lightbox).toBeVisible();
-    await expectImageLoaded(lightbox.locator('img'));
+    const preview = lightbox.locator('img');
+    await expectImageLoaded(preview);
+    const surface = preview.locator('..');
+    const fits = () => surface.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight);
+    await expect.poll(fits).toBe(true);
+    const actualSize = lightbox.getByRole('button', { name: '原始尺寸' });
+    await actualSize.press('Enter');
+    await expect(preview).toHaveCSS('width', '1280px');
+    await expect(preview).toHaveCSS('height', '800px');
+    await expect.poll(fits).toBe(false);
+    await expect(lightbox.getByRole('link', { name: '下载' })).toBeInViewport();
+    await surface.press('ArrowRight');
+    await expect.poll(() => surface.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    await lightbox.getByRole('button', { name: '适应窗口' }).press('Space');
+    await expect.poll(fits).toBe(true);
+    await expectNoOverflow(page);
 
     await page.keyboard.press('Escape');
     await expect(lightbox).toHaveCount(0);

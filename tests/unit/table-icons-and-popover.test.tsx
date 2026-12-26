@@ -46,8 +46,25 @@ describe('Task 2: iconified enum controls, decluttered cells, and iconOnly Works
   it('renders PriorityIcon and ItemTypeIcon with data attributes and approved tokens', () => {
     const { container, rerender } = render(<PriorityIcon priority="urgent" />);
     expect(container.querySelector('[data-priority-icon="urgent"][aria-hidden="true"]')).not.toBeNull();
-    rerender(<ItemTypeIcon type="defect" />);
-    expect(container.querySelector('[data-item-type-icon="defect"][aria-hidden="true"]')).not.toBeNull();
+    for (const [priority, count] of [
+      ['low', 1],
+      ['normal', 2],
+      ['high', 3],
+    ] as const) {
+      rerender(<PriorityIcon priority={priority} />);
+      const icon = container.querySelector(`[data-priority-icon="${priority}"][aria-hidden="true"]`);
+      expect(icon?.querySelectorAll('rect:not(.text-border)')).toHaveLength(count);
+    }
+    for (const [type, shape] of [
+      ['task', 'check-square'],
+      ['defect', 'bug'],
+      ['requirement', 'bookmark'],
+    ] as const) {
+      rerender(<ItemTypeIcon type={type} />);
+      expect(container.querySelector(`[data-item-type-icon="${type}"][aria-hidden="true"]`)).toHaveClass(
+        `lucide-${shape}`,
+      );
+    }
   });
 
   it('renders PrioritySelect iconOnly with tooltip + sr-only and preserves non-table text mode', () => {
@@ -74,7 +91,7 @@ describe('Task 2: iconified enum controls, decluttered cells, and iconOnly Works
       <PrioritySelect lazy value="urgent" ariaLabel="优先级" onValueChange={vi.fn()} />,
     );
     expect(rNorm.container.textContent).toContain('紧急');
-    expect(rNorm.container.querySelector('[data-priority="urgent"]')).not.toBeNull();
+    expect(rNorm.container.querySelector('[data-priority="urgent"] [data-priority-icon="urgent"]')).not.toBeNull();
     expect(rNorm.container.querySelector('[data-slot="select-caret"]')).not.toBeNull();
     expect(rNorm.container.querySelector('span.sr-only')).toBeNull();
   });
@@ -103,7 +120,7 @@ describe('Task 2: iconified enum controls, decluttered cells, and iconOnly Works
       <ItemTypeSelect lazy value="defect" ariaLabel="类型" onValueChange={vi.fn()} />,
     );
     expect(rNorm.container.textContent).toContain('缺陷');
-    expect(rNorm.container.querySelector('[data-item-type="defect"]')).not.toBeNull();
+    expect(rNorm.container.querySelector('[data-item-type="defect"] [data-item-type-icon="defect"]')).not.toBeNull();
     expect(rNorm.container.querySelector('[data-slot="select-caret"]')).not.toBeNull();
   });
 

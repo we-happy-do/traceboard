@@ -130,6 +130,13 @@ test.describe.serial('P2 app pages style unification', () => {
     const authCard = page.locator('.app-auth-card');
     await expect(authCard).toBeVisible();
 
+    await expect(authCard.locator('.app-auth-header svg[aria-hidden="true"]')).toBeVisible();
+    const iconUrl = await page.locator('link[rel="icon"][type="image/png"]').first().getAttribute('href');
+    expect(iconUrl).toBeTruthy();
+    const icon = await page.request.get(new URL(iconUrl!, page.url()).href);
+    expect(icon.ok()).toBe(true);
+    expect(icon.headers()['content-type']).toContain('image/png');
+
     const cardBox = await authCard.boundingBox();
     expect(cardBox).not.toBeNull();
     expect(cardBox!.width).toBeLessThanOrEqual(440);

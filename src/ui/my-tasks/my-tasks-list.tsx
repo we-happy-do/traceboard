@@ -1,5 +1,6 @@
 'use client';
 
+import { ItemTypeIcon, PriorityIcon } from '@/ui/workspace/item-icons';
 import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, type MouseEvent } from 'react';
@@ -162,9 +163,10 @@ export function MyTasksList({
             {row.projectCode}-{row.number}
           </span>
           <span
-            className="shrink-0 text-[12px] whitespace-nowrap text-[var(--ws-text-secondary)] data-[item-type=defect]:font-semibold data-[item-type=defect]:text-destructive data-[item-type=requirement]:text-[var(--ws-violet-fg)]"
+            className="inline-flex shrink-0 items-center gap-1 text-[12px] whitespace-nowrap text-[var(--ws-text-secondary)] data-[item-type=defect]:font-semibold data-[item-type=defect]:text-destructive data-[item-type=requirement]:text-[var(--ws-violet-fg)]"
             data-item-type={row.type}
           >
+            <ItemTypeIcon type={row.type} />
             {getTypeLabelsT(t)[row.type]}
           </span>
           <button
@@ -185,9 +187,10 @@ export function MyTasksList({
             {row.scope.kind === 'backlog' ? t('mt.backlog') : (row.iterationName ?? t('mt.iteration'))}
           </span>
           <span
-            className="shrink-0 text-[12px] whitespace-nowrap text-[var(--ws-text-secondary)] data-[priority=high]:text-[var(--ws-orange-fg)] data-[priority=low]:text-muted-foreground data-[priority=normal]:text-[var(--ws-slate-fg)] data-[priority=urgent]:font-semibold data-[priority=urgent]:text-destructive"
+            className="inline-flex shrink-0 items-center gap-1 text-[12px] whitespace-nowrap text-[var(--ws-text-secondary)] data-[priority=high]:text-[var(--ws-orange-fg)] data-[priority=low]:text-muted-foreground data-[priority=normal]:text-[var(--ws-slate-fg)] data-[priority=urgent]:font-semibold data-[priority=urgent]:text-destructive"
             data-priority={row.priority}
           >
+            <PriorityIcon priority={row.priority} />
             {getPriorityLabelsT(t)[row.priority]}
           </span>
           {row.dueDate && (

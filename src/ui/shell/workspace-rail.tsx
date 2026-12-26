@@ -3,9 +3,19 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore, useTransition, type FormEvent, type MouseEvent } from 'react';
-import { Box, LayoutGrid, LogOut, PanelsTopLeft, Settings, UserRound, Users, type LucideIcon } from 'lucide-react';
+import {
+  FolderKanban,
+  LayoutGrid,
+  LogOut,
+  PanelsTopLeft,
+  Settings,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import type { Id } from '@/shared/contracts';
+import { BrandMark } from '@/ui/brand-mark';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { LocaleSwitcher } from '@/ui/i18n/locale-switcher';
 import { isPlainLeftClick, useDetailNavigation } from '@/ui/item-detail/detail-navigation';
@@ -94,7 +104,7 @@ export function WorkspaceRail({ userId, projectId, visibleIds, canAdmin, signOut
         onClick={(event) => handleEntryClick(event, href)}
         className="flex h-[60px] w-[58px] shrink-0 flex-col items-center justify-center gap-1 rounded-md text-xs text-foreground hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-primary"
       >
-        <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
+        <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
         {label}
       </Link>
     );
@@ -105,16 +115,15 @@ export function WorkspaceRail({ userId, projectId, visibleIds, canAdmin, signOut
       // 开发服务器的浮动按钮占据左下角，给账户入口留出可点击空间。
       className={`sticky top-0 flex h-dvh flex-col items-center gap-2 overflow-y-auto border-r border-border bg-card pt-5 ${process.env.NODE_ENV === 'development' ? 'pb-16' : 'pb-5'}`}
     >
-      <div
-        className="mb-5 flex size-7 shrink-0 items-start justify-center gap-0.5 rounded-lg bg-primary pt-1.5 text-primary-foreground"
-        aria-hidden="true"
-      >
-        <span className="h-4 w-1 rounded-full bg-current" />
-        <span className="h-2 w-1 rounded-full bg-current" />
-        <span className="h-3 w-1 rounded-full bg-current" />
-      </div>
+      <BrandMark size={28} className="mb-5 shrink-0" />
       {entry(PanelsTopLeft, t('nav.myTasks'), '/my-tasks', t('nav.myTasksAria'))}
-      {entry(Box, t('nav.project'), current ? `/projects/${current}` : '/projects', t('nav.projectAria'), !!projectId)}
+      {entry(
+        FolderKanban,
+        t('nav.project'),
+        current ? `/projects/${current}` : '/projects',
+        t('nav.projectAria'),
+        !!projectId,
+      )}
       {entry(LayoutGrid, t('nav.projects'), '/projects')}
       {entry(Users, t('nav.workload'), '/workload', t('nav.workloadAria'))}
       <div className="mt-auto" />
@@ -126,7 +135,7 @@ export function WorkspaceRail({ userId, projectId, visibleIds, canAdmin, signOut
           className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-muted"
         >
           <span className="grid size-8 place-items-center rounded-full bg-accent text-primary">
-            <UserRound size={17} aria-hidden="true" />
+            <UserRound size={16} strokeWidth={1.75} aria-hidden="true" />
           </span>
         </PopoverTrigger>
         <PopoverContent side="right" align="end">

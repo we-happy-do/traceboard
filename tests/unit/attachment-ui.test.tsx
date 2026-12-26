@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_COUNT_PER_ITEM, type WorkItemAttachment } from '@/shared/attachments';
 import {
@@ -176,6 +176,28 @@ describe('AttachmentsSection markup & permissions', () => {
 
     rerender(<AttachmentsSection {...baseProps} attachments={[ownImage, otherDoc]} isProjectAdmin readOnly={false} />);
     expect(container.querySelector('[aria-label="删除 trace.log"]')).not.toBeNull();
+  });
+
+  it('keeps the full thumbnail and replaces a broken image with a non-interactive message', () => {
+    const onPreviewImage = vi.fn();
+    const view = render(
+      <AttachmentsSection
+        {...baseProps}
+        attachments={[makeAttachment()]}
+        isProjectAdmin
+        readOnly
+        onPreviewImage={onPreviewImage}
+      />,
+    );
+    const button = view.getByRole('button', { name: '预览图片 screenshot.png' });
+    const img = view.getByRole('img', { name: 'screenshot.png' });
+    expect(img).toHaveClass('object-contain');
+    expect(img).toHaveAttribute('loading', 'lazy');
+    fireEvent.error(img);
+    expect(button).toHaveTextContent('图片无法加载');
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(onPreviewImage).not.toHaveBeenCalled();
   });
 
   it('hides upload and delete controls in readOnly mode or at max count limit', () => {

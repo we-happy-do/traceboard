@@ -1,12 +1,12 @@
-import { AlertOctagon, Bookmark, Bug, CheckSquare } from 'lucide-react';
+import { AlertOctagon, Bookmark, Bug, CheckSquare, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ItemType, Priority } from '@/shared/contracts';
 
-const PRIORITY_ACTIVE_BARS: Record<Exclude<Priority, 'urgent'>, number> = {
-  low: 1,
-  normal: 2,
-  high: 3,
-};
+const priorityBars = {
+  low: { count: 1, color: 'text-[var(--ws-slate-dot)]' },
+  normal: { count: 2, color: 'text-[var(--ws-slate-fg)]' },
+  high: { count: 3, color: 'text-[var(--ws-orange-dot)]' },
+} satisfies Record<Exclude<Priority, 'urgent'>, { count: number; color: string }>;
 
 export function PriorityIcon({ priority, className }: { priority: Priority; className?: string }) {
   if (priority === 'urgent') {
@@ -21,73 +21,39 @@ export function PriorityIcon({ priority, className }: { priority: Priority; clas
     );
   }
 
-  const activeBars = PRIORITY_ACTIVE_BARS[priority];
-  const activeClass = priority === 'high' ? 'text-[var(--ws-orange-dot)]' : 'text-[var(--ws-slate-fg)]';
-  const mutedClass = 'text-[var(--ws-border-strong)]';
-
+  const { count, color } = priorityBars[priority];
   return (
     <svg
       width="14"
       height="14"
       viewBox="0 0 14 14"
-      fill="none"
+      fill="currentColor"
       aria-hidden="true"
       data-priority-icon={priority}
-      className={cn('shrink-0', className)}
+      className={cn('shrink-0', color, className)}
     >
-      <rect x="2" y="8.5" width="2.2" height="3.5" rx="0.7" fill="currentColor" className={activeClass} />
-      <rect
-        x="5.9"
-        y="5.5"
-        width="2.2"
-        height="6.5"
-        rx="0.7"
-        fill="currentColor"
-        className={activeBars >= 2 ? activeClass : mutedClass}
-      />
-      <rect
-        x="9.8"
-        y="2.5"
-        width="2.2"
-        height="9.5"
-        rx="0.7"
-        fill="currentColor"
-        className={activeBars >= 3 ? activeClass : mutedClass}
-      />
+      <rect x="2" y="8" width="2" height="4" rx="1" />
+      <rect x="6" y="5" width="2" height="7" rx="1" className={count < 2 ? 'text-border' : undefined} />
+      <rect x="10" y="2" width="2" height="10" rx="1" className={count < 3 ? 'text-border' : undefined} />
     </svg>
   );
 }
 
+const itemTypes = {
+  task: { Icon: CheckSquare, color: 'text-[var(--ws-slate-fg)]' },
+  requirement: { Icon: Bookmark, color: 'text-[var(--ws-violet-fg)]' },
+  defect: { Icon: Bug, color: 'text-[var(--ws-rose-fg)]' },
+} satisfies Record<ItemType, { Icon: LucideIcon; color: string }>;
+
 export function ItemTypeIcon({ type, className }: { type: ItemType; className?: string }) {
-  if (type === 'requirement') {
-    return (
-      <Bookmark
-        size={14}
-        strokeWidth={1.9}
-        aria-hidden="true"
-        data-item-type-icon="requirement"
-        className={cn('shrink-0 text-[var(--ws-violet-fg)]', className)}
-      />
-    );
-  }
-  if (type === 'defect') {
-    return (
-      <Bug
-        size={14}
-        strokeWidth={1.9}
-        aria-hidden="true"
-        data-item-type-icon="defect"
-        className={cn('shrink-0 text-[var(--ws-rose-fg)]', className)}
-      />
-    );
-  }
+  const { Icon, color } = itemTypes[type];
   return (
-    <CheckSquare
+    <Icon
       size={14}
-      strokeWidth={1.9}
+      strokeWidth={2}
       aria-hidden="true"
-      data-item-type-icon="task"
-      className={cn('shrink-0 text-[var(--ws-slate-fg)]', className)}
+      data-item-type-icon={type}
+      className={cn('shrink-0', color, className)}
     />
   );
 }

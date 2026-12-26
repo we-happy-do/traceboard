@@ -248,7 +248,7 @@ export function ProjectHeader({
                 onFocus={() => handleTabPrefetch(tabHrefs.table)}
                 onClick={(e) => handleTabClick(e, 'table', tabHrefs.table)}
               >
-                <Table2 size={15} strokeWidth={1.75} aria-hidden="true" />
+                <Table2 size={16} strokeWidth={1.75} aria-hidden="true" />
                 {t('workspace.tabTable')}
               </Link>
               <Link
@@ -261,7 +261,7 @@ export function ProjectHeader({
                 onFocus={() => handleTabPrefetch(tabHrefs.board)}
                 onClick={(e) => handleTabClick(e, 'board', tabHrefs.board)}
               >
-                <Kanban size={15} strokeWidth={1.75} aria-hidden="true" />
+                <Kanban size={16} strokeWidth={1.75} aria-hidden="true" />
                 {t('workspace.tabBoard')}
               </Link>
               <Link
@@ -274,7 +274,7 @@ export function ProjectHeader({
                 onFocus={() => handleTabPrefetch(tabHrefs.timeline)}
                 onClick={(e) => handleTabClick(e, 'timeline', tabHrefs.timeline)}
               >
-                <GanttChart size={15} strokeWidth={1.75} aria-hidden="true" />
+                <GanttChart size={16} strokeWidth={1.75} aria-hidden="true" />
                 {t('workspace.tabTimeline')}
               </Link>
               {tabHrefs.stats && (
@@ -288,7 +288,7 @@ export function ProjectHeader({
                   onFocus={() => handleTabPrefetch(tabHrefs.stats!)}
                   onClick={(e) => handleTabClick(e, 'stats', tabHrefs.stats!)}
                 >
-                  <BarChart3 size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <BarChart3 size={16} strokeWidth={1.75} aria-hidden="true" />
                   {t('workspace.tabStats')}
                 </Link>
               )}
@@ -302,7 +302,7 @@ export function ProjectHeader({
                 onFocus={() => handleTabPrefetch(tabHrefs.changes)}
                 onClick={(e) => handleTabClick(e, 'changes', tabHrefs.changes)}
               >
-                <History size={15} strokeWidth={1.75} aria-hidden="true" />
+                <History size={16} strokeWidth={1.75} aria-hidden="true" />
                 {t('workspace.tabChanges')}
               </Link>
             </nav>
@@ -324,7 +324,7 @@ export function ProjectHeader({
                   className={ws.wsSettingsLink}
                   onClick={(event) => handleGuardedLinkClick(event, `/projects/${project.id}/settings`)}
                 >
-                  <Settings size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <Settings size={16} strokeWidth={1.75} aria-hidden="true" />
                   {t('workspace.tabSettings')}
                 </Link>
               )}

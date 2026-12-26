@@ -1,5 +1,6 @@
 'use client';
 
+import { ItemTypeIcon } from '@/ui/workspace/item-icons';
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -468,6 +469,7 @@ function ItemDetailDrawerPanel({
             {detail.project.code}-{displayItem.number}
           </span>
           <span className={ds.itemDrawerTypeChip} data-item-type={displayItem.type}>
+            <ItemTypeIcon type={displayItem.type} />
             {typeLabels[displayItem.type]}
           </span>
         </>

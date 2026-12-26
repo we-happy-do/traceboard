@@ -36,6 +36,8 @@ export const zh = {
   'dtl.img.preview': '图片预览',
   'dtl.img.closePreview': '关闭预览',
   'dtl.img.deletedOrFailed': '图片已删除或无法加载',
+  'dtl.img.actualSize': '原始尺寸',
+  'dtl.img.fit': '适应窗口',
   'dtl.img.download': '下载',
   'dtl.close': '关闭',
   'dtl.fileError': '{name}：{error}',

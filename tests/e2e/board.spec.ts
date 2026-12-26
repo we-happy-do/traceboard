@@ -223,6 +223,8 @@ test('renders_floating_drag_overlay_and_moves_card_between_columns', async ({ pa
   const [, inProgress, done] = await e2e.getStatuses(project.id);
   const task = await createItem(actor, project.id, {
     title: '悬浮拖拽卡片',
+    type: 'defect',
+    priority: 'high',
     scope,
     assigneeId: actor.userId,
   });
@@ -256,6 +258,10 @@ test('renders_floating_drag_overlay_and_moves_card_between_columns', async ({ pa
   const overlay = page.getByTestId('board-drag-overlay');
   await expect(overlay).toBeVisible();
   await expect(overlay).toContainText('悬浮拖拽卡片');
+  for (const card of [sourceCard, overlay]) {
+    await expect(card.locator('[data-item-type-icon="defect"]')).toBeVisible();
+    await expect(card.locator('[data-priority-icon="high"]')).toBeVisible();
+  }
   await expect(sourceCard).toHaveAttribute('data-dragging', 'true');
 
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 10 });

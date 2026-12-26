@@ -206,7 +206,7 @@ export function BoardToolbar({
                   onClick={clearSearch}
                   className="absolute right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
-                  <X size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <X size={14} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               )}
             </span>
@@ -219,7 +219,7 @@ export function BoardToolbar({
 
           <WorkspacePopover
             label={t('board.filterBtn')}
-            icon={<SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />}
+            icon={<SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />}
             badge={activeFilterCount}
             onDismiss={() => setFilterDraft(cloneBoardFilters(config.filters))}
           >
@@ -367,13 +367,13 @@ export function BoardToolbar({
             className={wsBtn(undefined, swimlanes ? bs.btnActive : undefined)}
             data-active={swimlanes ? 'true' : undefined}
           >
-            <Layers size={14} strokeWidth={1.75} aria-hidden="true" />
+            <Layers size={16} strokeWidth={1.75} aria-hidden="true" />
             {swimlanes ? t('board.swimlanesOn') : t('board.swimlanesOff')}
           </Link>
 
           <WorkspacePopover
             label={t('board.cardFieldsBtn')}
-            icon={<Columns3 size={14} strokeWidth={1.75} aria-hidden="true" />}
+            icon={<Columns3 size={16} strokeWidth={1.75} aria-hidden="true" />}
             ariaLabel={t('board.cardFieldsBtn')}
           >
             {() => (
@@ -443,7 +443,7 @@ export function BoardToolbar({
             <div className={cn(bs.toolbarRight, 'ml-auto')}>
               {admin && onOpenStatusManager && (
                 <button type="button" className={wsBtn()} onClick={onOpenStatusManager}>
-                  <Settings size={14} strokeWidth={1.75} aria-hidden="true" />
+                  <Settings size={16} strokeWidth={1.75} aria-hidden="true" />
                   {t('board.manageStatusesBtn')}
                 </button>
               )}

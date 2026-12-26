@@ -1,42 +1,25 @@
+import { ChevronRight, CornerLeftUp } from 'lucide-react';
+
 export function ParentToggleIcon({ expanded }: { expanded: boolean }) {
   return (
-    <svg
-      className={`h-[11px] w-[11px] transition-transform duration-150 ease-out${expanded ? ' rotate-90' : ''}`}
-      viewBox="0 0 12 12"
-      fill="currentColor"
+    <ChevronRight
+      size={14}
+      strokeWidth={2.25}
+      className={`shrink-0 motion-safe:transition-transform${expanded ? ' rotate-90' : ''}`}
       aria-hidden="true"
-    >
-      <path d="M4.2 2.4a.6.6 0 0 1 .96-.48l4.2 3.36a.92.92 0 0 1 0 1.44l-4.2 3.36a.6.6 0 0 1-.96-.48V2.4Z" />
-    </svg>
+    />
   );
 }
 
 export function SubtaskBranchIcon() {
   return (
-    <svg className="h-[15px] w-[15px] shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path
-        d="M4.5 2.5v6a3 3 0 0 0 3 3h5"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="13" cy="11.5" r="1.15" fill="currentColor" />
+    <svg className="size-4 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M3 2.5V8a3 3 0 0 0 3 3h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="12.5" cy="11" r="1.75" fill="currentColor" />
     </svg>
   );
 }
 
 export function ParentRefIcon() {
-  return (
-    <svg className="h-3 w-3 shrink-0 text-[var(--ws-text-muted)]" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-      <path
-        d="M3.75 2.25v5.25a2.5 2.5 0 0 0 2.5 2.5h4.25"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="11" cy="10" r="1" fill="currentColor" />
-    </svg>
-  );
+  return <CornerLeftUp size={14} strokeWidth={2} className="shrink-0 text-muted-foreground" aria-hidden="true" />;
 }

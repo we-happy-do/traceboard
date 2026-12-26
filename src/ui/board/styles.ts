@@ -46,7 +46,7 @@ export const cardLink =
 export const cardNumber = 'board-card-number text-[12px] leading-[1.2] font-medium text-muted-foreground tabular-nums';
 export const cardBadges = 'flex flex-wrap items-center gap-x-2.5 gap-y-1.5';
 export const chip = 'text-[12px] leading-normal text-muted-foreground tabular-nums';
-export const chipType = `${chip} data-[item-type=defect]:font-semibold data-[item-type=defect]:text-destructive data-[item-type=requirement]:text-[var(--ws-violet-fg)]`;
+export const chipType = `${chip} inline-flex items-center gap-1 data-[item-type=defect]:font-semibold data-[item-type=defect]:text-destructive data-[item-type=requirement]:text-[var(--ws-violet-fg)]`;
 export const chipPriority =
   'board-chip-priority inline-flex items-center gap-1 text-[12px] leading-[1.2] text-muted-foreground tabular-nums data-[priority=high]:text-[var(--ws-orange-fg)] data-[priority=low]:text-muted-foreground data-[priority=normal]:text-[var(--ws-slate-fg)] data-[priority=urgent]:font-semibold data-[priority=urgent]:text-destructive';
 export const chipProgress = `${chip} whitespace-nowrap`;
