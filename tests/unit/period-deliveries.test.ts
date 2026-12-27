@@ -77,3 +77,91 @@ test('在另一迭代重做后再移回，不沿用首次交付', () => {
     }).rows,
   ).toHaveLength(0);
 });
+
+test('历史交付按期末快照计算父项抑制与子项数，不受期末后归档或新拆子项影响', () => {
+  const scope = { kind: 'iteration' as const, iterationId: 'i' };
+  const parentDone: ItemSnapshot = {
+    scope,
+    archivedAt: null,
+    statusCategory: 'completed',
+    assigneeId: 'u1',
+    type: 'requirement',
+    statusId: 'done',
+  };
+  const childDone: ItemSnapshot = {
+    scope,
+    archivedAt: null,
+    statusCategory: 'completed',
+    assigneeId: 'u1',
+    type: 'task',
+    statusId: 'done',
+  };
+  const events: ReplayEvent[] = [
+    { id: '1', itemId: 'p1', kind: 'created', occurredAt: '2026-04-02T01:00:00Z', before: null, after: parentDone },
+    { id: '2', itemId: 'c1', kind: 'created', occurredAt: '2026-04-02T02:00:00Z', before: null, after: childDone },
+    // 期末后（4/15）将父子项移出迭代，且另一个历史已完成父项 p2 直到 4/20 才拆出子项 c2
+    {
+      id: '3',
+      itemId: 'p1',
+      kind: 'moved',
+      occurredAt: '2026-04-15T00:00:00Z',
+      before: parentDone,
+      after: { ...parentDone, scope: { kind: 'backlog' } },
+    },
+    {
+      id: '4',
+      itemId: 'c1',
+      kind: 'moved',
+      occurredAt: '2026-04-15T00:01:00Z',
+      before: childDone,
+      after: { ...childDone, scope: { kind: 'backlog' } },
+    },
+    { id: '5', itemId: 'p2', kind: 'created', occurredAt: '2026-04-03T01:00:00Z', before: null, after: parentDone },
+    { id: '6', itemId: 'c2', kind: 'created', occurredAt: '2026-04-20T01:00:00Z', before: null, after: childDone },
+  ];
+  const itemMeta = new Map([
+    ['p1', { estimateDays: 5, parentId: null }],
+    ['c1', { estimateDays: 3, parentId: 'p1' }],
+    ['p2', { estimateDays: 4, parentId: null }],
+    ['c2', { estimateDays: 2, parentId: 'p2' }],
+  ]);
+
+  const result = computePeriodDelivered({
+    startDate: '2026-04-01',
+    endDate: '2026-04-10',
+    today: '2026-04-25',
+    tz: 'UTC',
+    type: 'all',
+    events,
+    scopeMatcher: (s) => s.scope.kind === 'iteration' && s.scope.iterationId === 'i',
+    itemMeta,
+  });
+
+  expect(result.rows).toEqual([
+    {
+      itemId: 'p1',
+      assigneeId: 'u1',
+      completionDate: '2026-04-02',
+      days: 0,
+      suppressedByChildren: true,
+      childCount: 1,
+    },
+    {
+      itemId: 'c1',
+      assigneeId: 'u1',
+      completionDate: '2026-04-02',
+      days: 3,
+      suppressedByChildren: false,
+      childCount: 0,
+    },
+    {
+      itemId: 'p2',
+      assigneeId: 'u1',
+      completionDate: '2026-04-03',
+      days: 4,
+      suppressedByChildren: false,
+      childCount: 0,
+    },
+  ]);
+  expect(result.deliveredDays).toBe(7);
+});

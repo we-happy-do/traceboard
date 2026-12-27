@@ -12,14 +12,8 @@ import type { ErrorCode, Id } from '@/shared/contracts';
 import type { TeamWorkloadResult, WorkloadDrilldownItem } from '@/server/reporting/workload';
 import type { ItemDetailPayload } from '@/server/work-items/detail';
 import type { WorkItem, WorkItemEditPatch } from '@/shared/work-item-types';
-import {
-  BREAKDOWN_SLICE_COLORS,
-  buildProjectStackedWorkloadOption,
-  buildWorkloadDonutOption,
-  formatDaysValue,
-  type WorkloadChartProject,
-} from '@/ui/charts/chart-options';
-import { PROJECT_PALETTE, projectChartColors } from '@/ui/charts/project-colors';
+import { buildProjectStackedWorkloadOption, type WorkloadChartProject } from '@/ui/charts/chart-options';
+import { projectChartColors } from '@/ui/charts/project-colors';
 import { EChart, type EChartDatumClick } from '@/ui/charts/echart';
 import { formatShortWeekRange } from '@/ui/date/date-utils';
 
@@ -34,21 +28,11 @@ import {
   type WorkloadAlertFilter,
 } from '@/ui/workspace/query-parsers';
 import { cn } from '@/lib/utils';
-import { appCard, appCardHeader, appCardMeta, appCardTitle, wsBtn } from '@/ui/workspace/styles';
+import { appCard, appCardHeader, appCardTitle, wsBtn } from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
 import { CapacityModal, type CapacityModalMember } from './capacity-modal';
-import {
-  wlDonutBody,
-  wlDonutCard,
-  wlDonutCenter,
-  wlDonutChartWrap,
-  wlDonutLegend,
-  wlDonutLegendBtn,
-  wlDonutLegendRow,
-  wlEmptyBlock,
-  wlShell,
-} from './styles';
-import { ITEM_TYPE_KEYS, type WorkloadQueryPatch, type WorkloadQueryState } from './workload-dashboard-shared';
+import { wlEmptyBlock, wlShell } from './styles';
+import { type WorkloadQueryPatch, type WorkloadQueryState } from './workload-dashboard-shared';
 import { WorkloadDrilldownPanel } from './workload-drilldown-panel';
 import { WorkloadFilterCard } from './workload-filter-card';
 import { WorkloadKpiSection } from './workload-kpi-section';
@@ -122,7 +106,6 @@ export function WorkloadDashboard({
       'spikes',
       'item',
       'drawerProject',
-      'who',
       'person',
       'metric',
       'project',
@@ -135,6 +118,11 @@ export function WorkloadDashboard({
       'order',
     ])
       q.delete(key);
+    if (next !== 'overview') q.delete('who');
+    if (next !== 'investment') q.delete('share');
+    if (view === 'overview' && next === 'schedule' && !spike && search.get('who')) {
+      q.set('member', search.get('who')!);
+    }
     q.set('view', next);
     if (next === 'schedule' && queryState.status === 'open') q.set('status', 'open');
     if (spike) q.set('spikes', '1');
@@ -183,7 +171,7 @@ export function WorkloadDashboard({
       const nextAlert = patch.alert !== undefined ? patch.alert : queryState.alert;
 
       const base = new URLSearchParams(search.toString());
-      base.set('view', view === 'investment' && nextOnlyOverloaded ? 'overview' : view);
+      base.set('view', view);
       for (const key of ['person', 'metric', 'project', 'column', 'page']) base.delete(key);
       router.push(
         serializeWorkloadQuery('/workload?' + base.toString(), {
@@ -233,49 +221,6 @@ export function WorkloadDashboard({
     [chartProjects, t, workload.companyStandardDays, workload.members],
   );
 
-  const projectDonutSlices = useMemo(
-    () =>
-      workload.projectBreakdown.map((p) => ({
-        key: p.projectId,
-        label: `${p.code} ${p.name}`,
-        days: p.days,
-        share: p.share,
-        color: projectColorMap.get(p.projectId) ?? PROJECT_PALETTE[0],
-      })),
-    [projectColorMap, workload.projectBreakdown],
-  );
-
-  const projectDonutOption = useMemo(
-    () => buildWorkloadDonutOption({ t, name: t('wl.dash.chart.byProject'), slices: projectDonutSlices }),
-    [projectDonutSlices, t],
-  );
-
-  const typeDonutSlices = useMemo(
-    () =>
-      workload.typeBreakdown.map((ty) => ({
-        key: ty.type,
-        label: t(ITEM_TYPE_KEYS[ty.type]),
-        days: ty.days,
-        share: ty.share,
-        color: BREAKDOWN_SLICE_COLORS[ty.type] ?? PROJECT_PALETTE[0],
-      })),
-    [t, workload.typeBreakdown],
-  );
-
-  const typeDonutOption = useMemo(
-    () => buildWorkloadDonutOption({ t, name: t('wl.dash.chart.byType'), slices: typeDonutSlices }),
-    [t, typeDonutSlices],
-  );
-
-  const requirementDeltaLabel = useMemo(() => {
-    const req = workload.typeBreakdown.find((t) => t.type === 'requirement');
-    if (!req || req.previousShare === null) return null;
-    const diffPts = Math.round((req.share - req.previousShare) * 100);
-    const prefix = t(workload.period === 'month' ? 'wl.dash.reqDelta.month' : 'wl.dash.reqDelta.week');
-    if (diffPts === 0) return t('wl.dash.reqDelta.flat', { prefix });
-    return t('wl.dash.reqDelta.pct', { prefix, pct: diffPts > 0 ? `+${diffPts}` : diffPts });
-  }, [t, workload.period, workload.typeBreakdown]);
-
   const handleBarDatumClick = useCallback(
     (params: EChartDatumClick) => {
       const datum = params.data as { memberKey?: string; projectId?: Id } | undefined;
@@ -283,20 +228,6 @@ export function WorkloadDashboard({
       navigate({
         member: datum.memberKey,
         projectId: datum.projectId ?? null,
-        weekIdx: null,
-        alert: null,
-      });
-    },
-    [navigate],
-  );
-
-  const handleProjectDonutClick = useCallback(
-    (params: EChartDatumClick) => {
-      const datum = params.data as { key?: Id } | undefined;
-      if (!datum?.key) return;
-      navigate({
-        projectId: datum.key,
-        member: null,
         weekIdx: null,
         alert: null,
       });
@@ -340,24 +271,21 @@ export function WorkloadDashboard({
   const canOpenCapacityModal =
     workload.capacitySnapshot.canEditWorkspace || workload.capacitySnapshot.editableMemberIds.length > 0;
 
-  const { kpis } = workload;
   const periodLabel =
     workload.period === 'month'
       ? workload.month
       : formatShortWeekRange(workload.range.startDate, workload.range.endDate);
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
+  const primaryView = view === 'investment' ? 'investment' : 'overview';
   const barChartHeight = Math.max(220, workload.members.length * 44 + 72);
 
-  const donutCenterLabel = 'text-[11px] text-muted-foreground';
-  const donutCenterValue = 'text-[15px] font-bold text-foreground tabular-nums';
-  const donutDot = 'size-[9px] shrink-0 rounded-[2px]';
-  const donutName = 'min-w-0 flex-1 truncate';
-  const donutPct = 'font-semibold whitespace-nowrap text-[var(--ws-text-secondary)] tabular-nums';
+  const railOpen = Boolean(overview && search.get('metric'));
 
   return (
-    <div className={wlShell}>
+    <div className={cn(wlShell, view === 'overview' && 'gap-3', railOpen && 'min-[1600px]:pr-[456px]')}>
       {/* Page Title */}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2.5">
-        <div>
+        <div className="flex flex-wrap items-baseline gap-x-4">
           <h1 className="m-0 text-[22px] leading-[1.3] font-semibold tracking-[-0.01em] text-foreground">
             {t('wl.dash.title')}
           </h1>
@@ -373,23 +301,23 @@ export function WorkloadDashboard({
         className="flex items-center gap-5 border-b border-border text-sm font-medium"
         aria-label={en ? 'Analysis' : '统计视角'}
       >
-        {(['overview', 'schedule', 'investment'] as const).map((key, i) => (
+        {(['overview', 'investment'] as const).map((key, i) => (
           <Link
             key={key}
             className={cn(
               'border-b-2 px-1 pb-2 hover:text-primary',
-              key === view ? 'border-primary text-primary' : 'border-transparent text-muted-foreground',
+              key === primaryView ? 'border-primary text-primary' : 'border-transparent text-muted-foreground',
             )}
-            aria-current={key === view ? 'page' : undefined}
+            aria-current={key === primaryView ? 'page' : undefined}
             href={viewHref(key)}
           >
-            {(en ? ['Overview', 'Schedule', 'Investment'] : ['综合概览', '人力排期', '投入分析'])[i]}
+            {(en ? ['Members & schedule', 'Project allocation'] : ['成员与排期', '项目投入'])[i]}
           </Link>
         ))}
         <Link href={'/workload?' + currentPeriod.toString()} className="ml-auto pb-2 text-xs text-primary">
           {en ? 'Current period' : '回到当期'}
         </Link>
-        {workload.period === 'month' && (
+        {view === 'schedule' && workload.period === 'month' && (
           <Link
             href={viewHref('schedule', !spikes)}
             className={cn('pb-2 text-xs', spikeCount ? 'text-destructive' : 'text-muted-foreground')}
@@ -411,7 +339,7 @@ export function WorkloadDashboard({
         workload={workload}
         periodLabel={periodLabel}
         navigate={navigate}
-        canOpenCapacityModal={canOpenCapacityModal}
+        canOpenCapacityModal={view !== 'investment' && canOpenCapacityModal}
         onOpenCapacity={() => setCapacityModalOpen(true)}
       />
 
@@ -425,55 +353,44 @@ export function WorkloadDashboard({
         </section>
       ) : (
         <>
-          <WorkloadKpiSection workload={workload} alertFilter={queryState.alert} navigate={navigate} />
+          {view !== 'investment' && (
+            <WorkloadKpiSection
+              home={
+                view === 'overview' && overview
+                  ? {
+                      days: overview.deliveredDays,
+                      previous: overview.previousDays,
+                      count: overview.deliveries.length,
+                      deliveredHref: viewHref('overview') + '&metric=delivered',
+                      spikeCount,
+                      spikesHref: viewHref('schedule', true),
+                    }
+                  : undefined
+              }
+              workload={workload}
+              alertFilter={queryState.alert}
+              navigate={navigate}
+            />
+          )}
 
           {overview ? (
             <TeamOverviewPanel
               data={overview}
+              scheduleHref={viewHref('schedule')}
               investment={view === 'investment'}
               onOpen={openDrawer}
               onlyOverloaded={workload.onlyOverloaded}
             />
           ) : (
             <>
-              {/* Asymmetric 65% / 35% Split */}
-              <div className="grid grid-cols-[minmax(0,65fr)_minmax(300px,35fr)] items-start gap-4">
+              <Link
+                href={viewHref('overview')}
+                className="justify-self-start text-sm font-medium text-primary hover:underline"
+              >
+                {en ? '← Back to members' : '← 返回成员表'}
+              </Link>
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(320px,30%)] items-start gap-4">
                 <div className="flex min-w-0 flex-col gap-4">
-                  {/* Chart 1: Project-stacked member workload ranking */}
-                  <section className={cn(appCard, 'wl-chart-card min-w-0 max-w-full')}>
-                    <header className={appCardHeader}>
-                      <div>
-                        <h2 className={appCardTitle}>{t('wl.dash.chart.rank')}</h2>
-                      </div>
-                      <button
-                        type="button"
-                        className={wsBtn(undefined, 'px-2.5 py-1 text-[12px]')}
-                        disabled={workload.members.length === 0}
-                        onClick={() => barExportRef.current?.()}
-                      >
-                        <Download size={14} strokeWidth={1.75} aria-hidden="true" />
-                        {t('wl.dash.chart.export')}
-                      </button>
-                    </header>
-                    <div className="max-h-[440px] overflow-y-auto px-4 pt-3 pb-4">
-                      {workload.members.length === 0 ? (
-                        <div className={wlEmptyBlock}>
-                          {workload.onlyOverloaded ? t('wl.dash.chart.noOverloaded') : t('wl.dash.chart.noData')}
-                        </div>
-                      ) : (
-                        <EChart
-                          option={stackedBarOption}
-                          height={barChartHeight}
-                          ariaLabel={t('wl.dash.chart.rankAria')}
-                          exportFilename={`team-workload-${workload.period === 'month' ? workload.month : workload.weekStart}`}
-                          hideExportButton
-                          exportTriggerRef={barExportRef}
-                          onDatumClick={handleBarDatumClick}
-                        />
-                      )}
-                    </div>
-                  </section>
-
                   {/* Chart 2: W1-W5 Weekly Spike Heatmap (month view only) */}
                   {workload.period === 'month' && (
                     <WeeklyHeatmap
@@ -491,102 +408,51 @@ export function WorkloadDashboard({
                     />
                   )}
 
-                  {/* Chart 3: 2-Column Donut Sub-Grid */}
-                  <div className="grid grid-cols-2 gap-4">
-                    {/* Project Breakdown Donut */}
-                    <section className={cn(appCard, wlDonutCard)}>
-                      <header className={appCardHeader}>
-                        <h2 className={appCardTitle}>{t('wl.dash.chart.byProject')}</h2>
-                        <span className={appCardMeta}>
-                          {t(workload.period === 'month' ? 'wl.dash.chart.reviewMonth' : 'wl.dash.chart.reviewWeek')}
-                        </span>
-                      </header>
-                      <div className={wlDonutBody}>
-                        <div className={wlDonutChartWrap}>
-                          <EChart
-                            option={projectDonutOption}
-                            height={168}
-                            ariaLabel={t('wl.dash.chart.byProject')}
-                            hideExportButton
-                            onDatumClick={handleProjectDonutClick}
-                          />
-                          <div className={wlDonutCenter} aria-hidden="true">
-                            <span className={donutCenterLabel}>{t('wl.dash.chart.total')}</span>
-                            <span className={donutCenterValue}>
-                              {t('wl.dash.chart.days', { days: formatDaysValue(kpis.totalScheduledDays) })}
-                            </span>
+                  <details
+                    key={workload.period}
+                    open={workload.period === 'week'}
+                    onToggle={(e) => setBreakdownOpen(e.currentTarget.open)}
+                  >
+                    <summary className="cursor-pointer border-t border-border px-4 py-3 text-sm font-semibold hover:text-primary">
+                      {en ? 'Schedule by project' : '按项目查看排期'}
+                    </summary>
+                    {(breakdownOpen || workload.period === 'week') && (
+                      <section className={cn(appCard, 'wl-chart-card min-w-0 max-w-full')}>
+                        <header className={appCardHeader}>
+                          <div>
+                            <h2 className={appCardTitle}>{t('wl.dash.chart.rank')}</h2>
                           </div>
-                        </div>
-                        <ul className={wlDonutLegend}>
-                          {projectDonutSlices.length === 0 ? (
-                            <li className="text-[13px] text-muted-foreground">{t('wl.dash.chart.noProjectDays')}</li>
+                          <button
+                            type="button"
+                            className={wsBtn(undefined, 'px-2.5 py-1 text-[12px]')}
+                            disabled={workload.members.length === 0}
+                            onClick={() => barExportRef.current?.()}
+                          >
+                            <Download size={14} strokeWidth={1.75} aria-hidden="true" />
+                            {t('wl.dash.chart.export')}
+                          </button>
+                        </header>
+                        <div className="max-h-[440px] overflow-y-auto px-4 pt-3 pb-4">
+                          {workload.members.length === 0 ? (
+                            <div className={wlEmptyBlock}>
+                              {workload.onlyOverloaded ? t('wl.dash.chart.noOverloaded') : t('wl.dash.chart.noData')}
+                            </div>
                           ) : (
-                            projectDonutSlices.map((slice) => (
-                              <li key={slice.key}>
-                                <button
-                                  type="button"
-                                  className={cn(
-                                    wlDonutLegendBtn,
-                                    queryState.projectId === slice.key &&
-                                      'border-[var(--ws-status-started-border)] bg-accent',
-                                  )}
-                                  onClick={() =>
-                                    navigate({ projectId: slice.key, member: null, weekIdx: null, alert: null })
-                                  }
-                                >
-                                  <span className={donutDot} style={{ background: slice.color }} aria-hidden="true" />
-                                  <span className={donutName}>{slice.label}</span>
-                                  <span className={donutPct}>{Math.round(slice.share * 100)}%</span>
-                                </button>
-                              </li>
-                            ))
+                            <EChart
+                              option={stackedBarOption}
+                              height={barChartHeight}
+                              ariaLabel={t('wl.dash.chart.rankAria')}
+                              exportFilename={`team-workload-${workload.period === 'month' ? workload.month : workload.weekStart}`}
+                              hideExportButton
+                              exportTriggerRef={barExportRef}
+                              onDatumClick={handleBarDatumClick}
+                            />
                           )}
-                        </ul>
-                      </div>
-                    </section>
-
-                    {/* Type Breakdown Donut */}
-                    <section className={cn(appCard, wlDonutCard)}>
-                      <header className={appCardHeader}>
-                        <h2 className={appCardTitle}>{t('wl.dash.chart.byType')}</h2>
-                        {requirementDeltaLabel && (
-                          <span className="text-[12px] font-semibold text-[var(--ws-status-completed-fg)]">
-                            {requirementDeltaLabel}
-                          </span>
-                        )}
-                      </header>
-                      <div className={wlDonutBody}>
-                        <div className={wlDonutChartWrap}>
-                          <EChart
-                            option={typeDonutOption}
-                            height={168}
-                            ariaLabel={t('wl.dash.chart.byType')}
-                            hideExportButton
-                          />
-                          <div className={wlDonutCenter} aria-hidden="true">
-                            <span className={donutCenterLabel}>{t('wl.dash.chart.scheduled')}</span>
-                            <span className={donutCenterValue}>
-                              {t('wl.dash.chart.days', { days: formatDaysValue(kpis.totalScheduledDays) })}
-                            </span>
-                          </div>
                         </div>
-                        <ul className={wlDonutLegend}>
-                          {typeDonutSlices.map((slice) => (
-                            <li key={slice.key} className={wlDonutLegendRow}>
-                              <span className={donutDot} style={{ background: slice.color }} aria-hidden="true" />
-                              <span className={donutName}>{slice.label}</span>
-                              <span className="text-[12px] whitespace-nowrap text-muted-foreground tabular-nums">
-                                {t('wl.dash.chart.days', { days: formatDaysValue(slice.days) })}
-                              </span>
-                              <span className={donutPct}>{Math.round(slice.share * 100)}%</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </section>
-                  </div>
+                      </section>
+                    )}
+                  </details>
                 </div>
-
                 <WorkloadDrilldownPanel
                   workload={workload}
                   queryState={queryState}

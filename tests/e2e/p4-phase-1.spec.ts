@@ -369,7 +369,7 @@ test.describe.serial('P4 Phase 1: schedule estimates & /stats analytics dashboar
 
       const chartCards = page.locator('.report-chart-card');
       await expect(chartCards.first().locator('.chart-canvas svg').first()).toBeVisible();
-      await expect(page.locator('.report-status-bars progress')).toHaveCount(4);
+      await expect(page.locator('.report-status-bars a')).toHaveCount(4);
       await expectNoPageOverflow(page);
 
       // Toggle 燃起图
@@ -443,7 +443,7 @@ test.describe.serial('P4 Phase 1: schedule estimates & /stats analytics dashboar
       await page.keyboard.press('Escape');
       await expect(detailCard).toHaveCount(0);
       // Clicking a status distribution legend link clears member filter `a` and shows project-wide items
-      await chartCards.nth(1).locator('.report-donut-legend-link').filter({ hasText: '进行中' }).click();
+      await page.locator('.report-status-bars a').filter({ hasText: '进行中' }).click();
       await page.waitForURL((url) => !url.searchParams.has('a') && url.searchParams.get('filter') === 'started-normal');
       await expect(detailCard.getByRole('link', { name: /成员进行中估时任务/ })).toBeVisible();
       await expect(detailCard.getByRole('link', { name: /已逾期进行中任务/ })).toHaveCount(0);

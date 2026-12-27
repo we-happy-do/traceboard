@@ -14,7 +14,7 @@ export const zh = {
   'wl.dash.reqDelta.pct': '{prefix} {pct}%',
   'wl.dash.projectInvisible': '项目不可见。',
   'wl.dash.title': '团队统计',
-  'wl.dash.subtitle.some': '汇总当前账号可访问的 {n} 个活跃项目 · 按估分插值自动折算跨月人天',
+  'wl.dash.subtitle.some': '已选 {n} 个活跃项目 · 预估人天按排期工作日分摊',
   'wl.dash.subtitle.none': '当前账号暂无已加入的项目，请联系项目管理员将您加入对应项目。',
   'wl.dash.filter.region': '报表筛选',
   'wl.dash.filter.section': '人力筛选条件',
@@ -126,8 +126,7 @@ export const en: Record<keyof typeof zh, string> = {
   'wl.dash.reqDelta.pct': '{prefix} {pct}%',
   'wl.dash.projectInvisible': 'Project not visible.',
   'wl.dash.title': 'Team analytics',
-  'wl.dash.subtitle.some':
-    'Aggregates {n} active projects you can access · cross-month person-days are prorated by estimate',
+  'wl.dash.subtitle.some': '{n} active projects selected · estimates are split across scheduled workdays',
   'wl.dash.subtitle.none': 'You have not joined any project yet. Ask a project admin to add you.',
   'wl.dash.filter.region': 'Report filters',
   'wl.dash.filter.section': 'Workload filters',

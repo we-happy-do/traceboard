@@ -4,14 +4,12 @@ import type { AnalyticsUnit, StatusBreakdownSlice } from '@/server/reporting/ana
 import { domainLabel } from '@/shared/i18n/domain';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { formatDaysValue } from '@/ui/charts/chart-options';
-import * as ws from '@/ui/workspace/styles';
-import * as rs from './styles';
 import { cn } from '@/lib/utils';
 const tones = {
-  completed: '[&::-webkit-progress-value]:bg-[var(--ws-emerald-dot)]',
-  started: '[&::-webkit-progress-value]:bg-[var(--ws-blue-dot)]',
-  unstarted: '[&::-webkit-progress-value]:bg-[var(--ws-slate-dot)]',
-  overdue: '[&::-webkit-progress-value]:bg-[var(--ws-rose-dot)]',
+  completed: 'fill-[var(--ws-emerald-dot)]',
+  started: 'fill-[var(--ws-blue-dot)]',
+  unstarted: 'fill-[var(--ws-slate-dot)]',
+  overdue: 'fill-[var(--ws-rose-dot)]',
 };
 export function StatusDistribution({
   slices,
@@ -25,40 +23,50 @@ export function StatusDistribution({
   const { t, locale } = useLocale();
   const total = slices.reduce((n, s) => n + s[unit], 0);
   return (
-    <article className={cn(ws.appCard, rs.reportChartCard)}>
-      <div className={ws.appCardHeader}>
-        <h2 className={ws.appCardTitle}>{t('ins.rep.dash.statusTitle')}</h2>
-        <span className={ws.appCardMeta}>{t('ins.rep.dash.statusMeta')}</span>
-      </div>
-      <div className="report-status-bars grid gap-1 px-3 py-2">
+    <section aria-label={t('ins.rep.dash.statusTitle')} className="report-status-bars min-w-0 px-3">
+      <svg
+        className="h-1.5 w-full rounded-full bg-muted"
+        viewBox="0 0 100 1"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {total > 0 &&
+          slices.map((s, index) => (
+            <rect
+              key={s.key}
+              className={tones[s.key]}
+              x={(100 * slices.slice(0, index).reduce((n, row) => n + row[unit], 0)) / total}
+              y={0}
+              height={1}
+              width={(100 * s[unit]) / total}
+            />
+          ))}
+      </svg>
+      <div className="grid grid-cols-4 gap-1 py-1 text-xs tabular-nums">
         {slices.map((s) => (
           <Link
             key={s.key}
             href={hrefFor(s.key)}
             scroll={false}
-            className={cn(rs.reportDonutLegendLink, 'flex-col items-stretch gap-2 py-2.5 tabular-nums')}
+            title={t('ins.rep.dash.statusMeta')}
+            className="flex flex-wrap items-center gap-x-2 rounded px-1.5 py-2 hover:bg-muted"
           >
-            <span className="flex items-center gap-2">
-              <span className="mr-auto font-medium">{domainLabel(s.label, locale)}</span>
-              <span className={s.key === 'overdue' && s.count ? 'font-semibold text-destructive' : ''}>
-                {t('ins.rep.dash.legendVal', { days: formatDaysValue(s.days), count: s.count })}
-              </span>
-              <span className="w-10 text-right text-muted-foreground">
-                {total ? formatCompletionRate(s[unit] / total) : '—'}
-              </span>
-            </span>
-            <progress
-              aria-hidden="true"
+            <span
               className={cn(
-                'h-1.5 w-full appearance-none overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-muted',
-                tones[s.key],
+                'inline-flex items-center gap-1.5 font-semibold',
+                s.key === 'overdue' && s.count > 0 && 'text-destructive',
               )}
-              value={s[unit]}
-              max={total || 1}
-            />
+            >
+              <svg className="size-2" aria-hidden="true">
+                <circle cx="50%" cy="50%" r="48%" className={tones[s.key]} />
+              </svg>
+              {domainLabel(s.label, locale)}
+            </span>
+            {t('ins.rep.dash.legendVal', { days: formatDaysValue(s.days), count: s.count })}
+            <span className="text-muted-foreground">{total ? formatCompletionRate(s[unit] / total) : '—'}</span>
           </Link>
         ))}
       </div>
-    </article>
+    </section>
   );
 }

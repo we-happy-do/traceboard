@@ -394,10 +394,10 @@ export async function getIterationReport(
   const toUtcMs = toUtc.getTime();
   const eventsRes = { rows: allEventsRes.rows.filter((e) => e.occurredAt.getTime() < toUtcMs) };
 
-  const { suppressedParentIds, evaluated: fullScope } = evaluateIterationItems(items, period, range, today);
+  const { evaluated: fullScope } = evaluateIterationItems(items, period, range, today);
   const evaluated = fullScope.filter((e) => type === 'all' || e.item.type === type);
 
-  const hasAnyEstimate = evaluated.some(({ item }) => item.estimateDays !== null);
+  const hasAnyEstimate = evaluated.some((e) => !e.suppressedByChildren && e.item.estimateDays !== null);
   const effectiveUnit: AnalyticsUnit = input.unit ?? (hasAnyEstimate ? 'days' : 'count');
   const autoFallbackToCount = input.unit === undefined && !hasAnyEstimate;
 
@@ -555,7 +555,6 @@ export async function getIterationReport(
     type,
     events: eventsRes.rows,
     itemMeta,
-    suppressedParentIds,
   });
 
   function addDelivery(result: ReturnType<typeof computePeriodDelivered>, previous = false) {
@@ -582,7 +581,6 @@ export async function getIterationReport(
       type,
       events: eventsRes.rows,
       itemMeta,
-      suppressedParentIds,
     });
     addDelivery(prevDelivered, true);
     previousDeliveredDays = prevDelivered.deliveredDays;
@@ -841,7 +839,19 @@ export async function getReportDetails(
         [projectId, missing],
       );
       scopeEntries.push(
-        ...evaluateIterationItems(extra.rows.map(toWorkItem), period, range, analytics.today).evaluated,
+        ...extra.rows.map((row) => {
+          const item = toWorkItem(row);
+          return {
+            item,
+            suppressedByChildren: false,
+            childCount: 0,
+            included: false,
+            allocatedDays: 0,
+            isOverdue: false,
+            isUnscheduled: item.startDate === null && item.dueDate === null,
+            isUnestimated: false,
+          };
+        }),
       );
       scopeEntries.sort((a, b) => a.item.number - b.item.number);
     }
@@ -906,9 +916,9 @@ export async function getReportDetails(
       completionDate: delivery?.completionDate,
       completedById: delivery?.assigneeId,
       allocatedDays: round2(allocated),
-      suppressedByChildren: entry.suppressedByChildren,
-      childCount: entry.childCount,
-      isOverdue: entry.isOverdue,
+      suppressedByChildren: delivery ? delivery.suppressedByChildren : entry.suppressedByChildren,
+      childCount: delivery ? delivery.childCount : entry.childCount,
+      isOverdue: delivery ? false : entry.isOverdue,
     });
   }
 

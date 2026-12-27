@@ -34,9 +34,10 @@ type Props = {
   rows: MemberSummaryRow[];
   selected?: string;
   team?: boolean;
+  weeklyRisk?: (member: string) => React.ReactNode;
   hrefFor: (member: string, metric: DrilldownFilter) => string;
 };
-export function MemberSummary({ rows, selected, team, hrefFor }: Props) {
+export function MemberSummary({ rows, selected, team, weeklyRisk, hrefFor }: Props) {
   const { t, locale } = useLocale();
   const en = locale === 'en';
   const [sort, setSort] = useQueryState('order', { shallow: false, scroll: false });
@@ -51,26 +52,49 @@ export function MemberSummary({ rows, selected, team, hrefFor }: Props) {
     openDays: en ? 'Open days' : '未完人天',
     overdueDays: en ? 'Late · days / items' : '逾期人天 / 件',
   };
-  const keys = Object.keys(labels) as (keyof typeof labels)[];
+  const keys = Object.keys(labels).filter((k) => !weeklyRisk || k !== 'total') as (keyof typeof labels)[];
   const order =
     sort
       ?.split(',')
       .filter((s) => keys.some((k) => k === s.slice(1)))
       .slice(0, keys.length) ?? [];
+  const metricValue = (row: MemberSummaryRow, k: Exclude<keyof typeof labels, 'displayName'>) => {
+    if (k === 'loadRate' && row.loadRate === null && row.status === 'overloaded') return Number.POSITIVE_INFINITY;
+    return row[k];
+  };
   const sorted = [...rows].sort((a, b) => {
     if (!a.assigneeId || !b.assigneeId) return Number(!a.assigneeId) - Number(!b.assigneeId);
     for (const o of order) {
       const k = keys.find((k) => k === o.slice(1))!;
-      const delta =
-        k === 'displayName' ? a.displayName.localeCompare(b.displayName, locale) : (a[k] ?? -1) - (b[k] ?? -1);
-      if (delta) return delta * (o.startsWith('-') ? -1 : 1);
+      const dir = o.startsWith('-') ? -1 : 1;
+      if (k === 'displayName') {
+        const delta = a.displayName.localeCompare(b.displayName, locale);
+        if (delta) return delta * dir;
+        continue;
+      }
+      const va = metricValue(a, k);
+      const vb = metricValue(b, k);
+      if (va === null && vb === null) continue;
+      if (va === null) return 1;
+      if (vb === null) return -1;
+      if (va !== vb) return (va < vb ? -1 : 1) * dir;
     }
     return 0;
   });
   return (
-    <div className={cn(ws.wsScrollX, 'max-h-[460px] overflow-y-auto')}>
+    <div
+      className={cn(
+        ws.wsScrollX,
+        'overflow-y-auto',
+        team ? 'max-h-[clamp(320px,calc(100dvh-395px),720px)]' : 'max-h-[460px]',
+      )}
+    >
       <table
-        className={cn(ws.appTable, 'w-full whitespace-nowrap tabular-nums [&_td]:text-right [&_th]:whitespace-nowrap')}
+        className={cn(
+          ws.appTable,
+          'w-full whitespace-nowrap tabular-nums [&_td]:text-right [&_th]:whitespace-nowrap',
+          team && '[&_tbody_td]:py-1.5 [&_tbody_th]:py-1.5 [&_td]:px-2 [&_th]:px-2',
+        )}
       >
         <thead className="sticky top-0 z-10 bg-muted">
           <tr>
@@ -97,6 +121,11 @@ export function MemberSummary({ rows, selected, team, hrefFor }: Props) {
                 </th>
               );
             })}
+            {weeklyRisk && (
+              <th scope="col" className="!text-right">
+                {en ? 'Peak week' : '超排最重周'}
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -127,7 +156,7 @@ export function MemberSummary({ rows, selected, team, hrefFor }: Props) {
                     </span>
                     <span className="max-w-40 truncate" title={name}>
                       {name}
-                      {!m.active && t('ins.rep.dash.inactive')}
+                      {m.assigneeId && !m.active && t('ins.rep.dash.inactive')}
                     </span>
                   </Link>
                 </th>
@@ -154,18 +183,23 @@ export function MemberSummary({ rows, selected, team, hrefFor }: Props) {
                             : '—'
                         : formatCompletionRate(m.loadRate)}
                     </span>
+                    {team && m.capacityDays !== null && (m.capacityDays > 0 || m.assignedDays > 0) && (
+                      <span
+                        className={cn(
+                          'w-[68px] text-xs text-muted-foreground',
+                          m.status === 'overloaded' && 'text-destructive',
+                        )}
+                      >
+                        {m.capacityDays >= m.assignedDays ? (en ? 'Left ' : '余 ') : en ? 'Over ' : '超 '}
+                        {days(Math.abs(m.capacityDays - m.assignedDays))}
+                        {en ? ' d' : ' 天'}
+                      </span>
+                    )}
                   </div>
-                  {team && m.capacityDays !== null && (
-                    <span className="text-xs text-muted-foreground">
-                      {m.capacityDays >= m.assignedDays ? (en ? 'Left ' : '余 ') : en ? 'Over ' : '超 '}
-                      {days(Math.abs(m.capacityDays - m.assignedDays))}
-                      {en ? ' d' : ' 天'}
-                    </span>
-                  )}
                 </td>
                 <td>{cell('completed', m.completed)}</td>
                 <td>{cell('open', m.open)}</td>
-                <td>{cell('all', m.total)}</td>
+                {!weeklyRisk && <td>{cell('all', m.total)}</td>}
                 <td>{formatCompletionRate(m.rate)}</td>
                 <td>
                   {cell('delivered', days(m.deliveredDays) + ' / ' + m.deliveredCount)}
@@ -183,12 +217,13 @@ export function MemberSummary({ rows, selected, team, hrefFor }: Props) {
                 <td className={m.overdue ? '[&_a]:text-destructive' : ''}>
                   {cell('overdue', days(m.overdueDays) + ' / ' + m.overdue)}
                 </td>
+                {weeklyRisk && <td>{weeklyRisk(key)}</td>}
               </tr>
             );
           })}
           {!rows.length && (
             <tr>
-              <td colSpan={keys.length}>{t('ins.rep.dash.memberEmpty')}</td>
+              <td colSpan={keys.length + Number(!!weeklyRisk)}>{t('ins.rep.dash.memberEmpty')}</td>
             </tr>
           )}
         </tbody>

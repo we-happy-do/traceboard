@@ -171,20 +171,41 @@ test.describe.serial('P4 Phase 2: /workload cross-project capacity & W1-W5 spike
       await page.waitForURL(/\/workload/);
       await expect(page.getByRole('heading', { level: 1, name: '团队统计' })).toBeVisible();
 
-      await expect(page.getByRole('link', { name: '综合概览' })).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByRole('link', { name: '成员与排期' })).toHaveAttribute('aria-current', 'page');
+      const spike = page.getByRole('row').filter({ hasText: '成员乙' }).getByRole('link', { name: /W2/ });
+      for (const viewport of [wideDesktop, { width: 1280, height: 800 }]) {
+        await page.setViewportSize(viewport);
+        await expect(page.getByRole('row').filter({ hasText: '成员乙' })).toBeInViewport({ ratio: 1 });
+        await expect(spike).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('.wl-kpi-grid')).toContainText('当期交付');
+        await expect(page.locator('.wl-kpi-grid')).toContainText('周撞期');
+        await expectNoPageOverflow(page);
+      }
+      await page.locator('summary').filter({ hasText: '每日交付趋势' }).click();
+      await expect(page.locator('.wl-chart-card svg').first()).toBeVisible();
+      await spike.click();
+      await expect(page.locator('.wl-drilldown-panel')).toContainText('W2 集中联调冲刺');
+      await expect(page.locator('.wl-drilldown-panel')).not.toContainText('W3 常规开发任务');
+      await page.goBack();
+      await expect(page.locator('.wl-drilldown-panel')).toHaveCount(0);
       await page.locator('.wl-kpi-card-btn').click();
       await expect(page.getByText(/已筛选成员小计/)).toBeVisible();
-      await expect(page.getByRole('link', { name: '综合概览' })).toHaveAttribute('aria-current', 'page');
-      await page.getByRole('link', { name: '投入分析' }).click();
+      await expect(page.getByRole('link', { name: '成员与排期' })).toHaveAttribute('aria-current', 'page');
+      await page.getByRole('link', { name: '项目投入', exact: true }).click();
       await expect(page.getByRole('columnheader', { name: 'FTE' })).toBeVisible();
-      await page.getByRole('link', { name: '人力排期', exact: true }).click();
-      // Assert ECharts <svg> renders for member ranking bar & dual donuts
-      await expect(page.locator('.wl-chart-card svg').first()).toBeVisible();
-      const donutCards = page.locator('.wl-donut-card');
-      await expect(donutCards).toHaveCount(2);
-      await expect(donutCards.nth(0).locator('svg').first()).toBeVisible();
-      await expect(donutCards.nth(1).locator('svg').first()).toBeVisible();
-
+      await expect(page.locator('.wl-kpi-grid')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: '容量设置' })).toHaveCount(0);
+      await page.locator('summary').filter({ hasText: '投入明细' }).click();
+      await expect(page.getByRole('region', { name: '投入矩阵' })).toBeVisible();
+      await page.getByRole('link', { name: '成员与排期' }).click();
+      await page.locator('summary').filter({ hasText: '周排期' }).click();
+      await expect(page.locator('.wl-heatmap-table')).toBeVisible();
+      await page.getByRole('link', { name: '排期明细', exact: true }).click();
+      await page.waitForURL(/view=schedule/);
+      await expect(page.locator('.wl-drilldown-panel')).toBeVisible();
+      await expect(page.locator('.wl-donut-card')).toHaveCount(0);
+      await expect(page.locator('.wl-heatmap-table')).toBeInViewport();
+      await expect(page.locator('.wl-hm-total-cell').first()).toBeInViewport({ ratio: 1 });
       // Assert Member A is pinned top as overloaded (24d > 21d -> 114%) and 人力超标人数 shows 1
       const overloadedCard = page.locator('.wl-kpi-card-btn');
       await expect(overloadedCard).toContainText('人力超标人数');
@@ -339,6 +360,7 @@ test.describe.serial('P4 Phase 2: /workload cross-project capacity & W1-W5 spike
 
       await page.goto(`${e2e.url}/workload?view=schedule`);
       await expect(page.locator('.wl-kpi-grid')).toBeVisible();
+      await page.locator('summary').filter({ hasText: '按项目查看排期' }).click();
       await expect(page.locator('.wl-chart-card svg').first()).toBeVisible();
       await expect(page.locator('.ws-scroll-x .wl-heatmap-table')).toBeVisible();
       await expectNoPageOverflow(page);

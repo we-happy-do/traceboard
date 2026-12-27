@@ -60,7 +60,8 @@ export function InvestmentMatrixView({ matrix, axis, members, projects, custom }
       projects ? { [axis === 'projectType' ? 'project' : 'person']: row, column, metric: 'all' } : { a: row, column },
     );
   const val = (v: number, total: number) => (share ? pct(total ? v / total : null) : days(v));
-  const base = 'sticky left-0 bg-card text-left';
+  const rowName = (id: string) => (axis === 'projectType' ? projects : members)?.[id] ?? (en ? 'Unassigned' : '未分配');
+  const showTotal = cols.length > 1 || share;
   const totalLabel = en ? 'Total' : '合计';
   return (
     <section className={cn(ws.appCard, 'min-w-0')} aria-label={en ? 'Investment matrix' : '投入矩阵'}>
@@ -120,13 +121,21 @@ export function InvestmentMatrixView({ matrix, axis, members, projects, custom }
         </p>
       )}
       {!cols.length ? (
-        <p className="p-4 text-sm text-muted-foreground">{en ? 'No matching items' : '没有匹配的工作项'}</p>
+        <p className="p-4 text-sm text-muted-foreground">
+          {en ? 'No matching items' : '没有匹配的工作项'}{' '}
+          {custom?.tag && (
+            <button className="ml-2 text-primary hover:underline" type="button" onClick={() => push({ tag: '' })}>
+              {en ? 'Clear tag' : '清除标签筛选'}
+            </button>
+          )}
+        </p>
       ) : (
         <div className="max-h-[400px] overflow-auto">
           <table
             className={cn(
               ws.appTable,
               'w-full whitespace-nowrap tabular-nums [&_td]:text-right [&_th:not(:first-child)]:text-right',
+              cols.length >= 5 && '[&_th]:px-2 [&_td]:px-2',
             )}
           >
             <thead className="sticky top-0 z-10 bg-muted">
@@ -135,16 +144,25 @@ export function InvestmentMatrixView({ matrix, axis, members, projects, custom }
                   {axis === 'projectType' ? (en ? 'Project' : '项目') : en ? 'Member' : '成员'}
                 </th>
                 {cols.map((k) => (
-                  <th key={k}>{labels[k]}</th>
+                  <th key={k}>
+                    <span
+                      className="ml-auto block max-w-28 text-balance whitespace-normal [overflow-wrap:anywhere] leading-4"
+                      title={labels[k]}
+                    >
+                      {labels[k]}
+                    </span>
+                  </th>
                 ))}
-                <th>{totalLabel}</th>
+                {showTotal && <th className="sticky right-0 bg-muted">{totalLabel}</th>}
               </tr>
             </thead>
             <tbody>
               {matrix.rows.map((r) => (
                 <tr key={r.id}>
-                  <td className={cn(base, '!text-left font-medium')}>
-                    {(axis === 'projectType' ? projects : members)?.[r.id] ?? (en ? 'Unassigned' : '未分配')}
+                  <td className="sticky left-0 bg-card !text-left font-medium">
+                    <span title={rowName(r.id)} className="block max-w-44 truncate">
+                      {rowName(r.id)}
+                    </span>
                   </td>
                   {cols.map((k) => {
                     const v = r.cells[k];
@@ -167,7 +185,7 @@ export function InvestmentMatrixView({ matrix, axis, members, projects, custom }
                       </td>
                     );
                   })}
-                  <td>{days(r.total)}</td>
+                  {showTotal && <td className="sticky right-0 bg-card font-medium">{days(r.total)}</td>}
                 </tr>
               ))}
             </tbody>
@@ -179,7 +197,7 @@ export function InvestmentMatrixView({ matrix, axis, members, projects, custom }
                 {cols.map((k) => (
                   <td key={k}>{val(matrix.totals[k], matrix.total)}</td>
                 ))}
-                <td>{days(matrix.total)}</td>
+                {showTotal && <td className="sticky right-0 bg-muted">{days(matrix.total)}</td>}
               </tr>
             </tfoot>
           </table>

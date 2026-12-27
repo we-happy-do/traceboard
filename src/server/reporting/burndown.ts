@@ -238,7 +238,14 @@ export function computeIterationBurndown(params: {
   });
 }
 
-export type DeliveryRow = { itemId: Id; assigneeId: Id | null; completionDate: string; days: number };
+export type DeliveryRow = {
+  itemId: Id;
+  assigneeId: Id | null;
+  completionDate: string;
+  days: number;
+  suppressedByChildren: boolean;
+  childCount: number;
+};
 export function computePeriodDelivered(params: {
   startDate: string;
   endDate: string;
@@ -248,7 +255,7 @@ export function computePeriodDelivered(params: {
   type: TypeFilter;
   events: readonly ReplayEvent[];
   itemMeta: ReadonlyMap<Id, BurndownItemMeta>;
-  suppressedParentIds: ReadonlySet<Id>;
+  suppressedParentIds?: ReadonlySet<Id>;
 }): { rows: DeliveryRow[]; deliveredDays: number; deliveredCount: number; daily: DailyTrendPoint[] } {
   const { startDate, endDate, today, tz, scopeMatcher, type, events, itemMeta, suppressedParentIds } = params;
   const dates = enumerateDates(startDate, endDate);
@@ -303,6 +310,19 @@ export function computePeriodDelivered(params: {
     }
   }
 
+  const activeAtEnd: { id: Id; parentId: Id | null }[] = [];
+  const endChildCount = new Map<Id, number>();
+  for (const [itemId, snap] of endState) {
+    if (snap.archivedAt !== null || !scopeMatcher(snap)) continue;
+    const parentId = itemMeta.get(itemId)?.parentId ?? null;
+    activeAtEnd.push({ id: itemId, parentId });
+    if (parentId !== null && parentId !== itemId) {
+      endChildCount.set(parentId, (endChildCount.get(parentId) ?? 0) + 1);
+    }
+  }
+  const endSuppressed = computeSuppressedParentIds(activeAtEnd);
+  const isSuppressed = (id: Id) => endSuppressed.has(id) || Boolean(suppressedParentIds?.has(id));
+
   let deliveredDaysRaw = 0;
   let deliveredCount = 0;
 
@@ -316,8 +336,16 @@ export function computePeriodDelivered(params: {
     if (!matchesType(endSnap, type)) continue;
 
     deliveredCount += 1;
-    const est = suppressedParentIds.has(itemId) ? 0 : effectiveEstimate(itemMeta.get(itemId)?.estimateDays);
-    rows.push({ itemId, assigneeId, completionDate, days: est });
+    const suppressedByChildren = isSuppressed(itemId);
+    const est = suppressedByChildren ? 0 : effectiveEstimate(itemMeta.get(itemId)?.estimateDays);
+    rows.push({
+      itemId,
+      assigneeId,
+      completionDate,
+      days: est,
+      suppressedByChildren,
+      childCount: endChildCount.get(itemId) ?? 0,
+    });
     deliveredDaysRaw += est;
 
     const bucket = dailyMap.get(completionDate);
@@ -331,7 +359,7 @@ export function computePeriodDelivered(params: {
     const bucket = dailyMap.get(createdDate);
     if (!bucket) continue;
     bucket.createdCount += 1;
-    if (!suppressedParentIds.has(itemId)) {
+    if (!isSuppressed(itemId)) {
       bucket.createdDaysRaw += effectiveEstimate(itemMeta.get(itemId)?.estimateDays);
     }
   }

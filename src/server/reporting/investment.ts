@@ -75,9 +75,13 @@ export async function projectInvestment(
         : item.type;
     entries.push({ itemId: item.id, rowId: item.assigneeId ?? 'unassigned', columnId, days: allocatedDays });
   }
-  const selection = query.column
-    ? new Set(entries.filter((r) => r.columnId === query.column).map((r) => r.itemId))
-    : undefined;
+  const validColumns = field
+    ? new Set([...field.options.map((o) => o.id), 'empty'])
+    : axis === 'priority'
+      ? new Set(['urgent', 'high', 'normal', 'low'])
+      : new Set(analytics.type === 'all' ? ['requirement', 'task', 'defect'] : [analytics.type]);
+  const column = typeof query.column === 'string' && validColumns.has(query.column) ? query.column : undefined;
+  const selection = column ? new Set(entries.filter((r) => r.columnId === column).map((r) => r.itemId)) : undefined;
   const matrix = buildInvestmentMatrix(entries, analytics.effectiveUnit);
   return {
     selection,

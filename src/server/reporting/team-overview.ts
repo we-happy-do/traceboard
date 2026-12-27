@@ -97,11 +97,22 @@ export async function getTeamOverview(actor: Actor, input: Input, member?: strin
     };
   });
   const roster = [...workload.members];
+  const emptyWeeks = workload.weekColumns.map((bucket) => ({
+    weekIndex: bucket.index,
+    label: bucket.label,
+    clippedStart: bucket.clippedStart,
+    clippedEnd: bucket.clippedEnd,
+    workdaysInMonth: bucket.workdaysInMonth,
+    assignedDays: 0,
+    capacityDays: null,
+    loadRate: null,
+    status: null,
+  }));
   for (const { assigneeId } of deliveries) {
     if (roster.some((m) => m.assigneeId === assigneeId)) continue;
     roster.push({
       assigneeId,
-      displayName: names.get(assigneeId) ?? '—',
+      displayName: assigneeId === null ? '未分配' : (names.get(assigneeId) ?? '—'),
       active: false,
       assignedDays: 0,
       capacityDays: null,
@@ -110,7 +121,7 @@ export async function getTeamOverview(actor: Actor, input: Input, member?: strin
       loadRate: null,
       status: null,
       byProject: {},
-      weeks: [],
+      weeks: emptyWeeks,
       itemCount: 0,
     });
   }

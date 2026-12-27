@@ -77,30 +77,21 @@ export function StatsDetailPanel({
               {selectedMember ? (
                 <div className={reportSegment}>
                   <Link
-                    href={statsHref({
-                      a: selectedMember.assigneeId ?? 'unassigned',
-                      filter: 'all',
-                    })}
+                    href={statsHref({ filter: 'all' })}
                     className={reportSegmentBtn}
                     aria-current={activeFilter === 'all' ? 'page' : undefined}
                   >
                     {t('ins.rep.detail.all')}
                   </Link>
                   <Link
-                    href={statsHref({
-                      a: selectedMember.assigneeId ?? 'unassigned',
-                      filter: 'completed',
-                    })}
+                    href={statsHref({ filter: 'completed' })}
                     className={reportSegmentBtn}
                     aria-current={activeFilter === 'completed' ? 'page' : undefined}
                   >
                     {t('ins.rep.detail.completed')}
                   </Link>
                   <Link
-                    href={statsHref({
-                      a: selectedMember.assigneeId ?? 'unassigned',
-                      filter: 'open',
-                    })}
+                    href={statsHref({ filter: 'open' })}
                     className={reportSegmentBtn}
                     aria-current={activeFilter === 'open' ? 'page' : undefined}
                   >

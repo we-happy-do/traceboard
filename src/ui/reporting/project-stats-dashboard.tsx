@@ -72,6 +72,7 @@ type StatsQueryPatch = Partial<{
   unit: AnalyticsUnit | null;
   a: string | null;
   filter: DrilldownFilter | null;
+  column: string | null;
   cursor: string | null;
   item: Id | null;
 }>;
@@ -92,6 +93,13 @@ export function ProjectStatsDashboard({
   const [{ order, axis, column, tag, share }, setStatsQuery] = useQueryStates(statsQueryParsers, SERVER_QUERY_OPTIONS);
   const { handleLinkClick: handleDrawerLinkClick } = useOpenItemDrawer();
   const [progressTab, setProgressTab] = useState<'burndown' | 'burnup' | 'daily'>('burndown');
+  const hasMatrixFilter = Boolean(tag || column || axis || share);
+  const [matrixOpen, setMatrixOpen] = useState(hasMatrixFilter || Object.keys(matrix.matrix.totals).length > 1);
+  const [prevHasMatrixFilter, setPrevHasMatrixFilter] = useState(hasMatrixFilter);
+  if (hasMatrixFilter !== prevHasMatrixFilter) {
+    setPrevHasMatrixFilter(hasMatrixFilter);
+    if (hasMatrixFilter) setMatrixOpen(true);
+  }
   const progressExportRef = useRef<(() => void) | null>(null);
   const detailCardRef = useRef<HTMLElement | null>(null);
   const basePath = `/projects/${project.id}/stats`;
@@ -110,7 +118,8 @@ export function ProjectStatsDashboard({
       patch.month !== undefined ||
       patch.week !== undefined ||
       patch.a !== undefined ||
-      patch.filter !== undefined;
+      patch.filter !== undefined ||
+      patch.column !== undefined;
     const nextCursor = patch.cursor !== undefined ? patch.cursor : resetCursor ? null : (queryState.cursor ?? null);
 
     return serializeStatsQuery(basePath, {
@@ -118,7 +127,7 @@ export function ProjectStatsDashboard({
       axis,
       tag,
       share,
-      column: patch.a === undefined && patch.filter === undefined ? column : null,
+      column: patch.column !== undefined ? patch.column : patch.a !== undefined ? null : column,
       scope: queryState.scope,
       type: nextType,
       period: nextPeriod !== 'iteration' ? nextPeriod : null,
@@ -186,7 +195,17 @@ export function ProjectStatsDashboard({
     return statsHref({ a: null, filter: nextFilter });
   };
 
+  const defaultAnchor = analytics.today > iteration.endsOn ? iteration.endsOn : analytics.today;
   const activeMonth = range.month ?? iteration.startsOn.slice(0, 7);
+  const teamQuery = new URLSearchParams({ view: 'overview' });
+  if (period === 'month' && range.month) {
+    teamQuery.set('month', range.month);
+  }
+  if (period === 'week' && range.weekStart) {
+    teamQuery.set('period', 'week');
+    teamQuery.set('week', range.weekStart);
+  }
+  if (queryState.assigneeParam) teamQuery.set('who', queryState.assigneeParam);
   const activeWeekStart = range.weekStart ?? iteration.startsOn;
   const hasAlerts = alerts.unestimatedCount > 0 || alerts.unscheduledCount > 0;
   const defaultAlertFilter: DrilldownFilter = alerts.unestimatedCount > 0 ? 'unestimated' : 'unscheduled';
@@ -235,11 +254,8 @@ export function ProjectStatsDashboard({
                 </Link>
               </div>
 
-              {period !== 'iteration' && (analytics.today < range.startDate || analytics.today > range.endDate) && (
-                <Link
-                  href={statsHref({ period, month: analytics.today.slice(0, 7), week: analytics.today })}
-                  className={rs.reportStepperLink}
-                >
+              {period !== 'iteration' && (defaultAnchor < range.startDate || defaultAnchor > range.endDate) && (
+                <Link href={statsHref({ period, month: null, week: null })} className={rs.reportStepperLink}>
                   {locale === 'en' ? 'Current period' : '回到当期'}
                 </Link>
               )}
@@ -303,7 +319,10 @@ export function ProjectStatsDashboard({
                   className={cn(ws.appSelect, 'h-8 min-w-[150px] max-w-full text-[13px] leading-[1.45]')}
                   onChange={(event) => {
                     const nextType = event.target.value as TypeFilter;
-                    void setStatsQuery({ scope: queryState.scope, type: nextType, cursor: null }, SERVER_QUERY_OPTIONS);
+                    void setStatsQuery(
+                      { scope: queryState.scope, type: nextType, column: null, cursor: null },
+                      SERVER_QUERY_OPTIONS,
+                    );
                   }}
                 >
                   {statsTypeOptions.map((opt) => (
@@ -495,11 +514,8 @@ export function ProjectStatsDashboard({
         </div>
       </section>
 
-      {/* 3. Core Charts Grid */}
-      <section
-        className="grid grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-3"
-        aria-label={t('ins.rep.dash.chartsAria')}
-      >
+      <StatusDistribution slices={analytics.statusBreakdown} unit={unit} hrefFor={statusFilterHref} />
+      <section className="grid min-w-0 grid-cols-1" aria-label={t('ins.rep.dash.chartsAria')}>
         {/* Card 1: Full-width Progress Curve */}
         <article className={cn(ws.appCard, rs.reportChartCard)}>
           <div className={cn(ws.appCardHeader, 'flex-wrap gap-x-3 gap-y-2.5')}>
@@ -553,7 +569,7 @@ export function ProjectStatsDashboard({
           <div className={ws.appCardBody}>
             <EChart
               option={progressOption}
-              height={218}
+              height={172}
               ariaLabel={
                 progressTab === 'burndown'
                   ? t('ins.rep.dash.burndownAria')
@@ -567,13 +583,11 @@ export function ProjectStatsDashboard({
             />
           </div>
         </article>
-
-        <StatusDistribution slices={analytics.statusBreakdown} unit={unit} hrefFor={statusFilterHref} />
       </section>
       <section className={ws.appCard}>
         <div className={ws.appCardHeader}>
           <h2 className={ws.appCardTitle}>{t('ins.rep.dash.memberTableTitle')}</h2>
-          <Link className={rs.reportNextLink} href="/workload?view=schedule">
+          <Link className={rs.reportNextLink} href={'/workload?' + teamQuery.toString()}>
             {locale === 'en' ? 'All visible projects →' : '查看跨项目负载 →'}
           </Link>
         </div>
@@ -583,14 +597,30 @@ export function ProjectStatsDashboard({
           hrefFor={(a, filter) => statsHref({ a, filter })}
         />
       </section>
-      <InvestmentMatrixView
-        matrix={matrix.matrix}
-        axis={matrix.axis}
-        custom={matrix}
-        members={Object.fromEntries(
-          analytics.members.filter((m) => m.assigneeId).map((m) => [m.assigneeId, m.displayName]),
-        )}
-      />
+      <details
+        className="min-w-0 border-t border-border"
+        open={matrixOpen}
+        onToggle={(e) => setMatrixOpen(e.currentTarget.open)}
+      >
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold hover:text-primary">
+          {locale === 'en' ? 'Member allocation' : '成员投入分析'}
+          <span className="ml-3 text-xs font-normal text-muted-foreground">
+            {locale === 'en'
+              ? 'By type, priority or custom field'
+              : matrix.tags.length
+                ? '按标签、类型或优先级查看'
+                : '按类型或优先级查看'}
+          </span>
+        </summary>
+        <InvestmentMatrixView
+          matrix={matrix.matrix}
+          axis={matrix.axis}
+          custom={matrix}
+          members={Object.fromEntries(
+            analytics.members.filter((m) => m.assigneeId).map((m) => [m.assigneeId, m.displayName]),
+          )}
+        />
+      </details>
       {drilldownActive && details && (
         <DetailRail
           label={

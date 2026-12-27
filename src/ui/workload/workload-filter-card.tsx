@@ -233,18 +233,20 @@ export function WorkloadFilterCard({
               </div>
             )}
 
-            <button
-              type="button"
-              className={cn(
-                'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-danger-border bg-danger-surface px-3 text-[12px] font-semibold whitespace-nowrap text-destructive hover:brightness-97',
-                workload.onlyOverloaded && 'border-destructive bg-destructive text-destructive-foreground',
-              )}
-              aria-pressed={workload.onlyOverloaded}
-              onClick={() => navigate({ onlyOverloaded: !workload.onlyOverloaded, member: null, weekIdx: null })}
-            >
-              <span className="size-[7px] rounded-full bg-current" aria-hidden="true" />
-              <span>{t('wl.dash.filter.onlyOverloaded', { n: kpis.overloadedCount })}</span>
-            </button>
+            {schedule && (
+              <button
+                type="button"
+                className={cn(
+                  'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-danger-border bg-danger-surface px-3 text-[12px] font-semibold whitespace-nowrap text-destructive hover:brightness-97',
+                  workload.onlyOverloaded && 'border-destructive bg-destructive text-destructive-foreground',
+                )}
+                aria-pressed={workload.onlyOverloaded}
+                onClick={() => navigate({ onlyOverloaded: !workload.onlyOverloaded, member: null, weekIdx: null })}
+              >
+                <span className="size-[7px] rounded-full bg-current" aria-hidden="true" />
+                <span>{t('wl.dash.filter.onlyOverloaded', { n: kpis.overloadedCount })}</span>
+              </button>
+            )}
             {canOpenCapacityModal && (
               <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-x-2.5 gap-y-2">
                 <button

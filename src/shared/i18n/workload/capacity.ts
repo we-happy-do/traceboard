@@ -17,7 +17,7 @@ export const zh = {
   'wl.hm.daysSpaced': '{n} 天',
   'wl.hm.days': '{n}天',
   'wl.hm.overCap': '超标',
-  'wl.hm.spike': ' · 撞期',
+  'wl.hm.spike': '撞期',
   'wl.hm.cellTip': '{name} {label}：已排 {assigned} 天 / 容量 {cap}（{rate}）',
 
   // 容量设置弹窗
@@ -83,7 +83,7 @@ export const en: Record<keyof typeof zh, string> = {
   'wl.hm.daysSpaced': '{n} d',
   'wl.hm.days': '{n}d',
   'wl.hm.overCap': 'Over',
-  'wl.hm.spike': ' · Overlap',
+  'wl.hm.spike': 'Overlap',
   'wl.hm.cellTip': '{name} {label}: {assigned} d scheduled / capacity {cap} ({rate})',
 
   'wl.cap.errDefaultMonthly': 'Default monthly workdays must be a number between 0 and 31 (up to two decimals).',

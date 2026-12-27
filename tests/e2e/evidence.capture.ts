@@ -242,10 +242,7 @@ export async function captureVisualEvidence(
         authenticated: true,
         waitForReady: async (page) => {
           await page.locator('.wl-kpi-grid').waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
-          await page
-            .locator('.wl-chart-card .chart-canvas svg')
-            .first()
-            .waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+          await page.locator('table tbody tr').first().waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
         },
       },
       {
@@ -267,6 +264,7 @@ export async function captureVisualEvidence(
         route: '/workload?view=investment',
         authenticated: true,
         waitForReady: async (page) => {
+          await page.locator('summary').filter({ hasText: '投入明细' }).click();
           await page.getByRole('region', { name: '投入矩阵' }).waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
         },
       },
@@ -276,10 +274,7 @@ export async function captureVisualEvidence(
         route: '/workload?view=schedule',
         authenticated: true,
         waitForReady: async (page) => {
-          await page
-            .locator('.wl-chart-card .chart-canvas svg')
-            .first()
-            .waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+          await page.locator('.wl-drilldown-panel').waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
           await page.locator('.ws-scroll-x .wl-heatmap-table').waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
         },
       },

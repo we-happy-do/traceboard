@@ -1,4 +1,5 @@
 'use client';
+import { WeeklyHeatmap } from './weekly-heatmap';
 import { InvestmentMatrixView } from '@/ui/reporting/investment-matrix';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -11,15 +12,17 @@ import { buildDailyTrendOption, formatDaysValue as days } from '@/ui/charts/char
 import * as ws from '@/ui/workspace/styles';
 import { cn } from '@/lib/utils';
 import { formatCompletionRate as pct } from '@/ui/reporting/summary';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 export function TeamOverviewPanel({
   data,
+  scheduleHref,
   investment,
   onOpen,
   onlyOverloaded,
 }: {
   data: TeamOverview;
+  scheduleHref: string;
   investment: boolean;
   onlyOverloaded: boolean;
   onOpen: (item: { id: string; projectId: string }) => void;
@@ -33,12 +36,41 @@ export function TeamOverviewPanel({
   const project = search.get('project');
   const metric = search.get('metric');
   const who = search.get('who');
-  const change = data.deliveredDays - data.previousDays;
+  const [trendOpen, setTrendOpen] = useState(false);
+  const riskRank = (m: TeamOverview['rows'][number]) =>
+    m.status === 'overloaded' ? 0 : m.weeks.some((w) => w.status === 'overloaded') ? 1 : m.overdue ? 2 : 3;
+  function scheduleLink(key: string, week?: number) {
+    const query = new URLSearchParams(scheduleHref.split('?')[1]);
+    query.set('member', key);
+    if (week !== undefined) query.set('weekIdx', String(week));
+    return '/workload?' + query.toString();
+  }
+  function weeklyRisk(key: string) {
+    const member = rows.find((r) => r.assigneeId === key);
+    const spikes = member?.weeks.filter((w) => w.status === 'overloaded') ?? [];
+    if (!spikes.length) return <span className="text-muted-foreground">—</span>;
+    const excess = (cell: (typeof spikes)[number]) => cell.assignedDays - (cell.capacityDays ?? 0);
+    const peak = spikes.reduce((a, b) => (excess(a) >= excess(b) ? a : b));
+    return (
+      <Link
+        href={scheduleLink(key, peak.weekIndex)}
+        className="font-medium text-destructive hover:underline"
+        title={spikes.map((w) => w.label + ' · ' + w.clippedStart + ' – ' + w.clippedEnd).join(' / ')}
+      >
+        {peak.label} {peak.assignedDays === 0 ? unknown : '+' + days(excess(peak)) + (en ? ' d' : ' 天')}
+        {spikes.length > 1 && (
+          <span className="ml-1 text-xs text-muted-foreground">
+            {en ? spikes.length + ' wks' : '共' + spikes.length + '周'}
+          </span>
+        )}
+      </Link>
+    );
+  }
   const member = rows.find((r) => (r.assigneeId ?? 'unassigned') === person);
   const source = projects.find((p) => p.projectId === project);
-  const visible = rows.filter(
-    (m) => (!onlyOverloaded || m.status === 'overloaded') && (!who || (m.assigneeId ?? 'unassigned') === who),
-  );
+  const visible = rows
+    .filter((m) => (!onlyOverloaded || m.status === 'overloaded') && (!who || (m.assigneeId ?? 'unassigned') === who))
+    .sort((a, b) => riskRank(a) - riskRank(b));
   const chart = useMemo(() => buildDailyTrendOption({ points: daily, t, unit: 'days' }), [daily, t]);
   const names = new Map(projects.map((p) => [p.projectId, p.code]));
   const href = (patch: Record<string, string | null>) => {
@@ -52,6 +84,13 @@ export function TeamOverviewPanel({
   };
   const link = 'text-primary hover:underline';
   const column = search.get('column');
+  const hasMatrixQuery = Boolean(column || search.has('axis') || search.has('share'));
+  const [matrixOpen, setMatrixOpen] = useState(hasMatrixQuery);
+  const [prevHasMatrixQuery, setPrevHasMatrixQuery] = useState(hasMatrixQuery);
+  if (hasMatrixQuery !== prevHasMatrixQuery) {
+    setPrevHasMatrixQuery(hasMatrixQuery);
+    if (hasMatrixQuery) setMatrixOpen(true);
+  }
   const matching = planned.filter(
     (i) =>
       (!column ||
@@ -65,7 +104,12 @@ export function TeamOverviewPanel({
           .filter(
             (i) => (!person || (i.assigneeId ?? 'unassigned') === person) && (!project || i.projectId === project),
           )
-          .map((i) => ({ ...i, date: i.completionDate, owner: i.completedName, missing: i.estimateDays === null }))
+          .map((i) => ({
+            ...i,
+            date: i.completionDate,
+            owner: i.completedName,
+            missing: i.estimateDays === null && !i.suppressedByChildren,
+          }))
       : matching
           .filter((i) =>
             metric === 'completed'
@@ -111,72 +155,37 @@ export function TeamOverviewPanel({
   const hasScheduled = (person: string | null, id: string) =>
     planned.some((i) => !i.suppressedByChildren && i.assigneeId === person && i.projectId === id);
   const projectLink = (id: string, key = 'all') => href({ project: id, metric: key });
+  const columnLabel = (col: string) => {
+    if (data.axis === 'project') return names.get(col) ?? null;
+    if (data.axis === 'priority') {
+      return (
+        {
+          urgent: en ? 'Urgent' : '紧急',
+          high: en ? 'High' : '高',
+          normal: en ? 'Normal' : '普通',
+          low: en ? 'Low' : '低',
+        }[col] ?? null
+      );
+    }
+    return (
+      {
+        task: en ? 'Task' : '任务',
+        requirement: en ? 'Requirement' : '需求',
+        defect: en ? 'Defect' : '缺陷',
+      }[col] ?? null
+    );
+  };
   return (
-    <div className={cn('grid min-w-0 gap-4', detail && 'min-[1600px]:pr-[456px]')}>
+    <div className="grid min-w-0 gap-4">
       {!investment ? (
         <>
-          <div className="grid grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4">
-            <section className={cn(ws.appCard, 'wl-chart-card min-w-0')}>
-              <header className={ws.appCardHeader}>
-                <h2 className={ws.appCardTitle}>{en ? 'Delivery trend' : '交付趋势'}</h2>
-                <Link
-                  href={href({ metric: 'delivered' })}
-                  scroll={false}
-                  className={cn(link, 'text-sm font-semibold tabular-nums')}
-                >
-                  {en ? 'Delivered' : '当期交付'} {days(data.deliveredDays)} {en ? 'days' : '人天'} ·{' '}
-                  {en ? 'vs prior' : '较上期'} {change > 0 ? '+' : ''}
-                  {days(change)}
-                </Link>
-              </header>
-              <div className="px-3">
-                <EChart option={chart} height={190} ariaLabel={en ? 'Daily deliveries' : '每日交付人天'} />
-              </div>
-              <p className="mx-4 mb-3 text-xs text-muted-foreground">
-                {today >= workload.range.startDate && today < workload.range.endDate
-                  ? en
-                    ? 'Through today · '
-                    : '截至今天 · '
-                  : ''}
-                {en
-                  ? 'Includes cross-iteration deliveries at current estimates, not logged hours.'
-                  : '含跨迭代交付，按当前预估折算。修改预估会影响历史数据。'}
-              </p>
-            </section>
-            <section className={cn(ws.appCard, 'min-w-0')}>
-              <header className={ws.appCardHeader}>
-                <h2 className={ws.appCardTitle}>{en ? 'Project allocation' : '项目人力投入'}</h2>
-                <span className={ws.appCardMeta}>{en ? 'Scheduled days' : '已排人天'}</span>
-              </header>
-              <div className="max-h-[225px] overflow-y-auto p-2">
-                {projects.map((p) => (
-                  <Link
-                    key={p.projectId}
-                    scroll={false}
-                    href={projectLink(p.projectId)}
-                    className="grid gap-1.5 rounded px-2 py-2 text-[13px] hover:bg-muted"
-                  >
-                    <span className="flex justify-between gap-3">
-                      <span className="truncate">{p.name}</span>
-                      <span className="shrink-0 tabular-nums">
-                        {days(p.days)} · {pct(total ? p.days / total : null)}
-                      </span>
-                    </span>
-                    <progress
-                      className="h-1.5 w-full overflow-hidden rounded-full appearance-none [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
-                      aria-hidden="true"
-                      value={p.days}
-                      max={total || 1}
-                    />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          </div>
           <section className={cn(ws.appCard, 'min-w-0')}>
             <header className={ws.appCardHeader}>
               <h2 className={ws.appCardTitle}>{en ? 'Member delivery' : '成员交付与负载'}</h2>
-              <div className="flex items-center gap-3 text-xs">
+              <div className="flex items-center gap-3 text-xs whitespace-nowrap">
+                <Link href={scheduleHref} className={link}>
+                  {en ? 'Schedule details' : '排期明细'}
+                </Link>
                 {(who || onlyOverloaded) && (
                   <span>
                     {en ? 'Filtered subtotal' : '已筛选成员小计'}{' '}
@@ -185,7 +194,7 @@ export function TeamOverviewPanel({
                 )}
                 <select
                   aria-label={en ? 'Member' : '成员筛选'}
-                  className={ws.appSelect}
+                  className={cn(ws.appSelect, 'w-auto max-w-44')}
                   value={who ?? ''}
                   onChange={(e) => router.push(href({ who: e.target.value }), { scroll: false })}
                 >
@@ -200,17 +209,65 @@ export function TeamOverviewPanel({
             </header>
             <MemberSummary
               team
+              weeklyRisk={workload.period === 'month' ? weeklyRisk : undefined}
               rows={visible}
               selected={person ?? undefined}
               hrefFor={(person, metric) => href({ person, metric })}
             />
           </section>
+          {workload.period === 'month' && (
+            <details className="min-w-0 border-t border-border">
+              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold hover:text-primary">
+                {en ? 'Weekly schedule' : '周排期'}
+                <span className="ml-3 text-xs font-normal text-muted-foreground">
+                  {en ? 'Select a week for tasks' : '点击周格查看排期任务'}
+                </span>
+              </summary>
+              <WeeklyHeatmap
+                month={workload.month}
+                weekColumns={workload.weekColumns}
+                members={visible}
+                selectedMemberKey={person}
+                selectedWeekIdx={null}
+                onSelectCell={(key, week) => router.push(scheduleLink(key, week))}
+                onSelectMember={(key) => router.push(scheduleLink(key))}
+              />
+            </details>
+          )}
+          <details
+            className={cn(ws.appCard, 'wl-chart-card min-w-0')}
+            onToggle={(e) => setTrendOpen(e.currentTarget.open)}
+          >
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold hover:text-primary">
+              {en ? 'Daily delivery trend' : '每日交付趋势'}
+              <span className="ml-3 text-xs font-normal text-muted-foreground">
+                {en ? 'Based on current estimates' : '按当前预估折算，修改预估会影响历史数据'}
+              </span>
+            </summary>
+            {trendOpen && (
+              <>
+                <div className="px-3">
+                  <EChart option={chart} height={190} ariaLabel={en ? 'Daily deliveries' : '每日交付人天'} />
+                </div>
+                <p className="mx-4 mb-3 text-xs text-muted-foreground">
+                  {today >= workload.range.startDate && today < workload.range.endDate
+                    ? en
+                      ? 'Through today · '
+                      : '截至今天 · '
+                    : ''}
+                  {en ? 'Includes deliveries across iterations' : '含跨迭代交付'}
+                </p>
+              </>
+            )}
+          </details>
         </>
       ) : (
         <>
           <section className={ws.appCard}>
             <header className={ws.appCardHeader}>
-              <h2 className={ws.appCardTitle}>{en ? 'Project investment' : '项目投入'}</h2>
+              <h2 className={ws.appCardTitle}>
+                {en ? 'Scheduled across projects' : '项目已排合计'} · {days(total)} {en ? 'days' : '人天'}
+              </h2>
               <span className={ws.appCardMeta}>
                 {en ? 'FTE = scheduled / standard days' : 'FTE = 已排人天 ÷ 同期标准容量'} ·{' '}
                 {days(workload.companyStandardDays)}
@@ -238,7 +295,17 @@ export function TeamOverviewPanel({
                       </th>
                       <td>{p.people}</td>
                       <td>{days(p.days)}</td>
-                      <td>{pct(total ? p.days / total : null)}</td>
+                      <td>
+                        <span className="inline-flex items-center gap-2">
+                          <progress
+                            className="h-1.5 w-24 appearance-none overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
+                            aria-hidden="true"
+                            max={total || 1}
+                            value={p.days}
+                          />
+                          <span className="w-14">{pct(total ? p.days / total : null)}</span>
+                        </span>
+                      </td>
                       <td>{p.fte ?? '—'}</td>
                       <td>
                         <Link className={link} scroll={false} href={projectLink(p.projectId, 'delivered')}>
@@ -251,20 +318,32 @@ export function TeamOverviewPanel({
               </table>
             </div>
           </section>
-          <InvestmentMatrixView
-            matrix={data.matrix}
-            axis={data.axis}
-            projects={Object.fromEntries(projects.map((p) => [p.projectId, p.name]))}
-            members={Object.fromEntries(rows.filter((m) => m.assigneeId).map((m) => [m.assigneeId, m.displayName]))}
-          />
+          <details
+            open={matrixOpen}
+            onToggle={(e) => setMatrixOpen(e.currentTarget.open)}
+            className="min-w-0 border-t border-border"
+          >
+            <summary className="cursor-pointer px-4 py-3 text-sm font-semibold hover:text-primary">
+              {en ? 'Allocation details' : '投入明细'}
+              <span className="ml-3 text-xs font-normal text-muted-foreground">
+                {en ? 'By member, project, type or priority' : '按成员、项目、类型或优先级查看'}
+              </span>
+            </summary>
+            <InvestmentMatrixView
+              matrix={data.matrix}
+              axis={data.axis}
+              projects={Object.fromEntries(projects.map((p) => [p.projectId, p.name]))}
+              members={Object.fromEntries(rows.filter((m) => m.assigneeId).map((m) => [m.assigneeId, m.displayName]))}
+            />
+          </details>
         </>
       )}
       {detail && (
         <DetailRail
           label={[
-            member?.displayName,
+            member ? (member.assigneeId ? member.displayName : t('wl.dash.item.unassigned')) : null,
             source?.name,
-            column ? names.get(column) : null,
+            column ? columnLabel(column) : null,
             metricName,
             list.length + (en ? ' items' : ' 项'),
             days(list.reduce((n, i) => n + i.days, 0)) + (en ? ' days' : ' 人天'),
@@ -307,6 +386,8 @@ export function TeamOverviewPanel({
             )}
             {source &&
               !member &&
+              !column &&
+              metric !== 'delivered' &&
               rows
                 .filter((m) => hasScheduled(m.assigneeId, source.projectId))
                 .map((m) => (
