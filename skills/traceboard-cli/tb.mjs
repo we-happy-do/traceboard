@@ -77,6 +77,13 @@ const BOOLEAN_FLAGS = new Set([
 const ALWAYS_JSON_OR_FILE_FLAGS = ['input', 'op', 'clone-options'];
 const FIELDS_JSON_COMMANDS = new Set(['items create', 'items update']);
 const LOCAL_ONLY_FLAGS = ['local', 'target', 'as'];
+const OPAQUE_SECRET_RE = /^[A-Za-z0-9_-]{43}$/;
+
+function isFlagValueArg(flagName, value) {
+  if (value === undefined) return false;
+  if (!value.startsWith('--') || value === '-') return true;
+  return flagName === 'token' && OPAQUE_SECRET_RE.test(value);
+}
 
 class TbError extends Error {
   constructor(code, message, details) {
@@ -138,7 +145,7 @@ function parseArgs(argv) {
       continue;
     }
     const next = argv[i + 1];
-    if (next === undefined || (next.startsWith('--') && next !== '-')) {
+    if (!isFlagValueArg(raw, next)) {
       flags[raw] = true;
       continue;
     }
@@ -547,7 +554,8 @@ async function prepareRemoteRequest(rawArgv, stdinText) {
   let needsStdin = false;
   let inferredImportFormat;
 
-  const stripFlags = new Set(['url', 'token', 'profile', 'local']);
+  const stripBooleanFlags = new Set(['local']);
+  const stripValueFlags = new Set(['url', 'token', 'profile']);
   const fileValueFlags = new Set(['file']);
   const parsedInput = parseArgs(rawArgv);
   const commandKey = resolveCanonicalCommandKey(parsedInput.positionals);
@@ -570,8 +578,12 @@ async function prepareRemoteRequest(rawArgv, stdinText) {
     const hasInlineVal = eqIdx !== -1;
     const inlineVal = hasInlineVal ? raw.slice(eqIdx + 1) : undefined;
 
-    if (stripFlags.has(name)) {
-      if (!hasInlineVal && rawArgv[i + 1] !== undefined && !rawArgv[i + 1].startsWith('--')) {
+    if (stripBooleanFlags.has(name)) {
+      continue;
+    }
+
+    if (stripValueFlags.has(name)) {
+      if (!hasInlineVal && isFlagValueArg(name, rawArgv[i + 1])) {
         i += 1;
       }
       continue;

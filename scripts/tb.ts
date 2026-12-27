@@ -8,6 +8,7 @@ import { getJsonOrFileFlagsForCommand, resolveCanonicalCommandKey } from '@/serv
 import {
   getBoolFlag,
   getStringFlag,
+  isFlagValueArg,
   parseArgs,
   TbError,
   type TbCommandContext,
@@ -88,7 +89,8 @@ async function prepareRemoteRequest(
   let needsStdin = false;
   let inferredImportFormat: 'csv' | 'json' | undefined;
 
-  const stripFlags = new Set(['url', 'token', 'profile', 'local']);
+  const stripBooleanFlags = new Set(['local']);
+  const stripValueFlags = new Set(['url', 'token', 'profile']);
   const fileValueFlags = new Set(['file']);
   const parsedInput = parseArgs(rawArgv);
   const commandKey = resolveCanonicalCommandKey(parsedInput.positionals);
@@ -111,8 +113,12 @@ async function prepareRemoteRequest(
     const hasInlineVal = eqIdx !== -1;
     const inlineVal = hasInlineVal ? raw.slice(eqIdx + 1) : undefined;
 
-    if (stripFlags.has(name)) {
-      if (!hasInlineVal && rawArgv[i + 1] !== undefined && !rawArgv[i + 1]!.startsWith('--')) {
+    if (stripBooleanFlags.has(name)) {
+      continue;
+    }
+
+    if (stripValueFlags.has(name)) {
+      if (!hasInlineVal && isFlagValueArg(name, rawArgv[i + 1])) {
         i += 1;
       }
       continue;

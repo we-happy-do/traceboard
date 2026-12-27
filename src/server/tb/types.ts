@@ -1,4 +1,5 @@
 import { DomainError, type Actor, type ErrorCode, type Id, type TokenScope } from '@/shared/contracts';
+import { validSecret } from '../accounts/passwords';
 
 export type TbErrorCode =
   'INVALID_INPUT' | 'NOT_FOUND' | 'AMBIGUOUS' | 'CONFLICT' | 'FORBIDDEN' | 'AUTH_ERROR' | 'INTERNAL';
@@ -104,6 +105,12 @@ const BOOLEAN_FLAGS = new Set([
   'only-overloaded',
 ]);
 
+export function isFlagValueArg(flagName: string, value: string | undefined): value is string {
+  if (value === undefined) return false;
+  if (!value.startsWith('--') || value === '-') return true;
+  return flagName === 'token' && validSecret(value);
+}
+
 export function parseArgs(argv: readonly string[]): TbParsedArgs {
   const positionals: string[] = [];
   const flags: Record<string, string | boolean> = {};
@@ -138,7 +145,7 @@ export function parseArgs(argv: readonly string[]): TbParsedArgs {
       continue;
     }
     const next = argv[i + 1];
-    if (next === undefined || (next.startsWith('--') && next !== '-')) {
+    if (!isFlagValueArg(raw, next)) {
       flags[raw] = true;
       continue;
     }

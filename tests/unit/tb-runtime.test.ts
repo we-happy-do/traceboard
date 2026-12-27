@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { opaque, validSecret } from '../../src/server/accounts/passwords';
 import { parseArgs, TbError } from '../../src/server/tb/types';
 import { enforceRemotePolicy, resolveCanonicalCommandKey } from '../../src/server/tb/remote-policy';
 import { resolveProfileFromConfig, resolveTbConnection, runConfigCommand } from '../../scripts/tb/config';
@@ -374,6 +375,52 @@ describe('tb runtime, arg parser, and disambiguation', () => {
       );
       expect(htmlCode).toBe(1);
       expect(JSON.parse(htmlOut.join('\n'))).toMatchObject({ ok: false, error: { code: 'INTERNAL' } });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('handles_double_dash_prefixed_opaque_tokens_without_leaking_argv_and_avoids_leading_dash_in_opaque', async () => {
+    for (let i = 0; i < 1024; i += 1) {
+      const secret = opaque();
+      expect(validSecret(secret)).toBe(true);
+      expect(secret.startsWith('-')).toBe(false);
+    }
+
+    const dashedSecret = `--${'A'.repeat(41)}`;
+    const parsed = parseArgs(['--url', 'https://tb.lan', '--token', dashedSecret, 'items', 'list', '--json']);
+    expect(parsed.positionals).toEqual(['items', 'list']);
+    expect(parsed.flags.url).toBe('https://tb.lan');
+    expect(parsed.flags.token).toBe(dashedSecret);
+    expect(parsed.flags.json).toBe(true);
+
+    // Missing value before another flag must still leave --json intact
+    const missingToken = parseArgs(['--url', 'https://tb.lan', '--token', '--json', 'items', 'list']);
+    expect(missingToken.flags.token).toBe(true);
+    expect(missingToken.flags.json).toBe(true);
+
+    const dir = mkdtempSync(path.join(tmpdir(), 'tb-dashed-token-'));
+    try {
+      const env = { TB_CONFIG: path.join(dir, 'tb.json') };
+      let capturedAuth: string | null = null;
+      let capturedArgv: string[] = [];
+      const stdout: string[] = [];
+      const code = await runTb(['--url', 'https://tb.lan', '--token', dashedSecret, 'items', 'list', '--json'], {
+        stdout: (line) => stdout.push(line),
+        stderr: () => {},
+        env,
+        closeDbOnExit: false,
+        fetchImpl: async (_input, init) => {
+          capturedAuth = new Headers(init?.headers).get('authorization');
+          capturedArgv = (JSON.parse(String(init?.body)) as { argv: string[] }).argv;
+          return new Response(JSON.stringify({ ok: true, command: 'items list', dryRun: false, data: { items: [] } }));
+        },
+      });
+      expect(code).toBe(0);
+      expect(capturedAuth).toBe(`Bearer ${dashedSecret}`);
+      expect(capturedArgv).toEqual(['items', 'list', '--json']);
+      expect(capturedArgv).not.toContain(dashedSecret);
+      expect(JSON.parse(stdout.join('\n'))).toMatchObject({ ok: true, command: 'items list' });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

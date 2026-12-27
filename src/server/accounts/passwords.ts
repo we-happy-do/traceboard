@@ -23,7 +23,12 @@ export const loginSchema = z
   .regex(/^[a-z0-9][a-z0-9._@+-]{1,119}$/);
 export const displayNameSchema = z.string().trim().min(1).max(120);
 export const passwordSchema = z.string().min(6).max(256);
-export const opaque = () => randomBytes(32).toString('base64url');
+export const opaque = () => {
+  while (true) {
+    const secret = randomBytes(32).toString('base64url');
+    if (!secret.startsWith('-')) return secret;
+  }
+};
 export const digest = (secret: string) => createHash('sha256').update(secret).digest('hex');
 export const validSecret = (secret: string) => /^[A-Za-z0-9_-]{43}$/.test(secret);
 

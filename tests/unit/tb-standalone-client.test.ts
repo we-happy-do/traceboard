@@ -521,5 +521,50 @@ describe('standalone tb.mjs client', () => {
       expect(payload.ok).toBe(false);
       if (!payload.ok) expect(payload.error.code).toBe('INVALID_INPUT');
     }
+
+    // 7. 43-char base64url token starting with "--" is parsed and stripped without leaking into remote argv
+    {
+      const dashedSecret = `--${'B'.repeat(41)}`;
+      let capturedAuth: string | null = null;
+      let capturedArgv: string[] = [];
+      const stdout: string[] = [];
+      const code = await runStandaloneTb(
+        ['--url', 'http://127.0.0.1:3000', '--token', dashedSecret, 'items', 'list', '--json'],
+        {
+          stdout: (l) => stdout.push(l),
+          stderr: () => {},
+          env,
+          fetchImpl: async (_url, init) => {
+            capturedAuth = new Headers(init?.headers).get('authorization');
+            capturedArgv = (JSON.parse(String(init?.body)) as { argv: string[] }).argv;
+            return new Response(
+              JSON.stringify({ ok: true, command: 'items list', dryRun: false, data: { items: [] } }),
+            );
+          },
+        },
+      );
+      expect(code).toBe(0);
+      expect(capturedAuth).toBe(`Bearer ${dashedSecret}`);
+      expect(capturedArgv).toEqual(['items', 'list', '--json']);
+      expect(capturedArgv).not.toContain(dashedSecret);
+      expect(JSON.parse(stdout.join('\n'))).toMatchObject({ ok: true, command: 'items list' });
+
+      const missingOut: string[] = [];
+      const missingCode = await runStandaloneTb(
+        ['--url', 'http://127.0.0.1:3000', '--token', '--json', 'items', 'list'],
+        {
+          stdout: (l) => missingOut.push(l),
+          stderr: () => {},
+          env,
+          fetchImpl: async () => {
+            throw new Error('should not fetch');
+          },
+        },
+      );
+      expect(missingCode).toBe(1);
+      const missingPayload = JSON.parse(missingOut.join('\n')) as TbJsonResponse;
+      expect(missingPayload.ok).toBe(false);
+      if (!missingPayload.ok) expect(missingPayload.error.code).toBe('INVALID_INPUT');
+    }
   });
 });
