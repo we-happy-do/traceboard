@@ -4,6 +4,10 @@
 /.superpowers/
 /.agents/
 /.stitch/
+/.csr/runs/
+/.csr/worktrees/
+/.csr/feedback/
+/.csr/reports/
 /skills-lock.json
 
 # Dependencies and build output

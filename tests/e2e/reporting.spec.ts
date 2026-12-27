@@ -52,6 +52,13 @@ test('member count drills into the same items; backlog has changes but no member
       await expect(header).toBeVisible();
       await expect(header).toContainText('2026-10-01 ~ 2026-10-10');
       await expect(viewNav.getByRole('link', { name: '成员统计' })).toHaveAttribute('aria-current', 'page');
+      await expect(page.locator('.report-status-bars a')).toHaveCount(4);
+      const matrix = page.getByRole('region', { name: '投入矩阵' });
+      const disclosure = page.locator('summary').filter({ hasText: '成员投入分析' });
+      await expect(matrix).toBeHidden();
+      await disclosure.click();
+      await expect(matrix.getByRole('columnheader')).toHaveCount(2);
+      await disclosure.click();
       const row = page
         .getByRole('row')
         .filter({ has: page.getByRole('rowheader', { name: '统计负责人', exact: true }) });
@@ -59,14 +66,21 @@ test('member count drills into the same items; backlog has changes but no member
       await row.locator('a[href*="filter=completed"]').click();
       await expect(page.getByRole('link', { name: /成员已完成任务/ })).toBeVisible();
       await expect(page.getByRole('link', { name: /成员未完成任务/ })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: /查看跨项目负载/ })).toHaveAttribute(
+        'href',
+        new RegExp('who=' + actor.userId),
+      );
 
+      await page.goto(`${ctx.url}/projects/${p.id}/stats?scope=${i.id}&a=unassigned&filter=open`);
+      await expect(page.locator('.report-detail-link')).toHaveCount(0);
+      await expect(page.getByText(/未分配.*未完成/).first()).toBeVisible();
       // Switch to changes tab and verify filter region, timezone, presets, invalid range, long event & empty state
       await viewNav.getByRole('link', { name: '变更记录' }).click();
       await expect(header).toBeVisible();
       await expect(header).toContainText('2026-10-01 ~ 2026-10-10');
       await expect(viewNav.getByRole('link', { name: '变更记录' })).toHaveAttribute('aria-current', 'page');
       await expect(
-        page.getByRole('navigation', { name: '工作区导航' }).getByRole('link', { name: '团队人力' }),
+        page.getByRole('navigation', { name: '工作区导航' }).getByRole('link', { name: '团队统计' }),
       ).toBeVisible();
       const changesFilterRegion = page.getByRole('region', { name: '报表筛选' });
       await expect(changesFilterRegion).toBeVisible();

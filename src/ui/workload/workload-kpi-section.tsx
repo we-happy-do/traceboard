@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { TeamWorkloadResult } from '@/server/reporting/workload';
 import { formatDaysValue } from '@/ui/charts/chart-options';
@@ -20,13 +21,24 @@ import {
 } from './styles';
 
 type Props = {
+  home?: {
+    days: number;
+    previous: number;
+    count: number;
+    deliveredHref: string;
+    spikeCount: number;
+    spikesHref: string;
+  };
   workload: TeamWorkloadResult;
   alertFilter: WorkloadAlertFilter | null;
   navigate: WorkloadNavigate;
 };
 
-export function WorkloadKpiSection({ workload, alertFilter, navigate }: Props) {
-  const { t } = useLocale();
+export function WorkloadKpiSection({ home, workload, alertFilter, navigate }: Props) {
+  const { t, locale } = useLocale();
+  const en = locale === 'en';
+  const monthly = workload.period === 'month';
+  const delta = home ? home.days - home.previous : 0;
   const { kpis, alerts } = workload;
   const scheduledDelta = formatDeltaBadge(t, kpis.totalScheduledDays, kpis.previousScheduledDays, workload.period);
   const teamLoadPercent = kpis.teamLoadRate !== null ? kpis.teamLoadRate * 100 : null;
@@ -43,9 +55,13 @@ export function WorkloadKpiSection({ workload, alertFilter, navigate }: Props) {
 
   return (
     <>
-      {/* 4 KPI Cards */}
       <section
-        className={cn(appCard, kpiGridFrame, 'wl-kpi-grid grid grid-cols-4 gap-0 divide-x divide-border')}
+        className={cn(
+          appCard,
+          kpiGridFrame,
+          'wl-kpi-grid grid gap-0 divide-x divide-border',
+          home ? 'grid-cols-5' : 'grid-cols-4',
+        )}
         aria-label={t('wl.dash.kpi.aria')}
       >
         <article className={wlKpiCard}>
@@ -79,7 +95,9 @@ export function WorkloadKpiSection({ workload, alertFilter, navigate }: Props) {
         <article className={wlKpiCard}>
           <div className={wlKpiTop}>
             <span className={wlKpiLabel}>{t('wl.dash.kpi.loadRate')}</span>
-            <span className="text-[11px] whitespace-nowrap text-muted-foreground">{t('wl.dash.kpi.threshold')}</span>
+            {!home && (
+              <span className="text-[11px] whitespace-nowrap text-muted-foreground">{t('wl.dash.kpi.threshold')}</span>
+            )}
           </div>
           <div className={cn(wlKpiValue, teamLoadTone === 'overloaded' && 'text-destructive')}>
             {teamLoadPercent !== null ? `${teamLoadPercent.toFixed(1)}%` : '—'}
@@ -92,34 +110,78 @@ export function WorkloadKpiSection({ workload, alertFilter, navigate }: Props) {
           </div>
         </article>
 
-        <button
-          type="button"
-          className={cn(
-            wlKpiCard,
-            wlKpiCardBtn,
-            kpis.overloadedCount > 0 && 'bg-danger-surface',
-            workload.onlyOverloaded && 'outline-2 -outline-offset-2 outline-destructive',
-          )}
-          aria-pressed={workload.onlyOverloaded}
-          onClick={toggleOverloaded}
-        >
-          <div className={wlKpiTop}>
-            <span className={wlKpiLabel}>{t('wl.dash.kpi.overloadedCount')}</span>
-          </div>
-          <div className={cn(wlKpiValue, kpis.overloadedCount > 0 && 'text-destructive')}>
-            {t('wl.dash.kpi.people', { n: kpis.overloadedCount })}
-          </div>
-          <div className={cn(wlKpiSub, 'inline-flex items-center gap-1 font-medium text-[var(--ws-primary-hover)]')}>
-            {workload.onlyOverloaded ? (
-              t('wl.dash.kpi.filtered')
-            ) : (
-              <>
-                {t('wl.dash.kpi.clickFilter')}
-                <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-              </>
+        {home && (
+          <Link scroll={false} href={home.deliveredHref} className={cn(wlKpiCard, 'hover:bg-muted')}>
+            <span className={wlKpiLabel}>{en ? 'Delivered' : '当期交付'}</span>
+            <span className={cn(wlKpiValue, 'text-primary')}>
+              {t('wl.dash.kpi.personDays', { value: formatDaysValue(home.days) })}
+              <span className="ml-2 text-xs font-medium">
+                {home.count}
+                {en ? ' items' : ' 件'}
+              </span>
+            </span>
+            <span className={wlKpiSub}>
+              {en ? 'vs prior' : monthly ? '较上月' : '较上周'} {delta > 0 ? '+' : ''}
+              {formatDaysValue(delta)} {en ? 'days' : '人天'}
+            </span>
+          </Link>
+        )}
+        <div className="flex flex-col justify-between">
+          <button
+            type="button"
+            className={cn(
+              wlKpiCard,
+              wlKpiCardBtn,
+              kpis.overloadedCount > 0 && 'bg-danger-surface',
+              workload.onlyOverloaded && 'outline-2 -outline-offset-2 outline-destructive',
             )}
-          </div>
-        </button>
+            aria-pressed={workload.onlyOverloaded}
+            onClick={toggleOverloaded}
+          >
+            <div className={wlKpiTop}>
+              <span className={wlKpiLabel}>
+                {home
+                  ? monthly
+                    ? en
+                      ? 'Monthly overload'
+                      : '整月超排'
+                    : en
+                      ? 'Weekly overload'
+                      : '本周超排'
+                  : t('wl.dash.kpi.overloadedCount')}
+              </span>
+            </div>
+            <div className={cn(wlKpiValue, kpis.overloadedCount > 0 && 'text-destructive')}>
+              {t('wl.dash.kpi.people', { n: kpis.overloadedCount })}
+            </div>
+            {(!home || !monthly) && (
+              <div
+                className={cn(wlKpiSub, 'inline-flex items-center gap-1 font-medium text-[var(--ws-primary-hover)]')}
+              >
+                {workload.onlyOverloaded ? (
+                  t('wl.dash.kpi.filtered')
+                ) : (
+                  <>
+                    {t('wl.dash.kpi.clickFilter')}
+                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                  </>
+                )}
+              </div>
+            )}
+          </button>
+          {home && monthly && (
+            <Link
+              href={home.spikesHref}
+              className={cn(
+                'mx-[18px] inline-flex items-center gap-1 text-xs font-medium hover:underline',
+                home.spikeCount ? 'text-destructive' : 'text-muted-foreground',
+              )}
+            >
+              {en ? 'Weekly overload' : '周撞期'} {t('wl.dash.kpi.people', { n: home.spikeCount })}{' '}
+              <ArrowRight size={13} aria-hidden="true" />
+            </Link>
+          )}
+        </div>
       </section>
 
       {/* Completeness Alert Banner */}

@@ -556,7 +556,17 @@ describe('Group 5: query-parsers resilience invariants', () => {
           type: ['all', 'task', 'requirement', 'defect'],
           period: ['iteration', 'month', 'week'],
           unit: ['days', 'count'],
-          filter: ['all', 'completed', 'open', 'overdue', 'unscheduled', 'unestimated'],
+          filter: [
+            'all',
+            'completed',
+            'open',
+            'started-normal',
+            'unstarted-normal',
+            'delivered',
+            'overdue',
+            'unscheduled',
+            'unestimated',
+          ],
         },
       },
       {

@@ -229,17 +229,52 @@ export async function captureVisualEvidence(
         authenticated: true,
         waitForReady: async (page) => {
           await page.locator('.report-kpi-grid').waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
-          await page.locator('.report-chart-card svg').first().waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+          await page
+            .locator('.report-chart-card .chart-canvas svg')
+            .first()
+            .waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
         },
       },
       {
         slug: '07-workload',
         route: '/workload',
-        label: '团队人力总览',
+        label: '团队统计',
         authenticated: true,
         waitForReady: async (page) => {
           await page.locator('.wl-kpi-grid').waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
-          await page.locator('.wl-chart-card svg').first().waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+          await page.locator('table tbody tr').first().waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+        },
+      },
+      {
+        slug: '06-project-details',
+        label: '项目状态明细',
+        route: `/projects/${seeded.projectId}/stats?scope=${seeded.activeIterationId}&filter=open`,
+        authenticated: true,
+        waitForReady: async (page) => {
+          await page.locator('.report-detail-card').waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+          await page
+            .locator('.report-chart-card .chart-canvas svg')
+            .first()
+            .waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+        },
+      },
+      {
+        slug: '07-investment',
+        label: '团队投入矩阵',
+        route: '/workload?view=investment',
+        authenticated: true,
+        waitForReady: async (page) => {
+          await page.locator('summary').filter({ hasText: '投入明细' }).click();
+          await page.getByRole('region', { name: '投入矩阵' }).waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+        },
+      },
+      {
+        slug: '07-schedule',
+        label: '人力排期',
+        route: '/workload?view=schedule',
+        authenticated: true,
+        waitForReady: async (page) => {
+          await page.locator('.wl-drilldown-panel').waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
           await page.locator('.ws-scroll-x .wl-heatmap-table').waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
         },
       },

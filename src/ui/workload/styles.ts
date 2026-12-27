@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-export const wlContainer = 'wl-container mx-auto w-full max-w-[1320px] px-5 pt-5 pb-10';
+export const wlContainer = 'wl-container mx-auto w-full max-w-[1600px] px-5 pt-5 pb-10';
 export const wlShell = 'flex min-w-0 max-w-full flex-col gap-4 [&>*]:min-w-0 [&>*]:max-w-full';
 export const wlLinkBtn =
   'cursor-pointer border-0 bg-transparent px-1 py-0.5 text-[12px] font-semibold whitespace-nowrap text-primary enabled:hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground';
@@ -51,17 +51,6 @@ export const wlMiniTagInfo = `${wlMiniTag} border-[var(--ws-status-started-borde
 
 export const wlHmCell =
   'wl-hm-cell w-full min-w-[58px] cursor-pointer rounded-[var(--ws-radius-sm)] border border-transparent px-1 py-1.5 text-[11.5px] font-semibold whitespace-nowrap tabular-nums transition-[transform,box-shadow] duration-120 ease-in-out hover:brightness-96';
-
-export const wlDonutCard = 'wl-donut-card @container min-w-0 max-w-full';
-export const wlDonutBody =
-  'grid grid-cols-[160px_minmax(0,1fr)] items-center gap-3 px-4 pt-3.5 pb-[18px] @max-[390px]:grid-cols-1';
-export const wlDonutChartWrap = 'relative mx-auto h-[168px] w-[160px]';
-export const wlDonutCenter =
-  'pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center';
-export const wlDonutLegend = 'm-0 flex min-w-0 list-none flex-col gap-1.5 p-0';
-export const wlDonutLegendRow =
-  'flex w-full items-center gap-2 rounded-[var(--ws-radius-sm)] px-2 py-[5px] text-[13px] text-foreground';
-export const wlDonutLegendBtn = `${wlDonutLegendRow} cursor-pointer border border-transparent bg-transparent text-left font-[inherit] hover:bg-muted`;
 
 export const wlLoadBadge =
   'inline-flex items-center rounded-full border px-2 py-0.5 text-[12px] font-semibold tabular-nums';

@@ -39,12 +39,19 @@ summary: 三级容量优先级与折算公式、负载率分级与已退出/未�
 - **成员名单范围**：展示所选可见项目下全部有效成员（含当期 `0` 人天成员以暴露空闲余力，排除内置 `LOCAL_ADMIN_LOGIN`），叠加当期有任务的已退出成员与置底的「未分配」行（[2026-12-06 @d9bbd20]）。
 - **单次渲染请求缓存与 SQL 预算**：`src/server/reporting/workload-cache.ts` 通过 `AsyncLocalStorage` 提供 `withWorkloadScopeCache`，在页面渲染中去重 `getTeamWorkload` 与 `listWorkloadDrilldownItems` 重复的 `listVisibleProjects` 和活跃工作项查询，并以单条 SQL `loadWorkloadCapacityBundle` 并行拉取容量解析器与权限快照，受防 N+1 预算 `getTeamWorkload <= 11` 保护（[2026-12-08 @d7d9ca4]）。
 
+## 团队统计的两个入口
+
+- [成员与排期](../../src/ui/workload/team-overview.tsx)首屏展示可用与已排人天、负载率、当期交付和排期风险。成员表默认优先展示周期超排、周撞期、逾期成员，未分配放在末尾。月视图点击超排最重周可直达该成员该周的工作项。周排期与每日趋势按需展开，项目占比见项目投入。成员名打开个人排期构成及近六个月交付。成员筛选保留团队总量。只选择部分项目时，个人负载也仅覆盖选中范围。[2026-12-27]
+- [排期明细](../../src/ui/workload/workload-dashboard.tsx)从成员表或周格进入，可按项目查看和导出堆叠图，原排期链接仍可直接打开。月超负荷只按月总量，周撞期按至少一周超排的成员去重。月排 18/21 天、第二周 7/5 天时，月度正常但周超 2 天。两个名单可能重叠，不能相加。[2026-12-27]
+- [项目投入](../../src/server/reporting/team-overview.ts)按项目给出具名参与人数、已排人天、投入占比与 FTE。FTE = 已排人天 ÷ 当期公司标准容量，84 人天 ÷ 21 天 = 4。参与人数按项目内有排期的负责人去重，不含未分配。展开投入明细，矩阵支持成员 × 项目、类型、优先级和项目 × 类型。不同项目的同名标签不合并。[2026-12-27]
+- 团队按项目和工作项归属交付，允许无排期完成项。迭代统计同时要求完成时和期末归属所选迭代。A 迭代完成后期末前移入 B 且未再次完成时，团队计一次，两迭代均不计。项目总交付不能直接累加各迭代数字。[2026-12-27]
+
 ## 页面交互、W1–W5 撞期热力与下钻
 
-- **URL 状态契约**（`src/ui/workload/workload-dashboard.tsx`、`src/ui/workload/workload-filter-card.tsx`、`src/ui/workload/workload-kpi-section.tsx`）：支持 `period=month|week`（默认 `month`）、`month`、`week`、`projects`（多选项目；单选即单项目全范围人力视图）、`type=all|task|requirement|defect`（默认 `all`）、`status=active|open`（含已完成 / 仅剩余未完成）、`onlyOverloaded=1`、下钻参数（`member`、`weekIdx`、`projectId`、`alert=unscheduled|unestimated`）与抽屉参数（`drawerProject`、`item`），统一由 `nuqs` 同步（[2026-12-06 @d9bbd20]、[2026-12-07 @a588fc8]）。
+- **URL 状态契约**（`src/ui/workload/workload-dashboard.tsx`、`src/ui/workload/workload-filter-card.tsx`、`src/ui/workload/workload-kpi-section.tsx`）：支持 `view=overview|schedule|investment`（未指定时显示成员与排期，旧排期参数进入该页的排期明细）、`spikes=1`（仅月内周撞期）、`period=month|week`（默认 `month`）、`month`、`week`、`projects`（多选项目；单选即单项目全范围人力视图）、`type=all|task|requirement|defect`（默认 `all`）、`status=active|open`（含已完成 / 仅剩余未完成）、`onlyOverloaded=1`、下钻参数（`member`、`weekIdx`、`projectId`、`alert=unscheduled|unestimated`）与抽屉参数（`drawerProject`、`item`），统一由 `nuqs` 同步（[2026-12-06 @d9bbd20]、[2026-12-07 @a588fc8]）。
 - **核心可视化与交互**：
   - **成员负载排行柱状图**（`src/ui/charts/workload-chart-options.ts`、`src/ui/charts/workload-chart-media.ts`）：按负载率降序排列（超标置顶、未分配沉底），按项目 8 色调色板（`src/ui/charts/project-colors.ts`）堆叠，叠加公司标准月/周红色虚线警戒线，点击图例可临时剥离单项目观察负载，支持导出图片；
   - **月内 W1–W5 周撞期热力矩阵**（`src/ui/workload/weekly-heatmap.tsx`，按月视图专属）：行对齐成员顺序、列显示当月各自然周区间与工作日数 + 末列「本月合计 / 负载率」；单周负载 `> 100%` 立即亮红标「撞期」（即使整月合计未超 21 天也能识别单周过载），悬浮 `Tooltip` 展示个人请假备注与周明细，点击周格精准过滤该成员该周重叠任务；
-  - **人力投向双环形图与就地下钻**：并排展示按项目与按类型人天占比（附环比）；右侧下钻面板（`src/ui/workload/workload-drilldown-panel.tsx`）同时展示每项任务的总人天与折算至当期人天，点击条目直接打开详情抽屉就地调整排期、人天或负责人；有权管理员通过 `src/ui/workload/capacity-modal.tsx` 维护三级容量配置（[2026-12-06 @d9bbd20]）。
+  - **排期明细**：右侧下钻面板（`src/ui/workload/workload-drilldown-panel.tsx`）同时展示每项任务的总人天与折算至当期人天，点击条目直接打开详情抽屉就地调整排期、人天或负责人；有权管理员通过 `src/ui/workload/capacity-modal.tsx` 维护三级容量配置（[2026-12-06 @d9bbd20]）。
 
 > 演进：[2026-12-18 @85322f1] `getTeamWorkload` 已接入 `tb reports workload`（支持全局工作区令牌跨全部活跃项目聚合，并在成员结果补齐 `assigneeLogin` 供 OpenCode 直连内网 TM 提醒，详见 [CLI、TUI 与远程 tb 执行](./cli-and-tb.md)）。

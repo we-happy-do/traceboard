@@ -65,13 +65,18 @@ describe('query-parsers', () => {
 
     expect(Object.keys(statsQueryParsers).sort()).toEqual([
       'a',
+      'axis',
+      'column',
       'completed',
       'cursor',
       'filter',
       'item',
       'month',
+      'order',
       'period',
       'scope',
+      'share',
+      'tag',
       'type',
       'unit',
       'week',

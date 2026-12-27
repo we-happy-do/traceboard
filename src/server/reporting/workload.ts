@@ -1,3 +1,4 @@
+import { effectiveEstimate } from './iteration-items';
 import { z } from 'zod';
 import {
   DomainError,
@@ -11,6 +12,7 @@ import {
   type StatusCategory,
   type StatusColor,
   type TypeFilter,
+  type Priority,
 } from '@/shared/contracts';
 import { db } from '../db';
 import { LOCAL_ADMIN_LOGIN, listVisibleProjects, type ProjectRef } from '../projects/access';
@@ -98,6 +100,7 @@ export type WorkloadDrilldownItem = {
   projectName: string;
   number: number;
   title: string;
+  priority: Priority;
   type: ItemType;
   statusName: string;
   statusCategory: StatusCategory;
@@ -148,6 +151,7 @@ type RawWorkloadItemRow = {
   projectName: string;
   number: number;
   title: string;
+  priority: Priority;
   type: ItemType;
   parentId: Id | null;
   assigneeId: Id | null;
@@ -183,10 +187,6 @@ type ResolvedPeriod = {
 };
 
 const UNASSIGNED_KEY = '__unassigned__';
-
-function effectiveEstimate(estimateDays: number | null): number {
-  return estimateDays !== null && Number.isFinite(estimateDays) && estimateDays > 0 ? estimateDays : 0;
-}
 
 function resolveWorkloadPeriod(
   period: WorkloadPeriod,
@@ -225,7 +225,7 @@ function resolveWorkloadPeriod(
   };
 }
 
-async function loadActiveScopeItems(projectIds: readonly Id[], type: TypeFilter): Promise<WorkloadItem[]> {
+async function loadActiveScopeItems(projectIds: readonly Id[]): Promise<WorkloadItem[]> {
   if (projectIds.length === 0) return [];
   const { rows } = await db.query<RawWorkloadItemRow>(
     `select
@@ -234,7 +234,7 @@ async function loadActiveScopeItems(projectIds: readonly Id[], type: TypeFilter)
        p.code as "projectCode",
        p.name as "projectName",
        w.number,
-       w.title,
+       w.title,w.priority,
        w.type,
        w.parent_id as "parentId",
        w.assignee_id as "assigneeId",
@@ -259,9 +259,8 @@ async function loadActiveScopeItems(projectIds: readonly Id[], type: TypeFilter)
          (w.iteration_id is not null and i.archived_at is null)
          or (w.iteration_id is null and (w.start_date is not null or w.due_date is not null))
        )
-       and ($2::text = 'all' or w.type = $2)
      order by p.code, w.number, w.id`,
-    [projectIds, type],
+    [projectIds],
   );
   return rows.map((row) => ({
     ...row,
@@ -396,6 +395,7 @@ type MemberAccum = {
   assignedDaysRaw: number;
   byProjectRaw: Map<Id, number>;
   weekDaysRaw: number[];
+  missing: Set<number>;
   itemCount: number;
 };
 
@@ -403,6 +403,7 @@ function createMemberAccum(weekCount: number): MemberAccum {
   return {
     assignedDaysRaw: 0,
     byProjectRaw: new Map<Id, number>(),
+    missing: new Set(),
     weekDaysRaw: Array.from({ length: weekCount }, () => 0),
     itemCount: 0,
   };
@@ -499,7 +500,7 @@ export async function getTeamWorkload(
   }
 
   const [allActiveScopeItems, scopeMembers, { resolver, capacitySnapshot }] = await Promise.all([
-    reuseActiveScopeItems(selectedProjectIds, type, () => loadActiveScopeItems(selectedProjectIds, type)),
+    reuseActiveScopeItems(selectedProjectIds, 'all', () => loadActiveScopeItems(selectedProjectIds)),
     loadScopeMembers(selectedProjectIds),
     loadWorkloadCapacityBundle(actor, resolved.coveredMonths, resolved.month, selectedProjectIds),
   ]);
@@ -537,6 +538,7 @@ export async function getTeamWorkload(
   const fallbackDisplayNames = new Map<Id, string>();
 
   for (const item of scopedItems) {
+    if (type !== 'all' && item.type !== type) continue;
     const isSuppressed = suppressedParentIds.has(item.id);
     if (item.assigneeId && item.assigneeName) {
       fallbackDisplayNames.set(item.assigneeId, item.assigneeName);
@@ -571,10 +573,12 @@ export async function getTeamWorkload(
           unassignedDaysRaw += days;
         }
 
-        if (resolved.weekColumns.length > 0 && days > 0) {
+        if (item.estimateDays === null) acc.missing.add(-1);
+        if (resolved.weekColumns.length > 0) {
           for (let i = 0; i < resolved.weekColumns.length; i += 1) {
             const bucket = resolved.weekColumns[i];
             const weekAlloc = interpolateEstimateDays(item, bucket.clippedStart, bucket.clippedEnd);
+            if (weekAlloc.overlaps && item.estimateDays === null) acc.missing.add(i);
             if (weekAlloc.overlaps && weekAlloc.days > 0) {
               acc.weekDaysRaw[i] += weekAlloc.days;
             }
@@ -662,7 +666,7 @@ export async function getTeamWorkload(
       memberMonthRawCap = period === 'month' ? rawPeriodCap : null;
       totalAvailableDaysRaw += rawPeriodCap;
       capacityDays = round2(rawPeriodCap);
-      const classified = classifyLoadStatus(assignedDays, capacityDays);
+      const classified = classifyLoadStatus(assignedDays, capacityDays, acc.missing.has(-1));
       loadRate = classified.loadRate;
       status = classified.status;
       if (status === 'overloaded') {
@@ -686,7 +690,7 @@ export async function getTeamWorkload(
         };
       }
       const cellCap = round2(computeWeekCellCapacity(memberMonthRawCap, monthTotalWorkdays, bucket.workdaysInMonth));
-      const cellClass = classifyLoadStatus(cellAssigned, cellCap);
+      const cellClass = classifyLoadStatus(cellAssigned, cellCap, acc.missing.has(idx));
       return {
         weekIndex: bucket.index,
         label: bucket.label,
@@ -810,6 +814,7 @@ export async function listWorkloadDrilldownItems(
     type?: TypeFilter;
     statusScope?: WorkloadStatusScope;
     member?: Id | 'unassigned';
+    rawDays?: boolean;
     weekIndex?: number;
     projectId?: Id;
     alert?: 'unscheduled' | 'unestimated';
@@ -859,8 +864,8 @@ export async function listWorkloadDrilldownItems(
     windowEnd = bucket.clippedEnd;
   }
 
-  const allActiveScopeItems = await reuseActiveScopeItems(selectedProjectIds, type, () =>
-    loadActiveScopeItems(selectedProjectIds, type),
+  const allActiveScopeItems = await reuseActiveScopeItems(selectedProjectIds, 'all', () =>
+    loadActiveScopeItems(selectedProjectIds),
   );
 
   // Compute parent/child suppression & child counts ONCE on full active scope
@@ -880,6 +885,7 @@ export async function listWorkloadDrilldownItems(
   const result: WorkloadDrilldownItem[] = [];
 
   for (const item of scopedItems) {
+    if (type !== 'all' && item.type !== type) continue;
     if (input.projectId !== undefined && item.projectId !== input.projectId) continue;
 
     if (input.member === 'unassigned') {
@@ -902,7 +908,7 @@ export async function listWorkloadDrilldownItems(
     } else {
       const alloc = interpolateEstimateDays(item, windowStart, windowEnd);
       if (!alloc.overlaps) continue;
-      periodDays = suppressed ? 0 : round2(alloc.days);
+      periodDays = suppressed ? 0 : raw.rawDays ? alloc.days : round2(alloc.days);
     }
 
     result.push({
@@ -912,6 +918,7 @@ export async function listWorkloadDrilldownItems(
       projectName: item.projectName,
       number: item.number,
       title: item.title,
+      priority: item.priority,
       type: item.type,
       statusName: item.statusName,
       statusCategory: item.statusCategory,

@@ -166,6 +166,7 @@ export function computeIterationCapacityDays(startsOn: string, endsOn: string, l
 export function classifyLoadStatus(
   assignedDays: number,
   capacityDays: number | null,
+  hasUnestimated = false,
 ): { loadRate: number | null; status: LoadStatus | null } {
   if (capacityDays === null || !Number.isFinite(capacityDays)) {
     return { loadRate: null, status: null };
@@ -174,7 +175,7 @@ export function classifyLoadStatus(
   const assigned = Number.isFinite(assignedDays) && assignedDays > 0 ? assignedDays : 0;
 
   if (capacityDays <= 0) {
-    if (assigned > 0) {
+    if (assigned > 0 || hasUnestimated) {
       return { loadRate: null, status: 'overloaded' };
     }
     return { loadRate: 0, status: 'available' };

@@ -139,6 +139,12 @@ test('month_and_week_periods_interpolate_and_scope_alerts_without_suppressed_par
   });
 
   const now = new Date('2026-04-15T04:00:00Z');
+  const requirements = await analytics.getIterationAnalytics(actor, projectId, iterationId, {
+    period: 'iteration',
+    type: 'requirement',
+    now,
+  });
+  expect(requirements.kpis.plannedDays).toBe(0);
   const aprilReport = await analytics.getIterationAnalytics(actor, projectId, iterationId, {
     period: 'month',
     month: '2026-04',
@@ -539,4 +545,93 @@ test('empty_iteration_and_unestimated_auto_fallback_have_no_nan_or_infinity', as
   });
   expect(explicitDays.effectiveUnit).toBe('days');
   expect(explicitDays.autoFallbackToCount).toBe(false);
+});
+
+test('状态互斥下钻按成员匹配，交付仅计完成时的预估', async () => {
+  const { projectId, iterationId, scope, started, completed } = await setupProject('EXACT');
+  const common = { scope, assigneeId: actor.userId, estimateDays: 6 };
+  for (const [title, extra] of [
+    ['未开始', {}],
+    ['进行中', { statusId: started.id }],
+    ['逾期', { dueDate: '2026-04-01', statusId: started.id }],
+    ['交付', { statusId: completed.id }],
+  ] as const) {
+    const item = await createItem(actor, projectId, { ...common, title, ...extra });
+    await setEventTime(item.id, 'created', '2026-04-05T10:00:00Z');
+  }
+  const now = new Date('2026-04-07T10:00:00Z');
+  for (const [filter, title] of [
+    ['started-normal', '进行中'],
+    ['unstarted-normal', '未开始'],
+    ['overdue', '逾期'],
+    ['delivered', '交付'],
+  ] as const) {
+    const result = await analytics.listAnalyticsDrilldownItems(actor, projectId, iterationId, {
+      filter,
+      now,
+      assigneeId: actor.userId,
+    });
+    expect(result).toMatchObject({ total: 1, days: 6, items: [{ title }] });
+  }
+  const report = await analytics.getIterationAnalytics(actor, projectId, iterationId, { now });
+  expect(report.members.find((m) => m.assigneeId === actor.userId)).toMatchObject({
+    overdueDays: 6,
+    deliveredCount: 1,
+    deliveredDays: 6,
+  });
+});
+test('期末后移出仍能核对当月交付及原负责人', async () => {
+  const { projectId, scope, completed, iterationId } = await setupProject('HIST');
+  const item = await createItem(actor, projectId, {
+    scope,
+    title: '跨期归属',
+    estimateDays: 6,
+    assigneeId: actor.userId,
+    statusId: completed.id,
+  });
+  await setEventTime(item.id, 'created', '2026-04-05T04:00:00Z');
+  await moveItems(actor, projectId, { ids: [item.id], source: scope, target: backlog });
+  await setEventTime(item.id, 'moved', '2026-05-01T04:00:00Z');
+  const report = await analytics.getIterationReport(actor, projectId, iterationId, {
+    period: 'month',
+    month: '2026-04',
+    now: new Date('2026-06-01T00:00Z'),
+  });
+  expect(report.analytics.kpis.deliveredDays).toBe(6);
+  expect(await analytics.getReportDetails(report, { filter: 'delivered' })).toMatchObject({
+    days: 6,
+    total: 1,
+    items: [{ id: item.id, completedById: actor.userId }],
+  });
+});
+
+test('单选标签分列，多选仅过滤，未分类和合计可下钻', async () => {
+  const { saveCustomField } = await import('../../src/server/work-items/custom-fields');
+  const { projectInvestment } = await import('../../src/server/reporting/investment');
+  const { projectId, iterationId, scope } = await setupProject('MX');
+  const field = await saveCustomField(actor, projectId, {
+    name: '业务',
+    fieldType: 'single_select',
+    options: [{ label: '甲' }, { label: '乙' }],
+  });
+  const tags = await saveCustomField(actor, projectId, {
+    name: '团队',
+    fieldType: 'multi_select',
+    options: [{ label: '甲' }, { label: '乙' }],
+  });
+  const item = await createItem(actor, projectId, { scope, title: '两类标签', estimateDays: 4 });
+  await editItem(actor, projectId, item.id, item.version, {
+    customFields: { [field.id]: field.options[0].id, [tags.id]: tags.options.map((o) => o.id) },
+  });
+  await createItem(actor, projectId, { scope, title: '空', estimateDays: 2 });
+  const report = await analytics.getIterationReport(actor, projectId, iterationId);
+  const input = { axis: field.id, column: field.options[0].id };
+  const { model, selection } = await projectInvestment(report, [field, tags], input);
+  expect(model.matrix.totals).toEqual({ [input.column]: 4, empty: 2 });
+  expect(await analytics.getReportDetails(report, {}, selection)).toMatchObject({ days: 4, total: 1 });
+  const filtered = await projectInvestment(report, [field, tags], {
+    ...input,
+    tag: tags.id + '.' + tags.options[0].id,
+  });
+  expect(filtered.model.matrix.total).toBe(4);
 });

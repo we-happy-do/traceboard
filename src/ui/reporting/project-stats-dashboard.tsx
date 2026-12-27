@@ -1,13 +1,18 @@
 'use client';
+import { InvestmentMatrixView } from './investment-matrix';
+import type { ProjectMatrix } from '@/server/reporting/investment';
 
+import { StatusDistribution } from './status-distribution';
+import { MemberSummary } from './member-summary';
+import { DetailRail } from './detail-rail';
 import { Download } from 'lucide-react';
 import Link from 'next/link';
 import { useQueryStates } from 'nuqs';
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useOpenItemDrawer } from '@/ui/item-detail/item-detail-drawer';
-import type { Id, Page, TypeFilter } from '@/shared/contracts';
+import type { Id, TypeFilter } from '@/shared/contracts';
 import type {
-  AnalyticsDrilldownItem,
+  AnalyticsDetails,
   AnalyticsMemberRow,
   AnalyticsPeriod,
   AnalyticsUnit,
@@ -17,26 +22,21 @@ import type {
 } from '@/server/reporting/analytics';
 import type { Status } from '@/shared/work-item-types';
 import {
-  BREAKDOWN_SLICE_COLORS,
-  buildBreakdownDonutOption,
   buildBurndownOption,
   buildBurnupOption,
   buildDailyTrendOption,
-  buildMemberStackedBarOption,
-  buildStatusDonutOption,
   formatDaysValue,
-  STATUS_SLICE_COLORS,
 } from '@/ui/charts/chart-options';
-import { domainLabel } from '@/shared/i18n/domain';
+
 import { useLocale } from '@/ui/i18n/locale-context';
-import { PROJECT_PALETTE } from '@/ui/charts/project-colors';
-import { EChart, type EChartDatumClick } from '@/ui/charts/echart';
+
+import { EChart } from '@/ui/charts/echart';
 import * as ws from '@/ui/workspace/styles';
 import { cn } from '@/lib/utils';
 import * as rs from './styles';
 import { formatShortWeekRange, stepIsoDate, stepIsoMonth } from '@/ui/date/date-utils';
 import { serializeStatsQuery, SERVER_QUERY_OPTIONS, statsQueryParsers } from '@/ui/workspace/query-parsers';
-import { isPlainLeftClick, StatsAlertStrip } from './stats-alert-strip';
+import { StatsAlertStrip } from './stats-alert-strip';
 import { StatsDetailPanel } from './stats-detail-panel';
 import { formatCompletionRate, formatDeltaBadge, getStatsTypeOptions, STATS_FILTER_LABEL_KEYS } from './summary';
 
@@ -53,6 +53,7 @@ export type StatsQueryState = {
 };
 
 type Props = {
+  matrix: ProjectMatrix;
   project: { id: Id; code: string; name: string; archived?: boolean };
   analytics: IterationAnalytics;
   statuses: Status[];
@@ -60,7 +61,7 @@ type Props = {
   selectedMember: AnalyticsMemberRow | null;
   activeFilter: DrilldownFilter;
   drilldownActive: boolean;
-  details: Page<AnalyticsDrilldownItem> | null;
+  details: AnalyticsDetails | null;
 };
 
 type StatsQueryPatch = Partial<{
@@ -71,11 +72,13 @@ type StatsQueryPatch = Partial<{
   unit: AnalyticsUnit | null;
   a: string | null;
   filter: DrilldownFilter | null;
+  column: string | null;
   cursor: string | null;
   item: Id | null;
 }>;
 
 export function ProjectStatsDashboard({
+  matrix,
   project,
   analytics,
   statuses,
@@ -87,36 +90,18 @@ export function ProjectStatsDashboard({
 }: Props) {
   const { t, locale } = useLocale();
   const statsTypeOptions = useMemo(() => getStatsTypeOptions(t), [t]);
-  const [, setStatsQuery] = useQueryStates(statsQueryParsers, SERVER_QUERY_OPTIONS);
+  const [{ order, axis, column, tag, share }, setStatsQuery] = useQueryStates(statsQueryParsers, SERVER_QUERY_OPTIONS);
   const { handleLinkClick: handleDrawerLinkClick } = useOpenItemDrawer();
   const [progressTab, setProgressTab] = useState<'burndown' | 'burnup' | 'daily'>('burndown');
+  const hasMatrixFilter = Boolean(tag || column || axis || share);
+  const [matrixOpen, setMatrixOpen] = useState(hasMatrixFilter || Object.keys(matrix.matrix.totals).length > 1);
+  const [prevHasMatrixFilter, setPrevHasMatrixFilter] = useState(hasMatrixFilter);
+  if (hasMatrixFilter !== prevHasMatrixFilter) {
+    setPrevHasMatrixFilter(hasMatrixFilter);
+    if (hasMatrixFilter) setMatrixOpen(true);
+  }
   const progressExportRef = useRef<(() => void) | null>(null);
   const detailCardRef = useRef<HTMLElement | null>(null);
-  const scrollToDetailRef = useRef(false);
-
-  const triggerDetailScroll = useCallback((alreadyActive: boolean) => {
-    if (alreadyActive && detailCardRef.current) {
-      detailCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      scrollToDetailRef.current = false;
-      return;
-    }
-    scrollToDetailRef.current = true;
-  }, []);
-
-  const requestDetailScroll = useCallback(
-    (event: MouseEvent<HTMLAnchorElement>, alreadyActive: boolean) => {
-      if (!isPlainLeftClick(event)) return;
-      triggerDetailScroll(alreadyActive);
-    },
-    [triggerDetailScroll],
-  );
-
-  useEffect(() => {
-    if (!scrollToDetailRef.current || !drilldownActive || !details) return;
-    scrollToDetailRef.current = false;
-    detailCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [drilldownActive, details, activeFilter, queryState.assigneeParam]);
-
   const basePath = `/projects/${project.id}/stats`;
 
   const statsHref = (patch: StatsQueryPatch): string => {
@@ -133,10 +118,16 @@ export function ProjectStatsDashboard({
       patch.month !== undefined ||
       patch.week !== undefined ||
       patch.a !== undefined ||
-      patch.filter !== undefined;
+      patch.filter !== undefined ||
+      patch.column !== undefined;
     const nextCursor = patch.cursor !== undefined ? patch.cursor : resetCursor ? null : (queryState.cursor ?? null);
 
     return serializeStatsQuery(basePath, {
+      order,
+      axis,
+      tag,
+      share,
+      column: patch.column !== undefined ? patch.column : patch.a !== undefined ? null : column,
       scope: queryState.scope,
       type: nextType,
       period: nextPeriod !== 'iteration' ? nextPeriod : null,
@@ -174,27 +165,6 @@ export function ProjectStatsDashboard({
     return buildBurndownOption({ t, points: analytics.burndown, unit, highlightRange });
   }, [analytics.burndown, analytics.dailyTrend, highlightRange, progressTab, unit, t]);
 
-  const statusDonutOption = useMemo(
-    () => buildStatusDonutOption({ t, slices: analytics.statusBreakdown, unit }),
-    [analytics.statusBreakdown, unit, t],
-  );
-
-  const breakdownDonutOption = useMemo(
-    () => buildBreakdownDonutOption({ t, slices: analytics.typeBreakdown.slices, unit }),
-    [analytics.typeBreakdown.slices, unit, t],
-  );
-
-  const memberBarOption = useMemo(
-    () =>
-      buildMemberStackedBarOption({
-        t,
-        members: analytics.members,
-        unit,
-        benchmarkCapacityDays: analytics.benchmarkCapacityDays,
-      }),
-    [analytics.benchmarkCapacityDays, analytics.members, unit, t],
-  );
-
   const primaryCompletionRate = unit === 'days' ? kpis.completionRateDays : kpis.completionRateCount;
   const primaryCompletionPercent =
     primaryCompletionRate === null || !Number.isFinite(primaryCompletionRate)
@@ -219,70 +189,42 @@ export function ProjectStatsDashboard({
           t,
         );
 
-  const breakdownTotal = useMemo(
-    () => analytics.typeBreakdown.slices.reduce((sum, s) => sum + (unit === 'days' ? s.days : s.count), 0),
-    [analytics.typeBreakdown.slices, unit],
-  );
-
-  const handleStatusSliceClick = useCallback(
-    (params: EChartDatumClick) => {
-      const data = params.data as { key?: StatusBreakdownSlice['key'] } | undefined;
-      if (!data?.key) return;
-      const nextFilter: DrilldownFilter =
-        data.key === 'completed' ? 'completed' : data.key === 'overdue' ? 'overdue' : 'open';
-      triggerDetailScroll(drilldownActive && activeFilter === nextFilter && !selectedMember);
-      void setStatsQuery(
-        { a: null, filter: nextFilter, completed: null, cursor: null },
-        { ...SERVER_QUERY_OPTIONS, scroll: false },
-      );
-    },
-    [activeFilter, drilldownActive, selectedMember, setStatsQuery, triggerDetailScroll],
-  );
-  const handleMemberBarClick = useCallback(
-    (params: EChartDatumClick) => {
-      const data = params.data as { assigneeId?: Id | null } | undefined;
-      if (!data || !('assigneeId' in data)) return;
-      const key = data.assigneeId ?? 'unassigned';
-      const alreadyActive =
-        drilldownActive &&
-        selectedMember !== null &&
-        (selectedMember.assigneeId ?? 'unassigned') === key &&
-        activeFilter === 'all';
-      triggerDetailScroll(alreadyActive);
-      void setStatsQuery(
-        { a: key, filter: null, completed: null, cursor: null },
-        { ...SERVER_QUERY_OPTIONS, scroll: false },
-      );
-    },
-    [activeFilter, drilldownActive, selectedMember, setStatsQuery, triggerDetailScroll],
-  );
-
   const statusFilterHref = (key: StatusBreakdownSlice['key']) => {
-    const nextFilter: DrilldownFilter = key === 'completed' ? 'completed' : key === 'overdue' ? 'overdue' : 'open';
+    const nextFilter: DrilldownFilter =
+      key === 'started' ? 'started-normal' : key === 'unstarted' ? 'unstarted-normal' : key;
     return statsHref({ a: null, filter: nextFilter });
   };
 
+  const defaultAnchor = analytics.today > iteration.endsOn ? iteration.endsOn : analytics.today;
   const activeMonth = range.month ?? iteration.startsOn.slice(0, 7);
+  const teamQuery = new URLSearchParams({ view: 'overview' });
+  if (period === 'month' && range.month) {
+    teamQuery.set('month', range.month);
+  }
+  if (period === 'week' && range.weekStart) {
+    teamQuery.set('period', 'week');
+    teamQuery.set('week', range.weekStart);
+  }
+  if (queryState.assigneeParam) teamQuery.set('who', queryState.assigneeParam);
   const activeWeekStart = range.weekStart ?? iteration.startsOn;
   const hasAlerts = alerts.unestimatedCount > 0 || alerts.unscheduledCount > 0;
   const defaultAlertFilter: DrilldownFilter = alerts.unestimatedCount > 0 ? 'unestimated' : 'unscheduled';
 
   const progressExportName = `${project.code}-${iteration.name}-${progressTab}`;
   const hasProgressData = progressTab === 'daily' ? analytics.dailyTrend.length > 0 : analytics.burndown.length > 0;
-  const memberChartHeight = Math.max(190, analytics.members.length * 40 + 64);
-
   const filterLabel = t(STATS_FILTER_LABEL_KEYS[activeFilter]);
-  const detailTitle = selectedMember
-    ? t('ins.rep.detail.titleMemberFilter', {
-        name: selectedMember.assigneeId === null ? t('wl.dash.item.unassigned') : selectedMember.displayName,
-        filter: filterLabel,
-      })
-    : drilldownActive
-      ? t('ins.rep.detail.titleFilter', { filter: filterLabel })
-      : t('ins.rep.detail.memberTitle');
+  const detailTitle =
+    selectedMember || queryState.assigneeParam === 'unassigned'
+      ? t('ins.rep.detail.titleMemberFilter', {
+          name: !selectedMember?.assigneeId ? t('wl.dash.item.unassigned') : selectedMember.displayName,
+          filter: filterLabel,
+        })
+      : drilldownActive
+        ? t('ins.rep.detail.titleFilter', { filter: filterLabel })
+        : t('ins.rep.detail.memberTitle');
 
   return (
-    <>
+    <div className={cn(rs.reportMain, drilldownActive && 'min-[1600px]:pr-[456px]')}>
       {/* 1. Top Global Control Bar */}
       <div role="region" aria-label={t('ins.rep.cfb.regionAria')}>
         <section className={cn(ws.appCard, rs.reportFilterBar)} aria-label={t('ins.rep.dash.filterBarAria')}>
@@ -312,6 +254,11 @@ export function ProjectStatsDashboard({
                 </Link>
               </div>
 
+              {period !== 'iteration' && (defaultAnchor < range.startDate || defaultAnchor > range.endDate) && (
+                <Link href={statsHref({ period, month: null, week: null })} className={rs.reportStepperLink}>
+                  {locale === 'en' ? 'Current period' : '回到当期'}
+                </Link>
+              )}
               {period === 'month' && (
                 <div className={rs.reportStepper} role="group" aria-label={t('ins.rep.dash.monthStepAria')}>
                   <Link
@@ -372,7 +319,10 @@ export function ProjectStatsDashboard({
                   className={cn(ws.appSelect, 'h-8 min-w-[150px] max-w-full text-[13px] leading-[1.45]')}
                   onChange={(event) => {
                     const nextType = event.target.value as TypeFilter;
-                    void setStatsQuery({ scope: queryState.scope, type: nextType, cursor: null }, SERVER_QUERY_OPTIONS);
+                    void setStatsQuery(
+                      { scope: queryState.scope, type: nextType, column: null, cursor: null },
+                      SERVER_QUERY_OPTIONS,
+                    );
                   }}
                 >
                   {statsTypeOptions.map((opt) => (
@@ -416,13 +366,11 @@ export function ProjectStatsDashboard({
           {hasAlerts && (
             <StatsAlertStrip
               alerts={alerts}
-              defaultAlertFilter={defaultAlertFilter}
+
               unestimatedHref={statsHref({ a: null, filter: 'unestimated' })}
               unscheduledHref={statsHref({ a: null, filter: 'unscheduled' })}
               defaultHref={statsHref({ a: null, filter: defaultAlertFilter })}
               archived={Boolean(project.archived)}
-              isFilterActive={(filter) => drilldownActive && activeFilter === filter && !selectedMember}
-              onSelectFilter={requestDetailScroll}
             />
           )}
         </section>
@@ -463,12 +411,16 @@ export function ProjectStatsDashboard({
             </span>
           </div>
           <div className={rs.reportKpiValueRow}>
-            <span className={cn(rs.reportKpiValue, 'text-primary')}>
+            <Link
+              scroll={false}
+              className={cn(rs.reportKpiValue, 'hover:text-primary hover:underline')}
+              href={statsHref({ filter: 'completed', a: null })}
+            >
               {unit === 'days' ? formatDaysValue(kpis.completedDays) : kpis.completedCount}
               <span className={rs.reportKpiUnit}>
                 {unit === 'days' ? t('ins.rep.dash.unitDay') : t('ins.rep.dash.unitItem')}
               </span>
-            </span>
+            </Link>
           </div>
           <div className={rs.reportProgress} aria-hidden="true">
             <div className={rs.reportProgressFill} style={{ width: `${primaryCompletionPercent}%` }} />
@@ -494,21 +446,23 @@ export function ProjectStatsDashboard({
               <Link
                 href={statsHref({ a: null, filter: 'overdue' })}
                 className="inline-flex items-center rounded-full border border-danger-border bg-danger-surface px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-destructive no-underline hover:underline"
-                onClick={(event) =>
-                  requestDetailScroll(event, drilldownActive && activeFilter === 'overdue' && !selectedMember)
-                }
+                scroll={false}
               >
                 {t('ins.rep.dash.overdueBadge', { count: kpis.overdueCount })}
               </Link>
             )}
           </div>
           <div className={rs.reportKpiValueRow}>
-            <span className={rs.reportKpiValue}>
+            <Link
+              scroll={false}
+              className={cn(rs.reportKpiValue, 'hover:text-primary hover:underline')}
+              href={statsHref({ filter: 'open', a: null })}
+            >
               {unit === 'days' ? formatDaysValue(kpis.openDays) : kpis.openCount}
               <span className={rs.reportKpiUnit}>
                 {unit === 'days' ? t('ins.rep.dash.unitDay') : t('ins.rep.dash.unitItem')}
               </span>
-            </span>
+            </Link>
           </div>
           <span className={rs.reportKpiSub}>
             {unit === 'days'
@@ -533,12 +487,16 @@ export function ProjectStatsDashboard({
             )}
           </div>
           <div className={rs.reportKpiValueRow}>
-            <span className={rs.reportKpiValue}>
+            <Link
+              scroll={false}
+              className={cn(rs.reportKpiValue, 'hover:text-primary hover:underline')}
+              href={statsHref({ filter: 'delivered', a: null })}
+            >
               {unit === 'days' ? formatDaysValue(kpis.deliveredDays) : kpis.deliveredCount}
               <span className={rs.reportKpiUnit}>
                 {unit === 'days' ? t('ins.rep.dash.unitDay') : t('ins.rep.dash.unitItem')}
               </span>
-            </span>
+            </Link>
           </div>
           <span className={rs.reportKpiSub}>
             {period === 'iteration'
@@ -556,10 +514,10 @@ export function ProjectStatsDashboard({
         </div>
       </section>
 
-      {/* 3. Core Charts Grid */}
-      <section className="grid grid-cols-2 gap-4" aria-label={t('ins.rep.dash.chartsAria')}>
+      <StatusDistribution slices={analytics.statusBreakdown} unit={unit} hrefFor={statusFilterHref} />
+      <section className="grid min-w-0 grid-cols-1" aria-label={t('ins.rep.dash.chartsAria')}>
         {/* Card 1: Full-width Progress Curve */}
-        <article className={cn(ws.appCard, rs.reportChartCard, 'col-span-full')}>
+        <article className={cn(ws.appCard, rs.reportChartCard)}>
           <div className={cn(ws.appCardHeader, 'flex-wrap gap-x-3 gap-y-2.5')}>
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1.5">
               <h2 className={ws.appCardTitle}>{t('ins.rep.dash.progressTitle')}</h2>
@@ -611,7 +569,7 @@ export function ProjectStatsDashboard({
           <div className={ws.appCardBody}>
             <EChart
               option={progressOption}
-              height={260}
+              height={172}
               ariaLabel={
                 progressTab === 'burndown'
                   ? t('ins.rep.dash.burndownAria')
@@ -625,280 +583,83 @@ export function ProjectStatsDashboard({
             />
           </div>
         </article>
-
-        {/* Card 2: Status Distribution Donut */}
-        <article className={cn(ws.appCard, rs.reportChartCard)}>
-          <div className={ws.appCardHeader}>
-            <h2 className={ws.appCardTitle}>{t('ins.rep.dash.statusTitle')}</h2>
-            <span className={ws.appCardMeta}>{t('ins.rep.dash.statusMeta')}</span>
-          </div>
-          <div className={cn(ws.appCardBody, rs.reportDonutLayout)}>
-            <div className={rs.reportDonutBox}>
-              <EChart
-                option={statusDonutOption}
-                height={176}
-                ariaLabel={t('ins.rep.dash.statusDonutAria')}
-                onDatumClick={handleStatusSliceClick}
-              />
-              <div className={rs.reportDonutCenter} aria-hidden="true">
-                <span className={rs.reportDonutCenterValue}>{formatCompletionRate(primaryCompletionRate)}</span>
-                <span className={rs.reportDonutCenterLabel}>{t('ins.rep.dash.completed')}</span>
-              </div>
-            </div>
-            <ul className={rs.reportDonutLegend}>
-              {analytics.statusBreakdown.map((slice) => (
-                <li key={slice.key} className="min-w-0">
-                  <Link href={statusFilterHref(slice.key)} className={rs.reportDonutLegendLink}>
-                    <span className={rs.reportLegendLeft}>
-                      <span
-                        className={rs.reportLegendDot}
-                        style={{ backgroundColor: STATUS_SLICE_COLORS[slice.key] }}
-                        aria-hidden="true"
-                      />
-                      <span className={rs.reportLegendName}>{domainLabel(slice.label, locale)}</span>
-                    </span>
-                    <span
-                      className={rs.reportLegendVal}
-                      data-danger={slice.key === 'overdue' && slice.count > 0 ? 'true' : undefined}
-                    >
-                      {t('ins.rep.dash.legendVal', { days: formatDaysValue(slice.days), count: slice.count })}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </article>
-
-        {/* Card 3: Effort / Type or Priority Breakdown Donut */}
-        <article className={cn(ws.appCard, rs.reportChartCard)}>
-          <div className={ws.appCardHeader}>
-            <h2 className={ws.appCardTitle}>
-              {analytics.typeBreakdown.mode === 'type'
-                ? t('ins.rep.dash.breakdownByType')
-                : t('ins.rep.dash.breakdownByPriority')}
-            </h2>
-            <span className={ws.appCardMeta}>
-              {unit === 'days' ? t('ins.rep.dash.shareByDays') : t('ins.rep.dash.shareByCount')}
-            </span>
-          </div>
-          <div className={cn(ws.appCardBody, rs.reportDonutLayout)}>
-            <div className={rs.reportDonutBox}>
-              <EChart
-                option={breakdownDonutOption}
-                height={176}
-                ariaLabel={
-                  analytics.typeBreakdown.mode === 'type'
-                    ? t('ins.rep.dash.typeDonutAria')
-                    : t('ins.rep.dash.priorityDonutAria')
-                }
-              />
-              <div className={rs.reportDonutCenter} aria-hidden="true">
-                <span className={rs.reportDonutCenterValue}>
-                  {unit === 'days' ? formatDaysValue(breakdownTotal) : Math.round(breakdownTotal)}
-                </span>
-                <span className={rs.reportDonutCenterLabel}>
-                  {unit === 'days' ? t('ins.rep.dash.totalDaysLabel') : t('ins.rep.dash.totalItemsLabel')}
-                </span>
-              </div>
-            </div>
-            <ul className={rs.reportDonutLegend}>
-              {analytics.typeBreakdown.slices.map((slice, idx) => {
-                const sliceVal = unit === 'days' ? slice.days : slice.count;
-                const pct =
-                  breakdownTotal > 0 && Number.isFinite(sliceVal)
-                    ? `${Math.round((sliceVal / breakdownTotal) * 100)}%`
-                    : '0%';
-                const color = BREAKDOWN_SLICE_COLORS[slice.key] ?? PROJECT_PALETTE[idx % PROJECT_PALETTE.length];
-                return (
-                  <li key={slice.key} className="min-w-0">
-                    <div className={rs.reportDonutLegendRow}>
-                      <span className={rs.reportLegendLeft}>
-                        <span className={rs.reportLegendDot} style={{ backgroundColor: color }} aria-hidden="true" />
-                        <span className={rs.reportLegendName}>
-                          {domainLabel(slice.label, locale)} {pct}
-                        </span>
-                      </span>
-                      <span className={rs.reportLegendVal}>
-                        {unit === 'days'
-                          ? t('ins.rep.dash.valDays', { days: formatDaysValue(slice.days) })
-                          : t('ins.rep.dash.valItems', { count: slice.count })}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </article>
-
-        {/* Card 4: Full-width Member Stacked Bar */}
-        <article className={cn(ws.appCard, rs.reportChartCard, 'col-span-full')}>
-          <div className={ws.appCardHeader}>
-            <h2 className={ws.appCardTitle}>{t('ins.rep.dash.memberBarTitle')}</h2>
-            <span className={ws.appCardMeta}>
-              {unit === 'days'
-                ? t('ins.rep.dash.memberBarMetaDays', { days: formatDaysValue(analytics.benchmarkCapacityDays) })
-                : t('ins.rep.dash.memberBarMeta')}
-            </span>
-          </div>
-          <div className={ws.appCardBody}>
-            {analytics.members.length > 0 ? (
-              <EChart
-                option={memberBarOption}
-                height={memberChartHeight}
-                ariaLabel={t('ins.rep.dash.memberBarAria')}
-                onDatumClick={handleMemberBarClick}
-              />
-            ) : (
-              <p className={rs.reportEmptyText}>{t('ins.rep.dash.memberBarEmpty')}</p>
-            )}
-          </div>
-        </article>
       </section>
-
-      {/* 4. Master-Detail Split: Member Table & Drilldown */}
-      <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(300px,1fr)] items-start gap-4 [&>*]:min-w-0 [&>*]:max-w-full">
-        <section className={ws.appCard}>
-          <div className={ws.appCardHeader}>
-            <h2 className={ws.appCardTitle}>{t('ins.rep.dash.memberTableTitle')}</h2>
-            <span className={ws.appCardMeta}>{t('ins.rep.dash.memberCount', { count: analytics.members.length })}</span>
-          </div>
-          <div className={ws.wsScrollX}>
-            <table className={cn(ws.appTable, 'min-w-[600px]')}>
-              <thead>
-                <tr>
-                  <th>{t('ins.rep.dash.thAssignee')}</th>
-                  <th className={rs.reportNumCol}>{t('ins.rep.dash.thLoad')}</th>
-                  <th className={rs.reportNumCol}>{t('ins.rep.dash.thCompleted')}</th>
-                  <th className={rs.reportNumCol}>{t('ins.rep.dash.thOpen')}</th>
-                  <th className={rs.reportNumCol}>{t('ins.rep.dash.thTotal')}</th>
-                  <th>{t('ins.rep.dash.thRate')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {analytics.members.length ? (
-                  analytics.members.map((m) => {
-                    const key = m.assigneeId ?? 'unassigned';
-                    const isSelected = selectedMember !== null && selectedMember.assigneeId === m.assigneeId;
-                    const ratePercent =
-                      m.rate === null || !Number.isFinite(m.rate) ? 0 : Math.min(100, Math.max(0, m.rate * 100));
-                    const initial =
-                      m.assigneeId === null
-                        ? '—'
-                        : (Array.from(
-                            (m.assigneeId === null ? t('wl.dash.item.unassigned') : m.displayName).trim(),
-                          )[0] ?? '—');
-
-                    let loadText = '—';
-                    let loadTone: 'overloaded' | 'healthy' | 'available' | 'muted' = 'muted';
-                    if (m.capacityDays !== null) {
-                      if (m.status === 'overloaded') {
-                        loadTone = 'overloaded';
-                        loadText =
-                          m.loadRate === null || !Number.isFinite(m.loadRate)
-                            ? t('ins.rep.dash.overLimit')
-                            : `${Math.round(m.loadRate * 100)}%`;
-                      } else if (m.capacityDays === 0 && m.assignedDays === 0) {
-                        loadTone = 'available';
-                        loadText = t('ins.rep.dash.onLeave');
-                      } else if (m.loadRate !== null && Number.isFinite(m.loadRate)) {
-                        loadTone = m.status === 'healthy' ? 'healthy' : 'available';
-                        loadText = `${Math.round(m.loadRate * 100)}%`;
-                      }
-                    }
-
-                    return (
-                      <tr
-                        key={key}
-                        data-selected={isSelected ? 'true' : undefined}
-                        className={isSelected ? 'bg-accent' : undefined}
-                      >
-                        <th scope="row" className={isSelected ? 'shadow-[var(--ws-shadow-primary-inset)]' : undefined}>
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span
-                              className={cn(
-                                rs.reportAvatar,
-                                isSelected && 'border-primary bg-primary text-primary-foreground',
-                              )}
-                              aria-hidden="true"
-                              data-unassigned={m.assigneeId === null ? 'true' : undefined}
-                              data-inactive={!m.active ? 'true' : undefined}
-                            >
-                              {initial}
-                            </span>
-                            <span className="font-medium whitespace-nowrap text-foreground">
-                              {m.assigneeId === null ? t('wl.dash.item.unassigned') : m.displayName}
-                              {!m.active && t('ins.rep.dash.inactive')}
-                            </span>
-                          </div>
-                        </th>
-                        <td className={rs.reportNumCol}>
-                          <span className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
-                            <span className="text-[13px] font-medium text-foreground">
-                              {t('ins.rep.dash.assignedDays', { value: formatDaysValue(m.assignedDays) })}
-                            </span>
-                            <span className={rs.reportLoadRate} data-tone={loadTone}>
-                              {loadText}
-                            </span>
-                          </span>
-                        </td>
-                        <td className={rs.reportNumCol}>
-                          <Link href={statsHref({ a: key, filter: 'completed' })} className={rs.reportCountLink}>
-                            {m.completed}
-                          </Link>
-                        </td>
-                        <td className={rs.reportNumCol}>
-                          <Link href={statsHref({ a: key, filter: 'open' })} className={rs.reportCountLink}>
-                            {m.open}
-                          </Link>
-                        </td>
-                        <td className={rs.reportNumCol}>
-                          <Link href={statsHref({ a: key, filter: 'all' })} className={rs.reportCountLink}>
-                            {m.total}
-                          </Link>
-                        </td>
-                        <td>
-                          <div className="flex min-w-[132px] items-center gap-2.5">
-                            <div className={cn(rs.reportProgress, 'w-[72px] shrink-0')} aria-hidden="true">
-                              <div className={rs.reportProgressFill} style={{ width: `${ratePercent}%` }} />
-                            </div>
-                            <span className="text-[13px] font-medium whitespace-nowrap text-foreground tabular-nums">
-                              {formatCompletionRate(m.rate)}
-                            </span>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={6} className="!px-3.5 !py-6 !text-center text-muted-foreground">
-                      {t('ins.rep.dash.memberEmpty')}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <StatsDetailPanel
-          detailCardRef={detailCardRef}
-          projectCode={project.code}
-          projectArchived={project.archived}
-          period={period}
-          detailTitle={detailTitle}
-          selectedMember={selectedMember}
-          activeFilter={activeFilter}
-          drilldownActive={drilldownActive}
-          cursor={queryState.cursor}
-          details={details}
-          statusById={statusById}
-          statsHref={statsHref}
-          onItemLinkClick={handleDrawerLinkClick}
+      <section className={ws.appCard}>
+        <div className={ws.appCardHeader}>
+          <h2 className={ws.appCardTitle}>{t('ins.rep.dash.memberTableTitle')}</h2>
+          <Link className={rs.reportNextLink} href={'/workload?' + teamQuery.toString()}>
+            {locale === 'en' ? 'All visible projects →' : '查看跨项目负载 →'}
+          </Link>
+        </div>
+        <MemberSummary
+          rows={analytics.members}
+          selected={queryState.assigneeParam}
+          hrefFor={(a, filter) => statsHref({ a, filter })}
         />
-      </div>
-    </>
+      </section>
+      <details
+        className="min-w-0 border-t border-border"
+        open={matrixOpen}
+        onToggle={(e) => setMatrixOpen(e.currentTarget.open)}
+      >
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold hover:text-primary">
+          {locale === 'en' ? 'Member allocation' : '成员投入分析'}
+          <span className="ml-3 text-xs font-normal text-muted-foreground">
+            {locale === 'en'
+              ? 'By type, priority or custom field'
+              : matrix.tags.length
+                ? '按标签、类型或优先级查看'
+                : '按类型或优先级查看'}
+          </span>
+        </summary>
+        <InvestmentMatrixView
+          matrix={matrix.matrix}
+          axis={matrix.axis}
+          custom={matrix}
+          members={Object.fromEntries(
+            analytics.members.filter((m) => m.assigneeId).map((m) => [m.assigneeId, m.displayName]),
+          )}
+        />
+      </details>
+      {drilldownActive && details && (
+        <DetailRail
+          label={
+            range.startDate +
+            ' – ' +
+            range.endDate +
+            ' · ' +
+            details.total +
+            (locale === 'en' ? ' items · ' : ' 项 · ') +
+            formatDaysValue(details.days) +
+            (locale === 'en' ? ' days' : ' 人天')
+          }
+          onClose={() =>
+            void setStatsQuery(
+              { a: null, filter: null, completed: null, cursor: null, column: null },
+              { scroll: false },
+            )
+          }
+        >
+          <StatsDetailPanel
+            names={Object.fromEntries(
+              analytics.members.filter((m) => m.assigneeId).map((m) => [m.assigneeId, m.displayName]),
+            )}
+            detailCardRef={detailCardRef}
+            projectCode={project.code}
+            projectArchived={project.archived}
+            period={period}
+            detailTitle={detailTitle}
+            selectedMember={selectedMember}
+            activeFilter={activeFilter}
+            drilldownActive={drilldownActive}
+            cursor={queryState.cursor}
+            details={details}
+            statusById={statusById}
+            statsHref={statsHref}
+            onItemLinkClick={handleDrawerLinkClick}
+          />
+        </DetailRail>
+      )}
+    </div>
   );
 }

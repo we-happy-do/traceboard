@@ -498,3 +498,58 @@ test('sorts_overloaded_top_exempts_unassigned_and_exited_and_computes_team_deman
   expect(overloadedOnly.members.map((m) => m.assigneeId)).toEqual([mOverHigh.userId, mOverLow.userId]);
   expect(overloadedOnly.kpis.overloadedCount).toBe(2);
 });
+
+test('团队概览区分周撞期与月超排，按公司容量折算 FTE', async () => {
+  const { getTeamOverview } = await import('../../src/server/reporting/team-overview');
+  const p = await env.makeProject({ code: 'FTE', name: '资源占用' });
+  const sprint = await env.makeSprint(p.id, { startsOn: '2027-04-01', endsOn: '2027-04-30' });
+  for (const [date, estimateDays] of [
+    ['2027-04-06', 7],
+    ['2027-04-12', 4],
+    ['2027-04-20', 4],
+    ['2027-04-27', 3],
+  ] as const) {
+    await createItem(adminActor, p.id, {
+      scope: sprint.scope,
+      title: date,
+      assigneeId: adminActor.userId,
+      startDate: date,
+      dueDate: date,
+      estimateDays,
+    });
+  }
+  await createItem(adminActor, p.id, { scope: sprint.scope, title: '待分配', dueDate: '2027-04-02', estimateDays: 66 });
+  const report = await getTeamOverview(adminActor, { month: '2027-04', projectIds: [p.id] });
+  expect(report.projects[0]).toMatchObject({ fte: 4, days: 84, people: 1 });
+  expect(report.workload.kpis.overloadedCount).toBe(0);
+  expect(report.spikes).toEqual([adminActor.userId]);
+});
+
+test('跨周分摊在汇总后舍入，新增趋势包括未完成项', async () => {
+  const { getTeamOverview } = await import('../../src/server/reporting/team-overview');
+  const { db } = await import('../../src/server/db');
+  const p = await env.makeProject({ code: 'RAW', name: '分摊精度' });
+  const sprint = await env.makeSprint(p.id, { startsOn: '2027-04-01', endsOn: '2027-04-30' });
+  for (let i = 0; i < 3; i++) {
+    const item = await createItem(adminActor, p.id, {
+      scope: sprint.scope,
+      title: '分摊' + i,
+      startDate: '2027-04-09',
+      dueDate: '2027-04-13',
+      assigneeId: adminActor.userId,
+      estimateDays: 1,
+    });
+    await db.query("update work_item_events set occurred_at='2027-04-09T04:00Z' where item_id=$1 and kind='created'", [
+      item.id,
+    ]);
+  }
+  const report = await getTeamOverview(adminActor, {
+    period: 'week',
+    week: '2027-04-05',
+    projectIds: [p.id],
+    now: new Date('2027-04-15T04:00Z'),
+  });
+  expect(report.workload.kpis.totalScheduledDays).toBe(1);
+  expect(report.matrix.total).toBe(1);
+  expect(report.daily.reduce((n, d) => n + d.createdDays, 0)).toBe(3);
+});
