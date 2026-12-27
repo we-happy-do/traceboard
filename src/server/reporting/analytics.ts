@@ -31,8 +31,9 @@ import {
   type MonthCapacityLookup,
 } from './capacity-math';
 import { buildIterationWaveQueryPlan, loadProjectCapacityResolver } from './workload-cache';
-import { computeSuppressedParentIds, countWeekdays, interpolateEstimateDays, round2 } from './interpolation';
-import { reportingPageSize, requireReportScope } from './queries';
+import { effectiveEstimate, evaluateIterationItems } from './iteration-items';
+import { countWeekdays, round2 } from './interpolation';
+import { reportingPageSize } from './queries';
 import {
   dateRangeToUtcBounds,
   isoWeekBounds,
@@ -45,7 +46,16 @@ import {
 
 export type AnalyticsPeriod = 'iteration' | 'month' | 'week';
 export type AnalyticsUnit = 'days' | 'count';
-export type DrilldownFilter = 'all' | 'completed' | 'open' | 'overdue' | 'unscheduled' | 'unestimated';
+export type DrilldownFilter =
+  | 'all'
+  | 'completed'
+  | 'open'
+  | 'started-normal'
+  | 'unstarted-normal'
+  | 'delivered'
+  | 'overdue'
+  | 'unscheduled'
+  | 'unestimated';
 
 export type CapacityResolver = {
   defaultMonthlyDays: number;
@@ -117,6 +127,10 @@ export type AnalyticsMemberRow = {
   started: number;
   unstarted: number;
   overdue: number;
+  overdueDays: number;
+  deliveredDays: number;
+  deliveredCount: number;
+  previousDeliveredDays: number | null;
   rate: number | null;
   assignedDays: number;
   completedDays: number;
@@ -155,6 +169,8 @@ export type IterationAnalytics = {
 };
 
 export type AnalyticsDrilldownItem = WorkItem & {
+  completionDate?: string;
+  completedById?: Id | null;
   allocatedDays: number;
   suppressedByChildren: boolean;
   childCount: number;
@@ -163,7 +179,17 @@ export type AnalyticsDrilldownItem = WorkItem & {
 
 const periodSchema = z.enum(['iteration', 'month', 'week']);
 const unitSchema = z.enum(['days', 'count']);
-const drilldownFilterSchema = z.enum(['all', 'completed', 'open', 'overdue', 'unscheduled', 'unestimated']);
+const drilldownFilterSchema = z.enum([
+  'all',
+  'completed',
+  'open',
+  'started-normal',
+  'unstarted-normal',
+  'delivered',
+  'overdue',
+  'unscheduled',
+  'unestimated',
+]);
 
 const analyticsInputSchema = z.object({
   period: periodSchema.optional(),
@@ -217,10 +243,6 @@ type ItemMetaRow = {
   parentId: Id | null;
   estimateDays: string | number | null;
 };
-
-function effectiveEstimate(estimateDays: number | null): number {
-  return estimateDays !== null && Number.isFinite(estimateDays) && estimateDays > 0 ? estimateDays : 0;
-}
 
 function resolvePeriodRange(
   period: AnalyticsPeriod,
@@ -293,71 +315,6 @@ function computeCapacityForPeriod(
   return computeIterationCapacityDays(iteration.startsOn, iteration.endsOn, lookup);
 }
 
-type EvaluatedItem = {
-  item: WorkItem;
-  suppressedByChildren: boolean;
-  childCount: number;
-  included: boolean;
-  allocatedDays: number;
-  isOverdue: boolean;
-  isUnscheduled: boolean;
-  isUnestimated: boolean;
-};
-
-function evaluateIterationItems(
-  items: readonly WorkItem[],
-  period: AnalyticsPeriod,
-  range: AnalyticsRange,
-  today: string,
-): {
-  suppressedParentIds: Set<Id>;
-  evaluated: EvaluatedItem[];
-} {
-  const suppressedParentIds = computeSuppressedParentIds(items);
-  const childCountByParent = new Map<Id, number>();
-  for (const item of items) {
-    if (item.parentId !== null) {
-      childCountByParent.set(item.parentId, (childCountByParent.get(item.parentId) ?? 0) + 1);
-    }
-  }
-
-  const evaluated: EvaluatedItem[] = items.map((item) => {
-    const suppressedByChildren = suppressedParentIds.has(item.id);
-    const childCount = childCountByParent.get(item.id) ?? 0;
-    const isOverdue = item.statusCategory !== 'completed' && item.dueDate !== null && item.dueDate < today;
-    const isUnscheduled = item.startDate === null && item.dueDate === null;
-
-    if (period === 'iteration') {
-      const allocatedDays = suppressedByChildren ? 0 : effectiveEstimate(item.estimateDays);
-      return {
-        item,
-        suppressedByChildren,
-        childCount,
-        included: true,
-        allocatedDays,
-        isOverdue,
-        isUnscheduled,
-        isUnestimated: !suppressedByChildren && item.estimateDays === null,
-      };
-    }
-
-    const alloc = interpolateEstimateDays(item, range.startDate, range.endDate);
-    const allocatedDays = suppressedByChildren ? 0 : alloc.days;
-    return {
-      item,
-      suppressedByChildren,
-      childCount,
-      included: alloc.overlaps,
-      allocatedDays,
-      isOverdue,
-      isUnscheduled: alloc.unscheduled,
-      isUnestimated: !suppressedByChildren && alloc.overlaps && item.estimateDays === null,
-    };
-  });
-
-  return { suppressedParentIds, evaluated };
-}
-
 function queryIterationMeta(projectId: Id, iterationId: Id) {
   return db.query<IterationMetaRow>(
     `select id, name, starts_on::text as "startsOn", ends_on::text as "endsOn" from iterations where project_id=$1 and id=$2`,
@@ -365,30 +322,19 @@ function queryIterationMeta(projectId: Id, iterationId: Id) {
   );
 }
 
-function queryIterationItems(projectId: Id, iterationId: Id, type: TypeFilter) {
+function queryIterationItems(projectId: Id, iterationId: Id) {
   return db.query<WorkItemRow>(
-    `select ${workItemSelect} from ${workItemFrom} where w.project_id=$1 and w.iteration_id=$2 and w.archived_at is null and ($3='all' or w.type=$3) order by w.number asc, w.id asc`,
-    [projectId, iterationId, type],
+    `select ${workItemSelect} from ${workItemFrom} where w.project_id=$1 and w.iteration_id=$2 and w.archived_at is null order by w.number asc, w.id asc`,
+    [projectId, iterationId],
   );
 }
 
-async function loadIterationAndItems(
-  actor: Actor,
-  projectId: Id,
-  iterationId: Id,
-  type: TypeFilter,
-): Promise<{ iteration: IterationMetaRow; items: WorkItem[] }> {
-  await requireReportScope(actor, projectId, { kind: 'iteration', iterationId });
-  const [iterRes, itemsRes] = await Promise.all([
-    queryIterationMeta(projectId, iterationId),
-    queryIterationItems(projectId, iterationId, type),
-  ]);
-  const iteration = iterRes.rows[0];
-  if (!iteration) throw new DomainError('not_found');
-  return { iteration, items: itemsRes.rows.map(toWorkItem) };
-}
-
 export async function getIterationAnalytics(
+  ...args: Parameters<typeof getIterationReport>
+): Promise<IterationAnalytics> {
+  return (await getIterationReport(...args)).analytics;
+}
+export async function getIterationReport(
   actor: Actor,
   projectId: Id,
   iterationId: Id,
@@ -402,7 +348,7 @@ export async function getIterationAnalytics(
     now?: Date;
     capacityResolver?: CapacityResolver;
   },
-): Promise<IterationAnalytics> {
+) {
   const input = parse(analyticsInputSchema, raw ?? {});
   const period: AnalyticsPeriod = input.period ?? 'iteration';
   const type: TypeFilter = input.type ?? 'task';
@@ -416,7 +362,7 @@ export async function getIterationAnalytics(
 
   const [iterRes, itemsRes, membersRes, metaRes, allEventsRes, resolver] = await Promise.all([
     queryIterationMeta(projectId, iterationId),
-    queryIterationItems(projectId, iterationId, type),
+    queryIterationItems(projectId, iterationId),
     db.query<ProjectMemberRow>(
       `select a.id as "userId", a.display_name as "displayName", (m.exited_at is null and a.disabled_at is null) as active, (a.login <> $2) as assignable
        from project_members m join accounts a on a.id=m.user_id where m.project_id=$1 order by active desc, a.display_name asc, a.id asc`,
@@ -448,9 +394,10 @@ export async function getIterationAnalytics(
   const toUtcMs = toUtc.getTime();
   const eventsRes = { rows: allEventsRes.rows.filter((e) => e.occurredAt.getTime() < toUtcMs) };
 
-  const { suppressedParentIds, evaluated } = evaluateIterationItems(items, period, range, today);
+  const { suppressedParentIds, evaluated: fullScope } = evaluateIterationItems(items, period, range, today);
+  const evaluated = fullScope.filter((e) => type === 'all' || e.item.type === type);
 
-  const hasAnyEstimate = items.some((item) => item.estimateDays !== null);
+  const hasAnyEstimate = evaluated.some(({ item }) => item.estimateDays !== null);
   const effectiveUnit: AnalyticsUnit = input.unit ?? (hasAnyEstimate ? 'days' : 'count');
   const autoFallbackToCount = input.unit === undefined && !hasAnyEstimate;
 
@@ -487,6 +434,10 @@ export async function getIterationAnalytics(
     started: number;
     unstarted: number;
     overdue: number;
+    overdueDays: number;
+    deliveredDays: number;
+    deliveredCount: number;
+    previousDeliveredDays: number | null;
     assignedDaysRaw: number;
     completedDaysRaw: number;
     startedDaysRaw: number;
@@ -498,6 +449,10 @@ export async function getIterationAnalytics(
     started: 0,
     unstarted: 0,
     overdue: 0,
+    overdueDays: 0,
+    deliveredDays: 0,
+    deliveredCount: 0,
+    previousDeliveredDays: range.previousRange ? 0 : null,
     assignedDaysRaw: 0,
     completedDaysRaw: 0,
     startedDaysRaw: 0,
@@ -565,6 +520,7 @@ export async function getIterationAnalytics(
     }
     if (isOverdue) {
       acc.overdue += 1;
+      acc.overdueDays += allocatedDays;
     }
   }
 
@@ -602,6 +558,18 @@ export async function getIterationAnalytics(
     suppressedParentIds,
   });
 
+  function addDelivery(result: ReturnType<typeof computePeriodDelivered>, previous = false) {
+    for (const row of result.rows) {
+      const acc = byAssignee.get(row.assigneeId) ?? emptyAccum();
+      if (previous) acc.previousDeliveredDays = round2((acc.previousDeliveredDays ?? 0) + row.days);
+      else {
+        acc.deliveredCount++;
+        acc.deliveredDays = round2(acc.deliveredDays + row.days);
+      }
+      byAssignee.set(row.assigneeId, acc);
+    }
+  }
+  addDelivery(delivered);
   let previousDeliveredDays: number | null = null;
   let previousDeliveredCount: number | null = null;
   if (range.previousRange) {
@@ -616,6 +584,7 @@ export async function getIterationAnalytics(
       itemMeta,
       suppressedParentIds,
     });
+    addDelivery(prevDelivered, true);
     previousDeliveredDays = prevDelivered.deliveredDays;
     previousDeliveredCount = prevDelivered.deliveredCount;
   }
@@ -638,10 +607,13 @@ export async function getIterationAnalytics(
   );
 
   const members: AnalyticsMemberRow[] = [];
+  const missingEstimates = new Set(
+    evaluated.filter((e) => e.included && e.isUnestimated).map((e) => e.item.assigneeId),
+  );
 
   for (const member of membersRes.rows) {
     const acc = byAssignee.get(member.userId) ?? emptyAccum();
-    if ((!member.active || !member.assignable) && acc.total === 0) continue;
+    if ((!member.active || !member.assignable) && acc.total === 0 && !acc.deliveredCount) continue;
 
     const assignedDays = round2(acc.assignedDaysRaw);
     const mCompletedDays = round2(acc.completedDaysRaw);
@@ -662,7 +634,7 @@ export async function getIterationAnalytics(
         resolver.lookupForMember(member.userId),
       );
       capacityDays = round2(rawCap);
-      const classified = classifyLoadStatus(assignedDays, capacityDays);
+      const classified = classifyLoadStatus(assignedDays, capacityDays, missingEstimates.has(member.userId));
       loadRate = classified.loadRate;
       status = classified.status;
     }
@@ -677,6 +649,10 @@ export async function getIterationAnalytics(
       started: acc.started,
       unstarted: acc.unstarted,
       overdue: acc.overdue,
+      overdueDays: round2(acc.overdueDays),
+      deliveredCount: acc.deliveredCount,
+      deliveredDays: acc.deliveredDays,
+      previousDeliveredDays: acc.previousDeliveredDays,
       rate: acc.total > 0 ? acc.completed / acc.total : null,
       assignedDays,
       completedDays: mCompletedDays,
@@ -690,7 +666,7 @@ export async function getIterationAnalytics(
   }
 
   const unassignedAcc = byAssignee.get(null);
-  if (unassignedAcc && unassignedAcc.total > 0) {
+  if (unassignedAcc && (unassignedAcc.total > 0 || unassignedAcc.deliveredCount > 0)) {
     const assignedDays = round2(unassignedAcc.assignedDaysRaw);
     const mCompletedDays = round2(unassignedAcc.completedDaysRaw);
     members.push({
@@ -703,6 +679,10 @@ export async function getIterationAnalytics(
       started: unassignedAcc.started,
       unstarted: unassignedAcc.unstarted,
       overdue: unassignedAcc.overdue,
+      overdueDays: round2(unassignedAcc.overdueDays),
+      deliveredCount: unassignedAcc.deliveredCount,
+      deliveredDays: unassignedAcc.deliveredDays,
+      previousDeliveredDays: unassignedAcc.previousDeliveredDays,
       rate: unassignedAcc.total > 0 ? unassignedAcc.completed / unassignedAcc.total : null,
       assignedDays,
       completedDays: mCompletedDays,
@@ -753,7 +733,7 @@ export async function getIterationAnalytics(
     };
   });
 
-  return {
+  const analytics: IterationAnalytics = {
     projectId,
     iteration,
     period,
@@ -797,6 +777,7 @@ export async function getIterationAnalytics(
     dailyTrend: delivered.daily,
     members,
   };
+  return { analytics, evaluated, deliveries: delivered.rows };
 }
 
 export async function listAnalyticsDrilldownItems(
@@ -814,27 +795,24 @@ export async function listAnalyticsDrilldownItems(
     now?: Date;
     cursor?: string;
   },
-): Promise<Page<AnalyticsDrilldownItem>> {
-  const input = parse(drilldownInputSchema, {
-    period: raw.period,
-    month: raw.month,
-    week: raw.week,
-    type: raw.type,
-    assigneeId: raw.assigneeId,
-    filter: raw.filter,
-    tz: raw.tz,
-    cursor: raw.cursor,
-  });
+) {
+  const report = await getIterationReport(actor, projectId, iterationId, raw);
+  return getReportDetails(report, raw);
+}
+export type AnalyticsDetails = Page<AnalyticsDrilldownItem> & { total: number; days: number };
+export async function getReportDetails(
+  { analytics, evaluated, deliveries }: Awaited<ReturnType<typeof getIterationReport>>,
+  raw: Parameters<typeof listAnalyticsDrilldownItems>[3],
+  selection?: ReadonlySet<Id>,
+): Promise<AnalyticsDetails> {
+  const { range, period, type, projectId, iteration } = analytics;
+  const iterationId = iteration.id;
+  const input = parse(drilldownInputSchema, raw);
 
-  const period: AnalyticsPeriod = input.period ?? 'iteration';
-  const type: TypeFilter = input.type ?? 'task';
-  const filter: DrilldownFilter = input.filter ?? 'all';
-  const tz = resolveTimezone(input.tz);
-  const today = todayInTimezone(tz, raw.now ?? new Date());
-
-  const { iteration, items } = await loadIterationAndItems(actor, projectId, iterationId, type);
-  const range = resolvePeriodRange(period, iteration, today, input.month, input.week);
-
+  const filter = input.filter ?? 'all';
+  const deliveryMap = new Map(deliveries.map((row) => [row.itemId, row]));
+  let total = 0,
+    days = 0;
   const assigneeScopeKey =
     input.assigneeId === undefined ? 'any' : input.assigneeId === null ? 'unassigned' : input.assigneeId;
   const context = digestScope(
@@ -847,14 +825,34 @@ export async function listAnalyticsDrilldownItems(
     type,
     assigneeScopeKey,
     filter,
+    ...(selection ? [[...selection].join(',')] : []),
   );
   const previous = parseCursor(input.cursor, context, drilldownAnchor);
 
-  const { evaluated } = evaluateIterationItems(items, period, range, today);
-
   const matched: AnalyticsDrilldownItem[] = [];
-  for (const entry of evaluated) {
-    if (input.assigneeId !== undefined && entry.item.assigneeId !== input.assigneeId) {
+  // 回看历史窗口时，当前迭代查询可能不含期末后移走或归档的交付。
+  const scopeEntries = [...evaluated];
+  if (filter === 'delivered') {
+    const present = new Set(evaluated.map((e) => e.item.id));
+    const missing = deliveries.filter((d) => !present.has(d.itemId)).map((d) => d.itemId);
+    if (missing.length) {
+      const extra = await db.query<WorkItemRow>(
+        `select ${workItemSelect} from ${workItemFrom} where w.project_id=$1 and w.id=any($2::uuid[])`,
+        [projectId, missing],
+      );
+      scopeEntries.push(
+        ...evaluateIterationItems(extra.rows.map(toWorkItem), period, range, analytics.today).evaluated,
+      );
+      scopeEntries.sort((a, b) => a.item.number - b.item.number);
+    }
+  }
+  for (const entry of scopeEntries) {
+    if (selection && !selection.has(entry.item.id)) continue;
+    const delivery = filter === 'delivered' ? deliveryMap.get(entry.item.id) : undefined;
+    if (
+      input.assigneeId !== undefined &&
+      (delivery ? delivery.assigneeId : entry.item.assigneeId) !== input.assigneeId
+    ) {
       continue;
     }
 
@@ -869,6 +867,16 @@ export async function listAnalyticsDrilldownItems(
       case 'open':
         passes = entry.included && entry.item.statusCategory !== 'completed';
         break;
+      case 'started-normal':
+      case 'unstarted-normal':
+        passes =
+          entry.included &&
+          !entry.isOverdue &&
+          entry.item.statusCategory === (filter === 'started-normal' ? 'started' : 'unstarted');
+        break;
+      case 'delivered':
+        passes = !!delivery;
+        break;
       case 'overdue':
         passes = entry.included && entry.isOverdue;
         break;
@@ -881,6 +889,10 @@ export async function listAnalyticsDrilldownItems(
     }
 
     if (!passes) continue;
+    const allocated =
+      delivery?.days ?? (filter === 'unscheduled' ? effectiveEstimate(entry.item.estimateDays) : entry.allocatedDays);
+    total++;
+    days += allocated;
 
     if (
       previous &&
@@ -891,7 +903,9 @@ export async function listAnalyticsDrilldownItems(
 
     matched.push({
       ...entry.item,
-      allocatedDays: round2(entry.allocatedDays),
+      completionDate: delivery?.completionDate,
+      completedById: delivery?.assigneeId,
+      allocatedDays: round2(allocated),
       suppressedByChildren: entry.suppressedByChildren,
       childCount: entry.childCount,
       isOverdue: entry.isOverdue,
@@ -901,6 +915,8 @@ export async function listAnalyticsDrilldownItems(
   const pageItems = matched.slice(0, reportingPageSize);
   const last = pageItems.at(-1);
   return {
+    total,
+    days: round2(days),
     items: pageItems,
     nextCursor:
       last && matched.length > reportingPageSize ? makeCursor(context, { number: last.number, id: last.id }) : null,

@@ -1,3 +1,4 @@
+import { getTeamOverview } from '@/server/reporting/team-overview';
 import { getRequestLocale } from '@/app/locale';
 import { WorkspaceFrame } from '@/app/workspace-frame';
 import { translate } from '@/shared/i18n';
@@ -25,6 +26,10 @@ import {
 } from '@/actions/workload';
 
 type Query = {
+  axis?: string;
+  view?: string;
+  spikes?: string;
+  person?: string;
   period?: string;
   month?: string;
   week?: string;
@@ -119,7 +124,24 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
   const validWeek = period === 'week' ? parseIsoDate(params.week) : undefined;
   const requestedProjectIds = parseProjectIds(params.projects);
   const type = typeFilterSchema.safeParse(params.type).data ?? 'all';
-  const statusScope = parseStatusScope(params.status);
+  const view =
+    params.view === 'investment'
+      ? 'investment'
+      : params.view === 'overview'
+        ? 'overview'
+        : params.view === 'schedule' ||
+            params.member ||
+            params.projectId ||
+            params.weekIdx ||
+            params.status ||
+            params.alert ||
+            params.onlyOverloaded ||
+            params.spikes
+          ? 'schedule'
+          : 'overview';
+  const statusScope = view === 'schedule' ? parseStatusScope(params.status) : 'active';
+  const spikes = view === 'schedule' && period === 'month' && params.spikes === '1';
+
   const onlyOverloaded = params.onlyOverloaded === '1';
 
   const requestedAlert = parseAlert(params.alert);
@@ -131,6 +153,8 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
   const requestedItemId = idSchema.safeParse(params.item?.trim()).data ?? null;
 
   const {
+    overview,
+    spikeCount,
     workload,
     activeModalMembers,
     validMember,
@@ -140,16 +164,19 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
     drilldownItems,
     drawerDetail,
   } = await withWorkloadScopeCache(async () => {
-    const [workloadRaw, loadedDrawerDetail] = await Promise.all([
-      getTeamWorkload(actor, {
-        period,
-        month: validMonth,
-        week: validWeek,
-        projectIds: requestedProjectIds.length > 0 ? requestedProjectIds : undefined,
-        type,
-        statusScope,
-        onlyOverloaded: false,
-      }),
+    const input = {
+      period,
+      month: validMonth,
+      week: validWeek,
+      projectIds: requestedProjectIds.length > 0 ? requestedProjectIds : undefined,
+      type,
+      statusScope,
+      onlyOverloaded: false,
+    };
+    const [result, loadedDrawerDetail] = await Promise.all([
+      view === 'schedule'
+        ? getTeamWorkload(actor, input)
+        : getTeamOverview(actor, input, parseMember(params.person), params.axis),
       requestedDrawerProject && requestedItemId
         ? loadItemDetailPayload(actor, requestedDrawerProject, requestedItemId).catch((error) => {
             if (
@@ -163,17 +190,22 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
         : Promise.resolve(null),
     ]);
 
+    const overview = 'workload' in result ? result : null;
+    const workloadRaw = 'workload' in result ? result.workload : result;
+    const spikeMembers = workloadRaw.members.filter((m) => m.weeks.some((w) => w.status === 'overloaded'));
     const modalMembers = workloadRaw.members
       .filter((m): m is WorkloadMemberRow & { assigneeId: Id } => m.active && m.assigneeId !== null)
       .map((m) => ({ userId: m.assigneeId, displayName: m.displayName }));
 
-    const resolvedWorkload: TeamWorkloadResult = onlyOverloaded
-      ? {
-          ...workloadRaw,
-          onlyOverloaded: true,
-          members: workloadRaw.members.filter((m) => m.active && m.status === 'overloaded'),
-        }
-      : workloadRaw;
+    const resolvedWorkload: TeamWorkloadResult = spikes
+      ? { ...workloadRaw, members: spikeMembers }
+      : onlyOverloaded
+        ? {
+            ...workloadRaw,
+            onlyOverloaded: true,
+            members: workloadRaw.members.filter((m) => m.active && m.status === 'overloaded'),
+          }
+        : workloadRaw;
 
     const resolvedValidMember: Id | 'unassigned' | null =
       requestedMember !== null &&
@@ -203,7 +235,7 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
     );
 
     const defaultMemberKey: Id | 'unassigned' | null =
-      !hasExplicitDrilldown && resolvedWorkload.members.length > 0
+      view === 'schedule' && !hasExplicitDrilldown && resolvedWorkload.members.length > 0
         ? (resolvedWorkload.members[0]!.assigneeId ?? 'unassigned')
         : null;
 
@@ -230,6 +262,8 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
         : [];
 
     return {
+      overview,
+      spikeCount: spikeMembers.length,
       workload: resolvedWorkload,
       activeModalMembers: modalMembers,
       validMember: resolvedValidMember,
@@ -256,6 +290,10 @@ export default async function WorkloadPage({ searchParams }: { searchParams: Pro
       <main className={wlContainer}>
         <Suspense fallback={null}>
           <WorkloadDashboard
+            overview={overview}
+            view={view}
+            spikeCount={spikeCount}
+            spikes={spikes}
             workload={workload}
             activeModalMembers={activeModalMembers}
             queryState={{

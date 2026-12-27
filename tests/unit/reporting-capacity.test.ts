@@ -166,3 +166,8 @@ describe('reporting capacity math', () => {
     });
   });
 });
+
+test('零容量区分休假与缺少估分的排期', () => {
+  expect(classifyLoadStatus(0, 0, true)).toEqual({ loadRate: null, status: 'overloaded' });
+  expect(classifyLoadStatus(0, 0, false)).toEqual({ loadRate: 0, status: 'available' });
+});

@@ -30,6 +30,7 @@ import { reportEmptyText, reportNextLink } from './styles';
 
 type StatsDetailPanelProps = {
   detailCardRef: RefObject<HTMLElement | null>;
+  names: Record<string, string>;
   projectCode: string;
   projectArchived?: boolean;
   period: AnalyticsPeriod;
@@ -51,6 +52,7 @@ type StatsDetailPanelProps = {
 
 export function StatsDetailPanel({
   detailCardRef,
+  names,
   projectCode,
   projectArchived = false,
   period,
@@ -64,7 +66,7 @@ export function StatsDetailPanel({
   statsHref,
   onItemLinkClick,
 }: StatsDetailPanelProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   return (
     <section ref={detailCardRef} className={cn(appCard, 'report-detail-card scroll-mt-24 md:scroll-mt-16')}>
       {drilldownActive && details ? (
@@ -136,6 +138,15 @@ export function StatsDetailPanel({
                           {projectCode}-{item.number} · {item.title}
                         </Link>
                         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muted-foreground tabular-nums">
+                          {item.completionDate && (
+                            <span>
+                              {item.completionDate} · {locale === 'en' ? 'Delivered by ' : '交付负责人 '}
+                              {item.completedById
+                                ? (names[item.completedById] ?? '—')
+                                : t('wl.dash.item.unassigned')} · {locale === 'en' ? 'Current owner ' : '当前负责人 '}
+                              {item.assigneeId ? (names[item.assigneeId] ?? '—') : t('wl.dash.item.unassigned')}
+                            </span>
+                          )}
                           {dateText && (
                             <span
                               className="data-[overdue=true]:font-semibold data-[overdue=true]:text-destructive"

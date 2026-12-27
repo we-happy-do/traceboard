@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-export const wlContainer = 'wl-container mx-auto w-full max-w-[1320px] px-5 pt-5 pb-10';
+export const wlContainer = 'wl-container mx-auto w-full max-w-[1600px] px-5 pt-5 pb-10';
 export const wlShell = 'flex min-w-0 max-w-full flex-col gap-4 [&>*]:min-w-0 [&>*]:max-w-full';
 export const wlLinkBtn =
   'cursor-pointer border-0 bg-transparent px-1 py-0.5 text-[12px] font-semibold whitespace-nowrap text-primary enabled:hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground';

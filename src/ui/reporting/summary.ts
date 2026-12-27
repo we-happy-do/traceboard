@@ -21,6 +21,9 @@ export function getStatsTypeOptions(t: Translate): { value: TypeFilter; label: s
 
 export const STATS_FILTER_LABEL_KEYS: Record<DrilldownFilter, MessageKey> = {
   all: 'ins.rep.filter.all',
+  'started-normal': 'ins.rep.filter.started',
+  'unstarted-normal': 'ins.rep.filter.unstarted',
+  delivered: 'ins.rep.filter.delivered',
   completed: 'ins.rep.filter.completed',
   open: 'ins.rep.filter.open',
   overdue: 'ins.rep.filter.overdue',

@@ -14,6 +14,7 @@ import { TYPE_OPTION_KEYS, type WorkloadNavigate } from './workload-dashboard-sh
 import { wlLinkBtn, wlStepperBtn } from './styles';
 
 type Props = {
+  schedule: boolean;
   workload: TeamWorkloadResult;
   periodLabel: string;
   navigate: WorkloadNavigate;
@@ -21,7 +22,14 @@ type Props = {
   onOpenCapacity: () => void;
 };
 
-export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCapacityModal, onOpenCapacity }: Props) {
+export function WorkloadFilterCard({
+  schedule,
+  workload,
+  periodLabel,
+  navigate,
+  canOpenCapacityModal,
+  onOpenCapacity,
+}: Props) {
   const { t } = useLocale();
   const [projectPopoverOpen, setProjectPopoverOpen] = useState(false);
   const [projectDraft, setProjectDraft] = useState<Id[]>(workload.selectedProjectIds);
@@ -202,26 +210,28 @@ export function WorkloadFilterCard({ workload, periodLabel, navigate, canOpenCap
             </label>
           </div>
           <div className="flex min-w-0 max-w-full flex-auto flex-wrap items-center gap-x-2.5 gap-y-2">
-            <div className={reportSegment} role="group" aria-label={t('wl.dash.filter.statusGroup')}>
-              <button
-                type="button"
-                className={reportSegmentBtn}
-                data-active={workload.statusScope === 'active' ? 'true' : undefined}
-                aria-pressed={workload.statusScope === 'active'}
-                onClick={() => navigate({ status: 'active' })}
-              >
-                {t('wl.dash.filter.withDone')}
-              </button>
-              <button
-                type="button"
-                className={reportSegmentBtn}
-                data-active={workload.statusScope === 'open' ? 'true' : undefined}
-                aria-pressed={workload.statusScope === 'open'}
-                onClick={() => navigate({ status: 'open' })}
-              >
-                {t('wl.dash.filter.openOnly')}
-              </button>
-            </div>
+            {schedule && (
+              <div className={reportSegment} role="group" aria-label={t('wl.dash.filter.statusGroup')}>
+                <button
+                  type="button"
+                  className={reportSegmentBtn}
+                  data-active={workload.statusScope === 'active' ? 'true' : undefined}
+                  aria-pressed={workload.statusScope === 'active'}
+                  onClick={() => navigate({ status: 'active' })}
+                >
+                  {t('wl.dash.filter.withDone')}
+                </button>
+                <button
+                  type="button"
+                  className={reportSegmentBtn}
+                  data-active={workload.statusScope === 'open' ? 'true' : undefined}
+                  aria-pressed={workload.statusScope === 'open'}
+                  onClick={() => navigate({ status: 'open' })}
+                >
+                  {t('wl.dash.filter.openOnly')}
+                </button>
+              </div>
+            )}
 
             <button
               type="button"

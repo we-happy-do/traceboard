@@ -37,7 +37,7 @@ export function WeeklyHeatmap({
   onSelectCell,
   onSelectMember,
 }: Props) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   if (weekColumns.length === 0) return null;
 
   const lastWeekIdx = weekColumns[weekColumns.length - 1]?.index ?? weekColumns.length;
@@ -168,8 +168,19 @@ export function WeeklyHeatmap({
                               aria-pressed={isSelected}
                               onClick={() => onSelectCell(memberKey, cell.weekIndex)}
                             >
-                              <span>{t('wl.hm.days', { n: formatDaysValue(cell.assignedDays) })}</span>
-                              {cell.status === 'overloaded' && <span className="font-bold">{t('wl.hm.spike')}</span>}
+                              <span>
+                                {formatDaysValue(cell.assignedDays)} / {capText}
+                              </span>
+                              {cell.status === 'overloaded' && (
+                                <span className="font-bold">
+                                  {t('wl.hm.spike')}{' '}
+                                  {cell.assignedDays === 0
+                                    ? locale === 'en'
+                                      ? 'Unestimated'
+                                      : '未填预估'
+                                    : '+' + formatDaysValue(cell.assignedDays - (cell.capacityDays ?? 0))}
+                                </span>
+                              )}
                             </TooltipTrigger>
                             <TooltipContent>
                               {t('wl.hm.cellTip', {

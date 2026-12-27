@@ -40,8 +40,12 @@ summary: 时区与自然周期口径、估分插值与父子防重算公式、�
 
 - **统计看板布局与口径**（`src/server/reporting/analytics.ts`、`src/ui/reporting/project-stats-dashboard.tsx`、`src/ui/reporting/stats-detail-panel.tsx`）：
   - 完整保留 URL 参数向后兼容（`scope`、`type`、`period`、`month`、`week`、`unit`、`a`、`filter`、`cursor`）；`scope=backlog` 保持「待办池不提供成员统计」提示卡并提供跳转 `/workload?projects=<projectId>` 的次要入口；
-  - KPI 完成率与状态环形图中心百分比跟随 `unit`（分母为 `0` 显示 `—`），底部成员完成表的「完成率」列始终与相邻的 `已完成 / 未完成 / 总数` 件数列保持一致；
-  - 核心图表包括：燃尽/燃起与每日完成趋势卡、四块互斥状态分布环形图（`已完成 / 进行中(正常) / 未开始(正常) / 已逾期`）、按类型或优先级的人力投向卡、成员横向堆叠负载柱状图（叠加周期容量红色警戒线）；点击扇区/柱子/预警条（`src/ui/reporting/stats-alert-strip.tsx`）联动右侧明细面板并可直接拉起详情抽屉就地补填，保存后整页实时刷新（[2026-12-06 @d9bbd20]）。
+  - 计划、已完成和未完成反映排期范围内的当前状态。第四项为当期交付，逾期是未完成的子集。状态分布四行互斥，`started-normal`、`unstarted-normal` 排除逾期，原 `open` 仍含全部未完成。侧栏合计覆盖整组明细，切页不改变合计。1280 宽覆盖，1920 宽并排，Esc 先关闭任务再返回原页面。[2026-12-27] [项目统计](../../src/ui/reporting/project-stats-dashboard.tsx)
+  - 按完成事件时的负责人归属交付，后续改派不改归属。交付人天按当前预估全额折算，估分变动会影响历史。跨月任务当月排 2 天、整项预估 6 天并在当月完成，则当月计划计 2，交付计 6。该数字衡量工作规模，不能推算实际工时或个人效率。[2026-12-27] [事件回放](../../src/server/reporting/burndown.ts)
+  - 成员表支持 Shift 追加排序。投入矩阵可按类型、优先级、当前项目启用的单选字段分列，未填写归入未分类。多选标签只能筛选，命中工作项只算一次。标签仅过滤矩阵，按当前值回看，修改会改变历史分布。占比以本行为分母，汇总行以全表为分母，无分母显示「—」。[2026-12-27] [投入矩阵](../../src/server/reporting/investment.ts)
+
+> 演进：[2026-12-27] 用状态比例条、成员表内负载条和交叉矩阵替代重复的环形图与成员柱图。
+
 - **按需 ECharts 封装**（`src/ui/charts/echarts-setup.ts`、`src/ui/charts/echart.tsx`、`src/ui/charts/chart-options.ts`）：仅注册 `LineChart` / `BarChart` / `PieChart` 与必要组件 + `SVGRenderer`，经 `loadEcharts` 懒加载、`ResizeObserver` 自适应，外层具 `role="img"` 与 `aria-label`（`@axe-core/playwright` 排除 `.chart-canvas`），支持 2× PNG 本地导出，色板统一对齐 `--ws-*` 令牌与 [网页配色规范](../../DESIGN.md)（[2026-12-06 @d9bbd20]、[2026-12-07 @a588fc8]）。
 - **变更记录（`/projects/[projectId]/changes`）**：由 `src/server/reporting/changes.ts`、`src/server/reporting/queries.ts` 与 `src/ui/reporting/changes-filter-bar.tsx` 驱动，同时支持迭代与待办池，按本地时区筛选日期区间、工作项类型与变更类别（`created | completed | reopened | moved_in | moved_out | created_completed`），展示条件内汇总与游标分页事件明细（精确时间 `mode="exact"`，见 `src/ui/reporting/local-time.tsx`）（[2026-12-01 @f5c33e3]、[2026-12-07 @a588fc8]、[2026-12-13 @34d1193]）。
 - **只读接口与查询性能**：单项目分析端点 `GET /api/v1/projects/:projectId/iterations/:iterationId/analytics` 与 `member-stats` 严格遵循 [领域模型、权限边界与只读契约](./domain-and-permissions.md) 脱敏白名单；`getIterationAnalytics` 通过 `src/server/reporting/workload-cache.ts` 的 `buildIterationWaveQueryPlan` 与 `loadProjectCapacityResolver` 将 Wave 1 事件与容量扫描收紧至目标周期边界，受 SQL 次数预算 `<= 10` 保护（[2026-12-06 @d9bbd20]、[2026-12-08 @d7d9ca4]）。

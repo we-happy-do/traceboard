@@ -367,12 +367,9 @@ test.describe.serial('P4 Phase 1: schedule estimates & /stats analytics dashboar
       await expect(kpiCards.nth(2)).toContainText('其中已逾期 1 项');
       await expect(page.locator('.report-kpi-grid')).not.toContainText('NaN');
 
-      // Assert ECharts <svg> elements render inside all 4 chart cards
       const chartCards = page.locator('.report-chart-card');
-      await expect(chartCards).toHaveCount(4);
-      for (let i = 0; i < 4; i++) {
-        await expect(chartCards.nth(i).locator('svg').first()).toBeVisible();
-      }
+      await expect(chartCards.first().locator('.chart-canvas svg').first()).toBeVisible();
+      await expect(page.locator('.report-status-bars progress')).toHaveCount(4);
       await expectNoPageOverflow(page);
 
       // Toggle 燃起图
@@ -443,12 +440,14 @@ test.describe.serial('P4 Phase 1: schedule estimates & /stats analytics dashboar
       await expect(detailCard.getByRole('link', { name: /已完成估时任务/ })).toHaveCount(0);
       await expect(detailCard.getByRole('link', { name: /成员进行中估时任务/ })).toHaveCount(0);
 
+      await page.keyboard.press('Escape');
+      await expect(detailCard).toHaveCount(0);
       // Clicking a status distribution legend link clears member filter `a` and shows project-wide items
       await chartCards.nth(1).locator('.report-donut-legend-link').filter({ hasText: '进行中' }).click();
-      await page.waitForURL((url) => !url.searchParams.has('a') && url.searchParams.get('filter') === 'open');
+      await page.waitForURL((url) => !url.searchParams.has('a') && url.searchParams.get('filter') === 'started-normal');
       await expect(detailCard.getByRole('link', { name: /成员进行中估时任务/ })).toBeVisible();
-      await expect(detailCard.getByRole('link', { name: /已逾期进行中任务/ })).toBeVisible();
-      await expect(detailCard.getByRole('link', { name: /待补填预估任务/ })).toBeVisible();
+      await expect(detailCard.getByRole('link', { name: /已逾期进行中任务/ })).toHaveCount(0);
+      await expect(detailCard.getByRole('link', { name: /待补填预估任务/ })).toHaveCount(0);
       await expect(detailCard.getByRole('link', { name: /已完成估时任务/ })).toHaveCount(0);
 
       // Change period + type, open detail drawer from drilldown, close it, and verify exact URL & filter region
@@ -465,7 +464,7 @@ test.describe.serial('P4 Phase 1: schedule estimates & /stats analytics dashboar
       await expect(drawer).toHaveCount(0);
       await expect(page).toHaveURL(before);
       await expect(
-        page.getByRole('navigation', { name: '工作区导航' }).getByRole('link', { name: '团队人力' }),
+        page.getByRole('navigation', { name: '工作区导航' }).getByRole('link', { name: '团队统计' }),
       ).toBeVisible();
       await expect(page.getByRole('region', { name: '报表筛选' })).toBeVisible();
       await expect(page.getByRole('region', { name: '统计筛选控制条' })).toBeVisible();

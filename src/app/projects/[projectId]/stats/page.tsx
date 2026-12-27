@@ -1,3 +1,4 @@
+import { projectInvestment, type MatrixQuery } from '@/server/reporting/investment';
 import { WorkspaceFrame } from '@/app/workspace-frame';
 import { getRequestLocale } from '@/app/locale';
 import Link from 'next/link';
@@ -8,8 +9,8 @@ import { translate } from '@/shared/i18n';
 import { withProjectAccessScope } from '@/server/projects/access';
 import { loadProjectWorkspaceMeta } from '@/server/projects/workspace-meta';
 import {
-  getIterationAnalytics,
-  listAnalyticsDrilldownItems,
+  getIterationReport,
+  getReportDetails,
   type AnalyticsPeriod,
   type AnalyticsUnit,
   type DrilldownFilter,
@@ -28,7 +29,7 @@ import { getItemDetailFastAction } from '@/actions/item-detail';
 import { changeArchiveInlineAction, getItemDetailAction, saveItemInlineAction } from '@/actions/project';
 import { setScopeAction } from '@/actions/project-views';
 
-type Search = {
+type Search = MatrixQuery & {
   scope?: string;
   type?: string;
   period?: string;
@@ -43,7 +44,17 @@ type Search = {
 };
 
 const VALID_PERIODS = new Set<AnalyticsPeriod>(['iteration', 'month', 'week']);
-const VALID_FILTERS = new Set<DrilldownFilter>(['all', 'completed', 'open', 'overdue', 'unscheduled', 'unestimated']);
+const VALID_FILTERS = new Set<DrilldownFilter>([
+  'all',
+  'completed',
+  'open',
+  'started-normal',
+  'unstarted-normal',
+  'delivered',
+  'overdue',
+  'unscheduled',
+  'unestimated',
+]);
 const ISO_MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -113,7 +124,12 @@ export default async function StatsPage({
   const requestedItemId = idSchema.safeParse(query.item).data ?? null;
   const path = `/projects/${projectId}`;
 
-  const { scope, meta, analytics, drawerDynamic } = await withProjectAccessScope(async () => {
+  const {
+    scope,
+    meta,
+    analytics: report,
+    drawerDynamic,
+  } = await withProjectAccessScope(async () => {
     const explicitScope = urlScope(query.scope);
     const metaPromise = loadProjectWorkspaceMeta(actor, projectId);
     metaPromise.catch(() => {});
@@ -128,7 +144,7 @@ export default async function StatsPage({
     if (explicitScope?.kind === 'iteration') {
       const [m, loadedAnalytics, loadedDrawer] = await Promise.all([
         metaPromise,
-        getIterationAnalytics(actor, projectId, explicitScope.iterationId, {
+        getIterationReport(actor, projectId, explicitScope.iterationId, {
           period,
           month: validMonth,
           week: validWeek,
@@ -148,7 +164,7 @@ export default async function StatsPage({
 
     const [m, loadedAnalytics, loadedDrawer] = await Promise.all([
       metaPromise,
-      getIterationAnalytics(actor, projectId, resolvedScope.iterationId, {
+      getIterationReport(actor, projectId, resolvedScope.iterationId, {
         period,
         month: validMonth,
         week: validWeek,
@@ -160,7 +176,8 @@ export default async function StatsPage({
     return { scope: resolvedScope, meta: m, analytics: loadedAnalytics, drawerDynamic: loadedDrawer };
   }).catch(missing);
 
-  if (scope.kind === 'backlog' || !analytics) {
+  const analytics = report?.analytics;
+  if (scope.kind === 'backlog' || !analytics || !report) {
     return (
       <WorkspaceFrame actor={actor} projectId={projectId} canAdmin={meta.isWorkspaceAdmin} className={appAuthShell}>
         <main className={cn(appCard, 'w-full max-w-[480px]')}>
@@ -205,36 +222,25 @@ export default async function StatsPage({
   };
   const drawerDetail = drawerDynamic ? { ...drawerDynamic, ...drawerSharedContext } : null;
 
-  const selectedAssignee = query.a === 'unassigned' ? null : query.a;
+  const { model, selection } = await projectInvestment(report, customFields, query);
+  const selectedAssignee = query.a === 'unassigned' ? null : idSchema.safeParse(query.a).data;
   const selectedMember =
     selectedAssignee === undefined ? null : (analytics.members.find((m) => m.assigneeId === selectedAssignee) ?? null);
   const activeFilter: DrilldownFilter = parsedFilter ?? 'all';
-  const drilldownActive = selectedMember !== null || (parsedFilter !== undefined && parsedFilter !== 'all');
+  const drilldownActive = selectedAssignee !== undefined || (parsedFilter !== undefined && parsedFilter !== 'all');
 
+  const detailInput = { assigneeId: selectedAssignee, filter: activeFilter };
   const details = drilldownActive
-    ? await listAnalyticsDrilldownItems(actor, projectId, iterationId, {
-        period,
-        month: validMonth,
-        week: validWeek,
-        type,
-        assigneeId: selectedMember ? selectedMember.assigneeId : undefined,
-        filter: activeFilter,
-        cursor: query.cursor,
-      }).catch((error) => {
-        if (error instanceof DomainError && error.code === 'invalid') {
-          return listAnalyticsDrilldownItems(actor, projectId, iterationId, {
-            period,
-            month: validMonth,
-            week: validWeek,
-            type,
-            assigneeId: selectedMember ? selectedMember.assigneeId : undefined,
-            filter: activeFilter,
-          });
+    ? await (async () => {
+        try {
+          return await getReportDetails(report, { ...detailInput, cursor: query.cursor }, selection);
+        } catch (error) {
+          if (error instanceof DomainError && error.code === 'invalid')
+            return getReportDetails(report, detailInput, selection);
+          throw error;
         }
-        return missing(error);
-      })
+      })()
     : null;
-
   const tabHrefs = {
     table: `${path}?scope=${iterationId}`,
     board: `${path}?scope=${iterationId}&tab=board`,
@@ -263,6 +269,7 @@ export default async function StatsPage({
       <main className={cn(wsMain, reportMain)}>
         {project.archivedAt !== null && <ArchivedProjectBanner projectId={project.id} admin={admin} />}
         <ProjectStatsDashboard
+          matrix={model}
           project={{ id: project.id, code: project.code, name: project.name, archived: project.archivedAt !== null }}
           analytics={analytics}
           statuses={statuses}
@@ -273,7 +280,7 @@ export default async function StatsPage({
             month: validMonth ?? analytics.range.month ?? undefined,
             week: validWeek ?? analytics.range.weekStart ?? undefined,
             explicitUnit,
-            assigneeParam: selectedMember ? (selectedMember.assigneeId ?? 'unassigned') : undefined,
+            assigneeParam: selectedAssignee === null ? 'unassigned' : selectedAssignee,
             filter: parsedFilter,
             cursor: query.cursor,
           }}

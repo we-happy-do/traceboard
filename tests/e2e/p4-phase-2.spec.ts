@@ -166,11 +166,18 @@ test.describe.serial('P4 Phase 2: /workload cross-project capacity & W1-W5 spike
       await expect(page.getByRole('navigation', { name: '工作区导航' })).toBeVisible();
       await page
         .getByRole('navigation', { name: '工作区导航' })
-        .getByRole('link', { name: '团队人力', exact: true })
+        .getByRole('link', { name: '团队统计', exact: true })
         .click();
       await page.waitForURL(/\/workload/);
-      await expect(page.getByRole('heading', { level: 1, name: '团队人力总览' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: '团队统计' })).toBeVisible();
 
+      await expect(page.getByRole('link', { name: '综合概览' })).toHaveAttribute('aria-current', 'page');
+      await page.locator('.wl-kpi-card-btn').click();
+      await expect(page.getByText(/已筛选成员小计/)).toBeVisible();
+      await expect(page.getByRole('link', { name: '综合概览' })).toHaveAttribute('aria-current', 'page');
+      await page.getByRole('link', { name: '投入分析' }).click();
+      await expect(page.getByRole('columnheader', { name: 'FTE' })).toBeVisible();
+      await page.getByRole('link', { name: '人力排期', exact: true }).click();
       // Assert ECharts <svg> renders for member ranking bar & dual donuts
       await expect(page.locator('.wl-chart-card svg').first()).toBeVisible();
       const donutCards = page.locator('.wl-donut-card');
@@ -196,7 +203,8 @@ test.describe.serial('P4 Phase 2: /workload cross-project capacity & W1-W5 spike
       const memberBRow = page.locator('.wl-heatmap-table tbody tr').filter({ hasText: '成员乙' });
       const w2SpikeCell = memberBRow.locator('button.wl-hm-cell.wl-heat-overloaded').filter({ hasText: '撞期' });
       await expect(w2SpikeCell).toHaveCount(1);
-      await expect(w2SpikeCell).toContainText('6.5天');
+      await expect(w2SpikeCell).toContainText('6.5 / ');
+      await expect(w2SpikeCell).toContainText('撞期 +');
       await w2SpikeCell.click();
 
       await page.waitForURL(/weekIdx=2/);
@@ -244,7 +252,7 @@ test.describe.serial('P4 Phase 2: /workload cross-project capacity & W1-W5 spike
       await expect(drawer).toHaveCount(0);
       await expect(page).toHaveURL(before);
       await expect(
-        page.getByRole('navigation', { name: '工作区导航' }).getByRole('link', { name: '团队人力' }),
+        page.getByRole('navigation', { name: '工作区导航' }).getByRole('link', { name: '团队统计' }),
       ).toBeVisible();
       await expect(page.getByRole('region', { name: '报表筛选' })).toBeVisible();
       await expect(page.getByRole('region', { name: '人力筛选条件' })).toBeVisible();
@@ -260,7 +268,7 @@ test.describe.serial('P4 Phase 2: /workload cross-project capacity & W1-W5 spike
       await adminCtx.addCookies([{ name: SESSION_COOKIE, value: adminSecret, url: e2e.url }]);
       const page = await adminCtx.newPage();
 
-      await page.goto(`${e2e.url}/workload`);
+      await page.goto(`${e2e.url}/workload?view=schedule`);
       await expect(page.locator('.wl-stepper-label')).toContainText(`${currentMonth}（标准 21 天）`);
 
       await page.getByRole('button', { name: '容量设置', exact: true }).click();
@@ -290,7 +298,7 @@ test.describe.serial('P4 Phase 2: /workload cross-project capacity & W1-W5 spike
       await projAdminCtx.addCookies([{ name: SESSION_COOKIE, value: projAdminSecret, url: e2e.url }]);
       const page = await projAdminCtx.newPage();
 
-      await page.goto(`${e2e.url}/workload`);
+      await page.goto(`${e2e.url}/workload?view=schedule`);
       await expect(page.getByRole('button', { name: '容量设置', exact: true })).toBeVisible();
       await page.getByRole('button', { name: '容量设置', exact: true }).click();
 
@@ -329,7 +337,7 @@ test.describe.serial('P4 Phase 2: /workload cross-project capacity & W1-W5 spike
       await ctx.addCookies([{ name: SESSION_COOKIE, value: adminSecret, url: e2e.url }]);
       const page = await ctx.newPage();
 
-      await page.goto(`${e2e.url}/workload`);
+      await page.goto(`${e2e.url}/workload?view=schedule`);
       await expect(page.locator('.wl-kpi-grid')).toBeVisible();
       await expect(page.locator('.wl-chart-card svg').first()).toBeVisible();
       await expect(page.locator('.ws-scroll-x .wl-heatmap-table')).toBeVisible();

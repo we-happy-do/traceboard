@@ -139,12 +139,7 @@ export function computeIterationBurndown(params: {
 
     const activeMatching: { id: Id; parentId: Id | null; snap: ItemSnapshot }[] = [];
     for (const [itemId, snap] of state) {
-      if (
-        snap.scope.kind === 'iteration' &&
-        snap.scope.iterationId === iterationId &&
-        snap.archivedAt === null &&
-        matchesType(snap, type)
-      ) {
+      if (snap.scope.kind === 'iteration' && snap.scope.iterationId === iterationId && snap.archivedAt === null) {
         activeMatching.push({
           id: itemId,
           parentId: itemMeta.get(itemId)?.parentId ?? null,
@@ -158,7 +153,8 @@ export function computeIterationBurndown(params: {
     let completedDaysRaw = 0;
     let completedCount = 0;
 
-    for (const entry of activeMatching) {
+    const matching = activeMatching.filter((e) => matchesType(e.snap, type));
+    for (const entry of matching) {
       const isDone = entry.snap.statusCategory === 'completed';
       if (isDone) completedCount += 1;
 
@@ -169,7 +165,7 @@ export function computeIterationBurndown(params: {
       }
     }
 
-    const totalCount = activeMatching.length;
+    const totalCount = matching.length;
     const remainingCount = totalCount - completedCount;
     const totalDays = round2(totalDaysRaw);
     const completedDays = round2(completedDaysRaw);
@@ -242,6 +238,7 @@ export function computeIterationBurndown(params: {
   });
 }
 
+export type DeliveryRow = { itemId: Id; assigneeId: Id | null; completionDate: string; days: number };
 export function computePeriodDelivered(params: {
   startDate: string;
   endDate: string;
@@ -252,7 +249,7 @@ export function computePeriodDelivered(params: {
   events: readonly ReplayEvent[];
   itemMeta: ReadonlyMap<Id, BurndownItemMeta>;
   suppressedParentIds: ReadonlySet<Id>;
-}): { deliveredDays: number; deliveredCount: number; daily: DailyTrendPoint[] } {
+}): { rows: DeliveryRow[]; deliveredDays: number; deliveredCount: number; daily: DailyTrendPoint[] } {
   const { startDate, endDate, today, tz, scopeMatcher, type, events, itemMeta, suppressedParentIds } = params;
   const dates = enumerateDates(startDate, endDate);
   const dailyMap = new Map<
@@ -266,6 +263,7 @@ export function computePeriodDelivered(params: {
   const reconcileDate = today < endDate ? today : endDate;
   if (reconcileDate < startDate) {
     return {
+      rows: [],
       deliveredDays: 0,
       deliveredCount: 0,
       daily: dates.map((date) => ({
@@ -280,7 +278,7 @@ export function computePeriodDelivered(params: {
 
   const sorted = indexAndSortEvents(events, tz);
   const endState = new Map<Id, ItemSnapshot>();
-  const latestCompletionDate = new Map<Id, string>();
+  const latestCompletionDate = new Map<Id, { date: string; assigneeId: Id | null }>();
   const createdItemsByDate = new Map<Id, string>();
 
   for (const { event, localDate } of sorted) {
@@ -294,8 +292,9 @@ export function computePeriodDelivered(params: {
           event.after.statusCategory === 'completed') ||
         (event.kind === 'created' && event.after.statusCategory === 'completed');
 
-      if (isCompletion && scopeMatcher(event.after)) {
-        latestCompletionDate.set(event.itemId, localDate);
+      if (isCompletion && !scopeMatcher(event.after)) latestCompletionDate.delete(event.itemId);
+      else if (isCompletion) {
+        latestCompletionDate.set(event.itemId, { date: localDate, assigneeId: event.after.assigneeId });
       }
 
       if (event.kind === 'created' && scopeMatcher(event.after) && matchesType(event.after, type)) {
@@ -307,7 +306,8 @@ export function computePeriodDelivered(params: {
   let deliveredDaysRaw = 0;
   let deliveredCount = 0;
 
-  for (const [itemId, completionDate] of latestCompletionDate) {
+  const rows: DeliveryRow[] = [];
+  for (const [itemId, { date: completionDate, assigneeId }] of latestCompletionDate) {
     const endSnap = endState.get(itemId);
     if (!endSnap) continue;
     if (endSnap.statusCategory !== 'completed') continue;
@@ -317,6 +317,7 @@ export function computePeriodDelivered(params: {
 
     deliveredCount += 1;
     const est = suppressedParentIds.has(itemId) ? 0 : effectiveEstimate(itemMeta.get(itemId)?.estimateDays);
+    rows.push({ itemId, assigneeId, completionDate, days: est });
     deliveredDaysRaw += est;
 
     const bucket = dailyMap.get(completionDate);
@@ -347,6 +348,7 @@ export function computePeriodDelivered(params: {
   });
 
   return {
+    rows,
     deliveredDays: round2(deliveredDaysRaw),
     deliveredCount,
     daily,

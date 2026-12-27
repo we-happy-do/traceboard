@@ -60,6 +60,11 @@ export const workspaceQueryParsers = {
 };
 
 export const statsQueryParsers = {
+  order: parseAsString,
+  column: parseAsString,
+  axis: parseAsString,
+  tag: parseAsString,
+  share: parseAsString,
   scope: parseAsString,
   type: parseAsStringEnum<TypeFilter>(['all', 'task', 'requirement', 'defect']),
   period: parseAsStringEnum<AnalyticsPeriod>(['iteration', 'month', 'week']),
@@ -67,7 +72,17 @@ export const statsQueryParsers = {
   week: parseAsString,
   unit: parseAsStringEnum<AnalyticsUnit>(['days', 'count']),
   a: parseAsString,
-  filter: parseAsStringEnum<DrilldownFilter>(['all', 'completed', 'open', 'overdue', 'unscheduled', 'unestimated']),
+  filter: parseAsStringEnum<DrilldownFilter>([
+    'all',
+    'completed',
+    'open',
+    'started-normal',
+    'unstarted-normal',
+    'delivered',
+    'overdue',
+    'unscheduled',
+    'unestimated',
+  ]),
   completed: parseAsFlag,
   cursor: parseAsString,
   item: parseAsString,

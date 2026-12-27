@@ -11,7 +11,7 @@ export const reportKpiCard = 'report-kpi-card flex min-w-0 flex-col gap-2 px-[18
 export const reportKpiTop = 'flex flex-wrap items-center justify-between gap-2';
 export const reportKpiLabel = 'text-[12px] font-semibold text-[var(--ws-text-secondary)]';
 export const reportKpiValueRow = 'flex flex-wrap items-baseline justify-between gap-2';
-export const reportKpiValue = 'text-[20px] leading-[1.2] font-semibold tracking-[-0.02em] text-foreground tabular-nums';
+export const reportKpiValue = 'text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] text-foreground tabular-nums';
 export const reportKpiUnit = 'ml-1 text-[13px] font-medium text-[var(--ws-text-secondary)]';
 export const reportKpiSub = 'text-[12px] text-muted-foreground tabular-nums';
 
@@ -23,7 +23,7 @@ export const reportDonutLayout = 'grid grid-cols-[176px_minmax(0,1fr)] items-cen
 export const reportDonutBox = 'relative mx-auto size-[176px]';
 export const reportDonutCenter =
   'pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center';
-export const reportDonutCenterValue = 'text-[20px] leading-[1.2] font-bold text-foreground tabular-nums';
+export const reportDonutCenterValue = 'text-[24px] leading-[1.2] font-bold text-foreground tabular-nums';
 export const reportDonutCenterLabel = 'mt-0.5 text-[11px] text-muted-foreground';
 export const reportDonutLegend = 'm-0 flex min-w-0 list-none flex-col gap-1.5 p-0';
 export const reportDonutLegendRow =

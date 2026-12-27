@@ -254,7 +254,7 @@ test.describe.serial('WCAG 2 A/AA automated accessibility gate across core route
     await page.setViewportSize({ width: 1280, height: 800 });
     await context.addCookies([{ name: SESSION_COOKIE, value: adminSecret, url: e2e.url }]);
     await page.goto(`${e2e.url}/workload`);
-    await expect(page.getByRole('heading', { level: 1, name: '团队人力总览' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: '团队统计' })).toBeVisible();
     await expectNoSeriousA11yViolations(page, '/workload (overview)');
 
     await page.getByRole('button', { name: '容量设置', exact: true }).click();

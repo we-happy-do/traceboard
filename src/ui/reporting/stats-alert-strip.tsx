@@ -1,43 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import type { MouseEvent } from 'react';
-import type { DrilldownFilter, IterationAnalytics } from '@/server/reporting/analytics';
+
+import type { IterationAnalytics } from '@/server/reporting/analytics';
 import { formatDaysValue } from '@/ui/charts/chart-options';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { reportAlertLink } from './styles';
 
-export function isPlainLeftClick(event: MouseEvent): boolean {
-  return !(
-    event.defaultPrevented ||
-    event.button !== 0 ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  );
-}
-
 type StatsAlertStripProps = {
   alerts: IterationAnalytics['alerts'];
-  defaultAlertFilter: DrilldownFilter;
+
   unestimatedHref: string;
   unscheduledHref: string;
   defaultHref: string;
   archived?: boolean;
-  isFilterActive: (filter: DrilldownFilter) => boolean;
-  onSelectFilter: (event: MouseEvent<HTMLAnchorElement>, alreadyActive: boolean) => void;
 };
 
 export function StatsAlertStrip({
   alerts,
-  defaultAlertFilter,
+
   unestimatedHref,
   unscheduledHref,
   defaultHref,
   archived = false,
-  isFilterActive,
-  onSelectFilter,
 }: StatsAlertStripProps) {
   const { t } = useLocale();
   return (
@@ -49,11 +34,7 @@ export function StatsAlertStrip({
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
         <span className="font-semibold">{t('ins.rep.alert.prefix')}</span>
         {alerts.unestimatedCount > 0 && (
-          <Link
-            href={unestimatedHref}
-            className={reportAlertLink}
-            onClick={(event) => onSelectFilter(event, isFilterActive('unestimated'))}
-          >
+          <Link scroll={false} href={unestimatedHref} className={reportAlertLink}>
             {t('ins.rep.alert.unestimated', { count: alerts.unestimatedCount })}
           </Link>
         )}
@@ -63,11 +44,7 @@ export function StatsAlertStrip({
           </span>
         )}
         {alerts.unscheduledCount > 0 && (
-          <Link
-            href={unscheduledHref}
-            className={reportAlertLink}
-            onClick={(event) => onSelectFilter(event, isFilterActive('unscheduled'))}
-          >
+          <Link scroll={false} href={unscheduledHref} className={reportAlertLink}>
             {t('ins.rep.alert.unscheduled', { count: alerts.unscheduledCount })}
             {alerts.unscheduledDays > 0
               ? t('ins.rep.alert.unscheduledDays', { days: formatDaysValue(alerts.unscheduledDays) })
@@ -76,9 +53,9 @@ export function StatsAlertStrip({
         )}
       </div>
       <Link
+        scroll={false}
         href={defaultHref}
         className="font-semibold whitespace-nowrap text-primary no-underline hover:underline"
-        onClick={(event) => onSelectFilter(event, isFilterActive(defaultAlertFilter))}
       >
         {archived ? t('ins.rep.alert.ctaView') : t('ins.rep.alert.ctaFill')}
       </Link>
