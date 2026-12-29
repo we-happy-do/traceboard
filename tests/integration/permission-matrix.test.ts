@@ -20,7 +20,7 @@ import {
 import { createItem, listScopeItems } from '@/server/work-items/commands';
 import { createComment, listItemComments } from '@/server/work-items/comments';
 import { saveRequiredBuiltinFields } from '@/server/work-items/custom-fields';
-import { saveStatus } from '@/server/work-items/settings';
+import { deleteStatus, saveStatus } from '@/server/work-items/settings';
 import { DomainError, type Actor, type ErrorCode, type Id } from '@/shared/contracts';
 import { assertDatabaseInvariants } from '../support/db-invariants';
 import { withTestDatabase } from '../support/setup-db';
@@ -532,7 +532,7 @@ describe('真实 DB 8 身份 × 3 项目态权限笛卡尔矩阵', () => {
     await assertDatabaseInvariants();
   });
 
-  test('project-admin（归档拒写）权限档位：saveStatus / issueToken / saveProjectItemTemplate / saveRequiredBuiltinFields', async () => {
+  test('project-admin（归档拒写）权限档位：saveStatus / deleteStatus / issueToken / saveProjectItemTemplate / saveRequiredBuiltinFields', async () => {
     const fixture = await seedMatrixFixture();
 
     const projectAdminWriteExpectations: MatrixExpectation = {
@@ -570,6 +570,33 @@ describe('真实 DB 8 身份 × 3 项目态权限笛卡尔矩阵', () => {
 
     await runCartesianMatrix('saveStatus', fixture, projectAdminWriteExpectations, (actor, project, actorKey) =>
       saveStatus(actor, project.id, { name: `矩阵状态-${project.code}-${actorKey}`, category: 'started' }),
+    );
+
+    const activeDeletableStatus = await saveStatus(fixture.actors.projectAdmin, fixture.projects.activeProject.id, {
+      name: '矩阵待删活跃状态',
+      category: 'started',
+    });
+    await setProjectArchived(fixture.actors.workspaceAdmin, fixture.projects.archivedProject.id, false);
+    const archivedDeletableStatus = await saveStatus(fixture.actors.projectAdmin, fixture.projects.archivedProject.id, {
+      name: '矩阵待删归档状态',
+      category: 'started',
+    });
+    await setProjectArchived(fixture.actors.workspaceAdmin, fixture.projects.archivedProject.id, true);
+    const foreignDeletableStatus = await saveStatus(fixture.actors.foreignUser, fixture.projects.foreignProject.id, {
+      name: '矩阵待删外部状态',
+      category: 'started',
+    });
+    const deletableStatusIds: Record<ProjectKey, Id> = {
+      activeProject: activeDeletableStatus.id,
+      archivedProject: archivedDeletableStatus.id,
+      foreignProject: foreignDeletableStatus.id,
+    };
+
+    await runCartesianMatrix(
+      'deleteStatus',
+      fixture,
+      projectAdminWriteExpectations,
+      (actor, project, _actorKey, projectKey) => deleteStatus(actor, project.id, deletableStatusIds[projectKey]),
     );
 
     const issueTokenExpectations: MatrixExpectation = {
@@ -611,6 +638,11 @@ describe('真实 DB 8 身份 × 3 项目态权限笛卡尔矩阵', () => {
           name: '令牌禁建状态',
           category: 'started',
         }),
+      'forbidden',
+    );
+    await assertOutcome(
+      'deleteStatus[archivedProject × archivedReadOnlyToken]',
+      () => deleteStatus(fixture.archivedTokens.readOnlyToken, archivedProject.id, archivedDeletableStatus.id),
       'forbidden',
     );
     await assertOutcome(

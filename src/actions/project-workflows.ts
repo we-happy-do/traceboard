@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import type { Id, ItemType } from '@/shared/contracts';
+import { deleteStatus } from '@/server/work-items/status-deletion';
 import {
   applyWorkflowTemplate,
   deleteWorkflowTemplate,
@@ -23,8 +24,10 @@ async function execute<T>(
     async (actor) => {
       const data = await operation(actor);
       if (write) {
+        revalidatePath(`/projects/${projectId}`, 'layout');
         revalidatePath(`/projects/${projectId}`);
         revalidatePath(`/projects/${projectId}/settings`);
+        revalidatePath('/my-tasks');
         revalidatePath('/admin');
       }
       return { ok: true, data };
@@ -88,4 +91,11 @@ export async function updateTemplateAction(projectId: Id, templateId: Id, form: 
 
 export async function deleteTemplateAction(projectId: Id, templateId: Id) {
   return execute(projectId, (actor) => deleteWorkflowTemplate(actor, templateId, projectId));
+}
+
+export async function deleteStatusAction(
+  projectId: Id,
+  statusId: Id,
+): Promise<WorkflowActionResult<{ id: Id; name: string }>> {
+  return execute(projectId, (actor) => deleteStatus(actor, projectId, statusId));
 }

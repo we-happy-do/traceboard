@@ -46,3 +46,35 @@ it('localizes built-in values and keeps custom names intact', () => {
   expect(englishError('附件扩展名与文件内容不匹配')).toBe('File extension does not match its contents.');
   expect(englishError('单个工作项最多上传 20 个附件')).toBe('An item can have up to 20 attachments.');
 });
+
+it('translates status deletion copy and error messages in both locales', () => {
+  expect(translate('zh-CN', 'shl.wk.deletedStatus')).toBe('已删除状态');
+  expect(translate('en', 'shl.wk.deletedStatus')).toBe('Deleted status');
+  expect(translate('zh-CN', 'set.page.disabledSectionToggle', { n: 2 })).toBe('已停用状态（2）');
+  expect(translate('en', 'set.page.disabledSectionToggle', { n: 2 })).toBe('Disabled statuses (2)');
+  expect(translate('zh-CN', 'set.page.statusMetaWithDisabled', { enabled: 4, disabled: 2 })).toBe(
+    '启用 4 个 · 已停用 2 个 · 按看板列顺序展示',
+  );
+  expect(translate('en', 'set.page.statusMetaWithDisabled', { enabled: 4, disabled: 2 })).toBe(
+    '4 enabled · 2 disabled · shown in board column order',
+  );
+
+  const fixedErrors = [
+    '状态不存在或已被删除',
+    '该状态当前为默认状态，无法删除。请先在工作流规则中为对应类型切换其他默认状态后再删除。',
+    '该状态仍有活跃工作项使用，无法永久删除；如需停用，请先将相关工作项转移到其他状态后再停用。',
+    '该状态已被归档工作项或历史变更记录引用，无法永久删除；可改为「停用状态」将其收起，同时保留历史统计与归档恢复能力。',
+    '该状态已被归档工作项或历史变更记录引用，无法永久删除；请保留其停用状态以维持归档恢复与历史统计准确。',
+  ];
+  for (const msg of fixedErrors) {
+    const translated = englishError(msg);
+    expect(translated, msg).not.toBe(msg);
+    expect(translated, msg).not.toMatch(/\p{Script=Han}/u);
+  }
+
+  const transitionMsg =
+    '该状态参与「任务、需求」当前生效的受限流转规则，无法删除。请先在「工作流与审计」中调整对应类型的流转规则后再删除。';
+  const translatedTransition = englishError(transitionMsg);
+  expect(translatedTransition).toContain('Task, Feature');
+  expect(translatedTransition).not.toMatch(/\p{Script=Han}/u);
+});

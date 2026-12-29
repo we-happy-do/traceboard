@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -22,6 +23,7 @@ export const FormPendingContext = createContext(false);
 
 type SectionContextValue = {
   runAction: (action: SettingsSectionAction, formData?: FormData) => Promise<boolean>;
+  reportError: (message: string | null) => void;
 };
 
 const SettingsSectionContext = createContext<SectionContextValue | null>(null);
@@ -35,16 +37,23 @@ function isNextControlFlowError(error: unknown): boolean {
 export function SettingsSectionProvider({ children }: { children: ReactNode }) {
   const { t } = useLocale();
   const [errorCode, setErrorCode] = useState<ErrorCode | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const errorRef = useRef<HTMLParagraphElement | null>(null);
 
+  const reportError = useCallback((message: string | null) => {
+    setErrorCode(null);
+    setErrorMessage(message);
+  }, []);
+
   useEffect(() => {
-    if (errorCode) {
+    if (errorMessage || errorCode) {
       errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-  }, [errorCode]);
+  }, [errorCode, errorMessage]);
 
   async function runAction(action: SettingsSectionAction, formData: FormData = new FormData()): Promise<boolean> {
     setErrorCode(null);
+    setErrorMessage(null);
     try {
       const result = await action(formData);
       if (result.ok) return true;
@@ -58,10 +67,10 @@ export function SettingsSectionProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <SettingsSectionContext.Provider value={{ runAction }}>
-      {errorCode && (
+    <SettingsSectionContext.Provider value={{ runAction, reportError }}>
+      {(errorMessage || errorCode) && (
         <p ref={errorRef} role="alert" className={cn(wsAlert, 'mb-4 scroll-mt-20')}>
-          {errorCode === 'conflict' ? t('set.page.errConflict') : t('set.page.errGeneric')}
+          {errorMessage ?? (errorCode === 'conflict' ? t('set.page.errConflict') : t('set.page.errGeneric'))}
         </p>
       )}
       {children}
@@ -76,6 +85,11 @@ export function useSettingsSectionAction() {
     const result = await action(formData);
     return result.ok;
   };
+}
+
+export function useSettingsSectionReportError(): (message: string | null) => void {
+  const ctx = useContext(SettingsSectionContext);
+  return ctx?.reportError ?? (() => {});
 }
 
 export function SettingsActionForm({

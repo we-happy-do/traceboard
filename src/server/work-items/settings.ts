@@ -20,6 +20,8 @@ import { requireProject, withProjectWriteTx } from '../projects/access';
 import type { Iteration, Status } from './types';
 import { assertWorkflowInvariants, setTypeDefaultStatus } from './workflows';
 
+export { deleteStatus } from './status-deletion';
+
 const label = z.string().trim().min(1).max(120);
 const iterationSchema = z
   .object({ id: idSchema.optional(), name: label, startsOn: z.iso.date(), endsOn: z.iso.date() })
@@ -199,12 +201,32 @@ export async function reorderStatus(actor: Actor, projectId: Id, id: Id, directi
     const normalizedId = parse(idSchema, id).toLowerCase();
     const index = all.findIndex((row) => row.id === normalizedId);
     if (index < 0) throw new DomainError('not_found');
-    const other = all[index + (direction === 'up' ? -1 : 1)];
-    if (other)
+    const step = direction === 'up' ? -1 : 1;
+    let swapIndex = -1;
+    for (let i = index + step; i >= 0 && i < all.length; i += step) {
+      if (!all[index].enabled || all[i].enabled) {
+        swapIndex = i;
+        break;
+      }
+    }
+    if (swapIndex < 0) return;
+    const other = all[swapIndex];
+    if (all[index].position !== other.position) {
       await client.query(
         `update statuses set position=case when id=$2 then $3::int else $4::int end where project_id=$1 and id in ($2,$5)`,
         [projectId, normalizedId, other.position, all[index].position, other.id],
       );
+      return;
+    }
+    const reordered = [...all];
+    [reordered[index], reordered[swapIndex]] = [reordered[swapIndex], reordered[index]];
+    await client.query(
+      `update statuses as s
+      set position=ord.pos::int
+      from unnest($2::uuid[]) with ordinality as ord(id,pos)
+      where s.project_id=$1 and s.id=ord.id`,
+      [projectId, reordered.map((row) => row.id)],
+    );
   });
 }
 

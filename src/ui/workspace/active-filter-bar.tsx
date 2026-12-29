@@ -112,7 +112,7 @@ export function ActiveFilterBar({
         fieldLabel: t('shl.wk.filterStatus'),
         valueLabel: status
           ? `${statusLabel(status.name, t)}${status.enabled ? '' : t('shl.wk.disabledSuffix')}`
-          : statusId,
+          : t('shl.wk.deletedStatus'),
         dotColor: status ? resolveStatusColor(status.color, status.category) : undefined,
         onRemove: () => onUpdateFilters(removeListItem(filters, 'statusIds', statusId)),
       });
