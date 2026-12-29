@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowUpDown, Layers } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { reorderItemsByIds } from '@/shared/status-order';
 import { defaultView, type BuiltinColumnKey, type ColumnKey, type GroupKey, type SortKey } from '@/shared/view-config';
@@ -43,11 +43,23 @@ export function GroupConfigPopover({
   const { t } = useLocale();
   const [prevConfigKey, setPrevConfigKey] = useState(configKey);
   const [groupDraft, setGroupDraft] = useState<GroupKey[]>(() => [...groupBy]);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const pendingSelectLevelRef = useRef<number | null>(null);
 
   if (prevConfigKey !== configKey) {
     setPrevConfigKey(configKey);
     setGroupDraft([...groupBy]);
   }
+
+  useEffect(() => {
+    const level = pendingSelectLevelRef.current;
+    if (level === null) return;
+    pendingSelectLevelRef.current = null;
+    const select = contentRef.current?.querySelector<HTMLSelectElement>(`select[data-group-select-level="${level}"]`);
+    if (select && !select.disabled) {
+      select.focus();
+    }
+  }, [groupDraft]);
 
   return (
     <WorkspacePopover
@@ -58,7 +70,7 @@ export function GroupConfigPopover({
       onDismiss={() => setGroupDraft([...groupBy])}
     >
       {(close) => (
-        <div className="flex min-w-[17rem] flex-col gap-2.5">
+        <div ref={contentRef} className="flex min-w-[17rem] flex-col gap-2.5">
           {groupDraft.length > 0 && (
             <SortableList
               as="ol"
@@ -82,10 +94,12 @@ export function GroupConfigPopover({
                     <label className="inline-flex items-center gap-1.5">
                       <span>{t('tbl.tb.group.level', { n: index + 1 })}</span>
                       <select
+                        data-group-select-level={index}
                         className={selectClass}
                         value={key}
                         onChange={(event) => {
                           const selected = event.target.value as GroupKey | '';
+                          pendingSelectLevelRef.current = index;
                           setGroupDraft((prev) => {
                             const next = [...prev];
                             if (selected) next[index] = selected;
@@ -117,12 +131,14 @@ export function GroupConfigPopover({
               <label className="inline-flex items-center gap-1.5">
                 <span>{t('tbl.tb.group.level', { n: index + 1 })}</span>
                 <select
+                  data-group-select-level={index}
                   className={selectClass}
                   value=""
                   disabled={index > groupDraft.length}
                   onChange={(event) => {
                     const selected = event.target.value as GroupKey | '';
                     if (!selected) return;
+                    pendingSelectLevelRef.current = index;
                     setGroupDraft((prev) => {
                       const next = [...prev];
                       next[index] = selected;

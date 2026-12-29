@@ -358,4 +358,56 @@ describe('SortableList', () => {
     expect(customBeta.getAttribute('title')).toBe('Custom Beta');
     expect(customBeta).toBeDisabled();
   });
+
+  it('pointer Escape during active drag cancels drag without propagating to outer listeners, while second Escape propagates', async () => {
+    const onReorder = vi.fn();
+    const outerWindowEscapeSpy = vi.fn();
+    const outerDocCaptureEscapeSpy = vi.fn();
+    const onWindowKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') outerWindowEscapeSpy();
+    };
+    const onDocCaptureKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') outerDocCaptureEscapeSpy();
+    };
+    window.addEventListener('keydown', onWindowKeyDown);
+    document.addEventListener('keydown', onDocCaptureKeyDown, true);
+
+    try {
+      const { container } = render(
+        <SortableList items={DEMO_ITEMS} getId={(item) => item.id} onReorder={onReorder} getItemLabel={(i) => i.label}>
+          {(ordered) =>
+            ordered.map((item) => (
+              <SortableRow key={item.id} id={item.id} handleLabel={`Drag ${item.label}`}>
+                <span>{item.label}</span>
+              </SortableRow>
+            ))
+          }
+        </SortableList>,
+      );
+      stubRowRects(container);
+
+      const handleA = screen.getByRole('button', { name: 'Drag Alpha' });
+      fireEvent.pointerDown(handleA, { isPrimary: true, button: 0, clientX: 20, clientY: 20 });
+      // Move past 5px activation distance
+      fireEvent.pointerMove(document, { isPrimary: true, clientX: 20, clientY: 40 });
+      await flushTick();
+      expect(container.querySelector('[data-dragging="true"]')).not.toBeNull();
+
+      // First Escape cancels active pointer drag only
+      fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+      await flushTick();
+      expect(container.querySelector('[data-dragging="true"]')).toBeNull();
+      expect(outerWindowEscapeSpy).not.toHaveBeenCalled();
+      expect(outerDocCaptureEscapeSpy).not.toHaveBeenCalled();
+      expect(onReorder).not.toHaveBeenCalled();
+
+      // Second Escape after drag cancelled propagates normally
+      fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+      expect(outerWindowEscapeSpy).toHaveBeenCalledTimes(1);
+      expect(outerDocCaptureEscapeSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('keydown', onWindowKeyDown);
+      document.removeEventListener('keydown', onDocCaptureKeyDown, true);
+    }
+  });
 });

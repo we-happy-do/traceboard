@@ -245,6 +245,7 @@ export class BoardKeyboardSensor extends KeyboardSensor {
         targetWin.removeEventListener('keydown', captureHandler, true);
         captureHandler = null;
       }
+      (this as unknown as { detach?: () => void }).detach?.();
       setTimeout(() => {
         (this as unknown as { detach?: () => void }).detach?.();
       }, 0);
@@ -270,7 +271,10 @@ export class BoardKeyboardSensor extends KeyboardSensor {
       }
       const activeEl = props.activeNode.node.current;
       if (!activeEl || !activeEl.isConnected) {
-        cleanup();
+        if (!ended) {
+          cleanup();
+          props.onCancel();
+        }
         return;
       }
       if (BOARD_HANDLED_DRAG_KEYS.has(event.code) || event.key === 'Escape') {

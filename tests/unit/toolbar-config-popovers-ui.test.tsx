@@ -282,6 +282,79 @@ describe('GroupConfigPopover UI', () => {
     expect(screen.getByLabelText('第 3 级分组')).toBeDisabled();
     expect(screen.queryByRole('button', { name: /^拖动排序/ })).not.toBeInTheDocument();
   });
+
+  test('retains keyboard focus on the same level select when filling an empty slot or switching a selected group field', async () => {
+    const user = userEvent.setup();
+    render(
+      <GroupConfigPopover
+        configKey="k1"
+        groupBy={['status']}
+        groupOptions={GROUP_OPTIONS}
+        getColumnLabel={getColumnLabel}
+        onApply={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /分组/ }));
+
+    // 1. Selecting a field in empty slot 2 mounts a new SortableRow — focus must stay on level 2 select
+    const level2Empty = screen.getByLabelText('第 2 级分组') as HTMLSelectElement;
+    level2Empty.focus();
+    await user.selectOptions(level2Empty, 'assignee');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByLabelText('第 2 级分组'));
+    });
+
+    // 2. Switching an existing selected field changes SortableRow key — focus must stay on level 1 select
+    const level1Select = screen.getByLabelText('第 1 级分组') as HTMLSelectElement;
+    level1Select.focus();
+    await user.selectOptions(level1Select, 'priority');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByLabelText('第 1 级分组'));
+    });
+  });
+
+  test('Escape during active pointer drag cancels drag only without closing popover or discarding draft, and second Escape closes popover', async () => {
+    const user = userEvent.setup();
+    const onApply = vi.fn();
+    render(
+      <GroupConfigPopover
+        configKey="k1"
+        groupBy={['status', 'assignee']}
+        groupOptions={GROUP_OPTIONS}
+        getColumnLabel={getColumnLabel}
+        onApply={onApply}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /分组/ }));
+    await user.selectOptions(screen.getByLabelText('第 3 级分组'), 'priority');
+    stubPopoverRowRects();
+
+    const handle3 = screen.getByRole('button', { name: '拖动排序第 3 级分组 优先级' });
+    fireEvent.pointerDown(handle3, { isPrimary: true, button: 0, clientX: 20, clientY: 100 });
+    fireEvent.pointerMove(document, { isPrimary: true, clientX: 20, clientY: 85 });
+    await flushTick();
+    expect(document.querySelector('[data-dragging="true"]')).not.toBeNull();
+
+    // First Escape during active pointer drag must cancel drag only and keep popover + draft open
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    await flushTick();
+    expect(document.querySelector('[data-dragging="true"]')).toBeNull();
+    expect(screen.getByLabelText('第 1 级分组')).toBeInTheDocument();
+    expect((screen.getByLabelText('第 3 级分组') as HTMLSelectElement).value).toBe('priority');
+    expect(onApply).not.toHaveBeenCalled();
+
+    // Second Escape closes popover
+    fireEvent.keyDown(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByLabelText('第 1 级分组')).not.toBeInTheDocument();
+    });
+    // Wait for @dnd-kit AbstractPointerSensor's 50ms click suppressor to detach
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+  });
 });
 
 describe('SortConfigPopover UI', () => {

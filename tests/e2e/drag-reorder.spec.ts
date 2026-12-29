@@ -304,6 +304,7 @@ test('board columns: multi-swimlane sync, keyboard/cancel/out-of-bounds, filtere
     await e2e.addSessionCookie(memberCtx, member.secret);
     const memberPage = await memberCtx.newPage();
     await memberPage.goto(`${e2e.url}/projects/${p.id}?tab=board`);
+    await expect(memberPage.locator('section.board-column[aria-label="未开始"]')).toBeVisible();
     await expect(memberPage.locator('[data-col-drag-status]')).toHaveCount(0);
   } finally {
     await memberCtx.close();
@@ -311,6 +312,7 @@ test('board columns: multi-swimlane sync, keyboard/cancel/out-of-bounds, filtere
   const archBoard = await e2e.makeProject({ code: 'BRDA', name: '归档看板项目' });
   await setProjectArchived(actor, archBoard.id, true);
   await page.goto(`${e2e.url}/projects/${archBoard.id}?tab=board`);
+  await expect(page.locator('section.board-column[aria-label="未开始"]')).toBeVisible();
   await expect(page.locator('[data-col-drag-status]')).toHaveCount(0);
 
   // Wide board (8 columns overflowing horizontally at 1280x800): drag off-viewport last column to first

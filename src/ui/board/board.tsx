@@ -180,6 +180,9 @@ export function Board({
     baseKey: string;
     orderedIds: readonly Id[];
   } | null>(null);
+  if (optimisticColumnOrder && optimisticColumnOrder.baseKey !== boardOrderKey) {
+    setOptimisticColumnOrder(null);
+  }
   const [reorderingColumns, setReorderingColumns] = useState(false);
   const reorderingColumnsRef = useRef(false);
   const [overColumnDrop, setOverColumnDrop] = useState<{
@@ -270,10 +273,18 @@ export function Board({
     if (reorderingColumns || pending) return;
     const pendingColFocus = pendingColumnFocusRef.current;
     if (!pendingColFocus) return;
-    const selector = `[data-lane-id="${pendingColFocus.laneId}"] [data-col-drag-status="${pendingColFocus.statusId}"]`;
-    const handle = boardSectionRef.current?.querySelector<HTMLButtonElement>(selector);
-    if (!handle || handle.disabled) return;
     pendingColumnFocusRef.current = null;
+    const root = boardSectionRef.current;
+    if (!root) return;
+    const active = document.activeElement;
+    const isColumnHandle =
+      active instanceof HTMLElement && active.hasAttribute('data-col-drag-status') && root.contains(active);
+    const focusStillUnclaimed =
+      active === null || active === document.body || active === document.documentElement || isColumnHandle;
+    if (!focusStillUnclaimed) return;
+    const selector = `[data-lane-id="${pendingColFocus.laneId}"] [data-col-drag-status="${pendingColFocus.statusId}"]`;
+    const handle = root.querySelector<HTMLButtonElement>(selector);
+    if (!handle || handle.disabled) return;
     handle.focus({ preventScroll: true });
   }, [reorderingColumns, pending, displayBoard]);
 
@@ -383,6 +394,10 @@ export function Board({
   }
 
   function drop({ active, over, activatorEvent }: DragEndEvent) {
+    const isKeyboardDrop =
+      isKeyboardDragRef.current ||
+      activatorEvent instanceof KeyboardEvent ||
+      (activatorEvent != null && ('key' in activatorEvent || activatorEvent.type === 'keydown'));
     isKeyboardDragRef.current = false;
     setActiveDrag(null);
     setOverColumnDrop(null);
@@ -414,7 +429,9 @@ export function Board({
       reorderingColumnsRef.current = true;
       setReorderingColumns(true);
       setOptimisticColumnOrder({ baseKey: boardOrderKey, orderedIds: nextVisibleIds });
-      pendingColumnFocusRef.current = { laneId: activeData.laneId, statusId: activeData.statusId };
+      if (isKeyboardDrop) {
+        pendingColumnFocusRef.current = { laneId: activeData.laneId, statusId: activeData.statusId };
+      }
 
       void (async () => {
         try {

@@ -830,4 +830,254 @@ describe('Board column reorder DnD & UI', () => {
       orderedIds: [STATUS_IDS.todo, STATUS_IDS.done, STATUS_IDS.doing],
     });
   });
+
+  test('cancels active keyboard drag and clears overlay when drag source node disconnects without swallowing next key', async () => {
+    const statuses: Status[] = [
+      makeStatus({ id: STATUS_IDS.todo, name: '待办', position: 1, enabled: true, isDefault: true }),
+      makeStatus({
+        id: STATUS_IDS.doing,
+        name: '进行中',
+        position: 2,
+        enabled: true,
+        isDefault: false,
+        category: 'started',
+      }),
+      makeStatus({
+        id: STATUS_IDS.done,
+        name: '已完成',
+        position: 3,
+        enabled: true,
+        isDefault: false,
+        category: 'completed',
+      }),
+    ];
+    const board = buildBoard(statuses, [], false);
+    const manageStatus = vi.fn().mockResolvedValue({ ok: true });
+    const { container } = render(
+      <Board
+        board={board}
+        project={makeProject()}
+        statuses={statuses}
+        workflow={makeWorkflow(STATUS_IDS.todo)}
+        admin
+        swimlanes={false}
+        ignoredFilter={false}
+        toggleHref="/projects/1/board"
+        changeStatus={vi.fn().mockResolvedValue({ ok: true })}
+        manageStatus={manageStatus}
+      />,
+    );
+
+    stubBoardColumnRects(container);
+    const doneHandle = screen.getByRole('button', { name: '拖动排序 已完成列' });
+    doneHandle.focus();
+
+    fireEvent.keyDown(doneHandle, { key: ' ', code: 'Space' });
+    await flushTick();
+    expect(screen.getByTestId('board-column-drag-overlay')).toBeInTheDocument();
+
+    // Disconnect the dragged column section from DOM while keyboard drag is active
+    const doneSection = container.querySelector<HTMLElement>(`section[data-status-id="${STATUS_IDS.done}"]`)!;
+    doneSection.remove();
+
+    const nextKey = new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      code: 'ArrowRight',
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      document.dispatchEvent(nextKey);
+    });
+    await flushTick();
+
+    // Must not swallow user's next keydown and must cancel active drag (overlay cleared, remaining handles enabled)
+    expect(nextKey.defaultPrevented).toBe(false);
+    expect(screen.queryByTestId('board-column-drag-overlay')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '拖动排序 待办列' })).toBeEnabled();
+    expect(manageStatus).not.toHaveBeenCalled();
+  });
+
+  test('clears optimistic column order once server order diverges so ABC -> BAC -> ABC refresh is not overwritten', async () => {
+    const todo = makeStatus({ id: STATUS_IDS.todo, name: '待办', position: 1, enabled: true, isDefault: true });
+    const doing = makeStatus({
+      id: STATUS_IDS.doing,
+      name: '进行中',
+      position: 2,
+      enabled: true,
+      isDefault: false,
+      category: 'started',
+    });
+    const done = makeStatus({
+      id: STATUS_IDS.done,
+      name: '已完成',
+      position: 3,
+      enabled: true,
+      isDefault: false,
+      category: 'completed',
+    });
+
+    const abcStatuses = [todo, doing, done];
+    const bacStatuses = [
+      { ...doing, position: 1 },
+      { ...todo, position: 2 },
+      { ...done, position: 3 },
+    ];
+    const manageStatus = vi.fn().mockResolvedValue({ ok: true });
+    const changeStatus = vi.fn().mockResolvedValue({ ok: true });
+
+    const { container, rerender } = render(
+      <Board
+        board={buildBoard(abcStatuses, [], false)}
+        project={makeProject()}
+        statuses={abcStatuses}
+        workflow={makeWorkflow(STATUS_IDS.todo)}
+        admin
+        swimlanes={false}
+        ignoredFilter={false}
+        toggleHref="/projects/1/board"
+        changeStatus={changeStatus}
+        manageStatus={manageStatus}
+      />,
+    );
+
+    stubBoardColumnRects(container);
+    const doingHandle = screen.getByRole('button', { name: '拖动排序 进行中列' });
+    doingHandle.focus();
+
+    fireEvent.keyDown(doingHandle, { key: ' ', code: 'Space' });
+    await flushTick();
+    fireEvent.keyDown(document, { key: 'ArrowLeft', code: 'ArrowLeft' });
+    await flushTick();
+    fireEvent.keyDown(document, { key: ' ', code: 'Space' });
+    await flushTick();
+
+    await waitFor(() => {
+      expect(manageStatus).toHaveBeenCalledTimes(1);
+    });
+    expect(getLaneColumnOrder(container, 'all')).toEqual([STATUS_IDS.doing, STATUS_IDS.todo, STATUS_IDS.done]);
+
+    // Server refresh delivers BAC
+    rerender(
+      <Board
+        board={buildBoard(bacStatuses, [], false)}
+        project={makeProject()}
+        statuses={bacStatuses}
+        workflow={makeWorkflow(STATUS_IDS.todo)}
+        admin
+        swimlanes={false}
+        ignoredFilter={false}
+        toggleHref="/projects/1/board"
+        changeStatus={changeStatus}
+        manageStatus={manageStatus}
+      />,
+    );
+    expect(getLaneColumnOrder(container, 'all')).toEqual([STATUS_IDS.doing, STATUS_IDS.todo, STATUS_IDS.done]);
+
+    // Later server refresh restores ABC — stale optimistic BAC must NOT override fresh ABC
+    rerender(
+      <Board
+        board={buildBoard(abcStatuses, [], false)}
+        project={makeProject()}
+        statuses={abcStatuses}
+        workflow={makeWorkflow(STATUS_IDS.todo)}
+        admin
+        swimlanes={false}
+        ignoredFilter={false}
+        toggleHref="/projects/1/board"
+        changeStatus={changeStatus}
+        manageStatus={manageStatus}
+      />,
+    );
+    expect(getLaneColumnOrder(container, 'all')).toEqual([STATUS_IDS.todo, STATUS_IDS.doing, STATUS_IDS.done]);
+  });
+
+  test('does not steal focus from another control after pointer drag or when user moves focus during in-flight keyboard reorder', async () => {
+    const statuses: Status[] = [
+      makeStatus({ id: STATUS_IDS.todo, name: '待办', position: 1, enabled: true, isDefault: true }),
+      makeStatus({
+        id: STATUS_IDS.doing,
+        name: '进行中',
+        position: 2,
+        enabled: true,
+        isDefault: false,
+        category: 'started',
+      }),
+      makeStatus({
+        id: STATUS_IDS.done,
+        name: '已完成',
+        position: 3,
+        enabled: true,
+        isDefault: false,
+        category: 'completed',
+      }),
+    ];
+    let resolvePointerSave!: (value: { ok: true }) => void;
+    let resolveKeyboardSave!: (value: { ok: true }) => void;
+    const manageStatus = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise((resolve) => (resolvePointerSave = resolve)))
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveKeyboardSave = resolve)));
+
+    const { container } = render(
+      <div>
+        <input aria-label="外部输入框" />
+        <Board
+          board={buildBoard(statuses, [], false)}
+          project={makeProject()}
+          statuses={statuses}
+          workflow={makeWorkflow(STATUS_IDS.todo)}
+          admin
+          swimlanes={false}
+          ignoredFilter={false}
+          toggleHref="/projects/1/board"
+          changeStatus={vi.fn().mockResolvedValue({ ok: true })}
+          manageStatus={manageStatus}
+        />
+      </div>,
+    );
+
+    stubBoardColumnRects(container);
+    const externalInput = screen.getByLabelText('外部输入框');
+
+    // 1. Pointer drag column '进行中' (left=220) to '待办' (left=0)
+    const doingHandle = screen.getByRole('button', { name: '拖动排序 进行中列' });
+    fireEvent.pointerDown(doingHandle, { isPrimary: true, button: 0, clientX: 228, clientY: 16 });
+    fireEvent.pointerMove(document, { isPrimary: true, clientX: 215, clientY: 16 });
+    fireEvent.pointerMove(document, { isPrimary: true, clientX: 40, clientY: 16 });
+    fireEvent.pointerUp(document, { isPrimary: true, clientX: 40, clientY: 16 });
+    await flushTick();
+
+    expect(manageStatus).toHaveBeenCalledTimes(1);
+    externalInput.focus();
+    expect(document.activeElement).toBe(externalInput);
+
+    await act(async () => {
+      resolvePointerSave({ ok: true });
+      await Promise.resolve();
+    });
+    await flushTick();
+    expect(document.activeElement).toBe(externalInput);
+
+    // 2. Keyboard drag where user actively moves focus to externalInput before save completes
+    const doneHandle = screen.getByRole('button', { name: '拖动排序 已完成列' });
+    doneHandle.focus();
+    fireEvent.keyDown(doneHandle, { key: ' ', code: 'Space' });
+    await flushTick();
+    fireEvent.keyDown(document, { key: 'ArrowLeft', code: 'ArrowLeft' });
+    await flushTick();
+    fireEvent.keyDown(document, { key: ' ', code: 'Space' });
+    await flushTick();
+
+    expect(manageStatus).toHaveBeenCalledTimes(2);
+    externalInput.focus();
+    expect(document.activeElement).toBe(externalInput);
+
+    await act(async () => {
+      resolveKeyboardSave({ ok: true });
+      await Promise.resolve();
+    });
+    await flushTick();
+    expect(document.activeElement).toBe(externalInput);
+  });
 });

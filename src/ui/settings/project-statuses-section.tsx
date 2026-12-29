@@ -74,6 +74,9 @@ function ProjectStatusesSectionBody({
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const serverEnabledKey = enabledStatuses.map((s) => s.id).join('|');
+  if (optimisticOrder && optimisticOrder.baseKey !== serverEnabledKey) {
+    setOptimisticOrder(null);
+  }
   const displayEnabledStatuses = useMemo(() => {
     if (!optimisticOrder || optimisticOrder.baseKey !== serverEnabledKey) {
       return enabledStatuses;

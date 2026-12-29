@@ -533,4 +533,55 @@ describe('ProjectStatusesSection UI', () => {
     expect(dialog.textContent).toContain('删除时将自动清理仅关联该状态的残留流转规则');
     expect(dialog.textContent).not.toContain('当前生效的受限流转规则');
   });
+
+  test('clears_optimistic_status_order_once_server_order_diverges_so_ABC_to_BAC_to_ABC_is_not_overwritten', async () => {
+    manageProjectStatusMock.mockResolvedValueOnce({ ok: true });
+
+    const abc = enabledStatusesFixture;
+    const bac = [
+      { ...enabledStatusesFixture[1]!, position: 1 },
+      { ...enabledStatusesFixture[0]!, position: 2 },
+      { ...enabledStatusesFixture[2]!, position: 3 },
+    ];
+
+    const { container, rerender } = render(
+      <ProjectStatusesSection projectId={projectId} statuses={abc} workflow={baseWorkflow} projectArchived={false} />,
+    );
+
+    stubEnabledRowRects(container);
+    const handleDoing = screen.getByRole('button', { name: '拖动排序 进行中' });
+    handleDoing.focus();
+
+    fireEvent.keyDown(handleDoing, { key: ' ', code: 'Space' });
+    await flushTick();
+    fireEvent.keyDown(document, { key: 'ArrowUp', code: 'ArrowUp' });
+    await flushTick();
+    fireEvent.keyDown(document, { key: ' ', code: 'Space' });
+    await flushTick();
+
+    await waitFor(() => {
+      expect(manageProjectStatusMock).toHaveBeenCalledTimes(1);
+    });
+    expect(getEnabledStatusNames(container)).toEqual(['进行中', '待办', '待验收']);
+
+    // Server refresh delivers BAC
+    rerender(
+      <ProjectStatusesSection projectId={projectId} statuses={bac} workflow={baseWorkflow} projectArchived={false} />,
+    );
+    expect(getEnabledStatusNames(container)).toEqual(['进行中', '待办', '待验收']);
+
+    // Later server refresh restores ABC — stale optimistic BAC must NOT override fresh ABC
+    rerender(
+      <ProjectStatusesSection projectId={projectId} statuses={abc} workflow={baseWorkflow} projectArchived={false} />,
+    );
+    expect(getEnabledStatusNames(container)).toEqual(['待办', '进行中', '待验收']);
+  });
+
+  test('keeps_english_status_grid_template_aligned_with_leading_drag_handle_column', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const css = fs.readFileSync(path.join(process.cwd(), 'src/app/globals.css'), 'utf8');
+    const match = css.match(/\.mgmt-status-grid:lang\(en\)\s*\{[^}]*grid-template-columns:\s*([^;]+);/);
+    expect(match?.[1]?.trim()).toMatch(/^1\.75rem\s+minmax\(0,\s*1fr\)/);
+  });
 });

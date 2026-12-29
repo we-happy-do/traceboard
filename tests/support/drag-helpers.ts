@@ -24,11 +24,14 @@ export async function pointerDragOutside(page: Page, from: Locator, x: number, y
   const a = (await from.boundingBox())!;
   const sx = a.x + a.width / 2;
   const sy = a.y + a.height / 2;
+  const activeDrag = page.locator('[data-dragging="true"], [data-testid="board-column-drag-overlay"]');
   await page.mouse.move(sx, sy);
   await page.mouse.down();
   await page.mouse.move(axis === 'x' ? sx + 8 : sx, axis === 'y' ? sy + 8 : sy, { steps: 2 });
+  await expect(activeDrag.first()).toBeVisible();
   await page.mouse.move(x, y, { steps: 10 });
   await page.mouse.up();
+  await expect(activeDrag).toHaveCount(0);
   // @dnd-kit/core AbstractPointerSensor detaches its document-capture click suppressor after 50ms.
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 60)));
 }
