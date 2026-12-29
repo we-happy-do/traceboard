@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Status } from '@/shared/work-item-types';
 import type { ProjectWorkflowConfig } from '@/shared/workflow-helpers';
+import { ProjectStatusesSection } from '@/ui/settings/project-statuses-section';
 import { UI_IDS, makeStatus, makeWorkflow } from '../support/ui-fixtures';
 
 const routerRefreshMock = vi.fn();
@@ -141,7 +142,6 @@ describe('ProjectStatusesSection UI', () => {
   });
 
   test('collapses_disabled_statuses_by_default_with_count_and_expands_for_enable_and_delete', async () => {
-    const { ProjectStatusesSection } = await import('@/ui/settings/project-statuses-section');
     const user = userEvent.setup();
 
     const { container } = render(
@@ -190,7 +190,6 @@ describe('ProjectStatusesSection UI', () => {
   });
 
   test('reorders_enabled_statuses_across_multiple_rows_preserving_interleaved_disabled_slots_and_unsaved_edits', async () => {
-    const { ProjectStatusesSection } = await import('@/ui/settings/project-statuses-section');
     const user = userEvent.setup();
     manageProjectStatusMock.mockResolvedValueOnce({ ok: true });
 
@@ -252,8 +251,6 @@ describe('ProjectStatusesSection UI', () => {
   });
 
   test('blocks_concurrent_reorder_while_saving_and_rolls_back_with_alert_on_failure', async () => {
-    const { ProjectStatusesSection } = await import('@/ui/settings/project-statuses-section');
-
     let resolveSave!: (value: { ok: true } | { ok: false; error: string }) => void;
     manageProjectStatusMock.mockImplementationOnce(
       () =>
@@ -324,7 +321,6 @@ describe('ProjectStatusesSection UI', () => {
   });
 
   test('disables_handles_and_shows_switch_to_all_hint_when_type_filtered_or_archived', async () => {
-    const { ProjectStatusesSection } = await import('@/ui/settings/project-statuses-section');
     const user = userEvent.setup();
 
     const { container, rerender } = render(
@@ -379,7 +375,6 @@ describe('ProjectStatusesSection UI', () => {
   });
 
   test('does_not_submit_on_keyboard_cancel_or_no_op_drop_or_input_interaction', async () => {
-    const { ProjectStatusesSection } = await import('@/ui/settings/project-statuses-section');
     const user = userEvent.setup();
 
     const { container } = render(
@@ -426,7 +421,6 @@ describe('ProjectStatusesSection UI', () => {
   });
 
   test('opens_delete_confirm_dialog_showing_saved_name_types_and_warnings_even_after_unsaved_edit', async () => {
-    const { ProjectStatusesSection } = await import('@/ui/settings/project-statuses-section');
     const user = userEvent.setup();
 
     const workflowWithActiveRule: ProjectWorkflowConfig = {
@@ -468,7 +462,6 @@ describe('ProjectStatusesSection UI', () => {
   });
 
   test('confirms_delete_refreshes_on_success_and_displays_specific_error_on_failure', async () => {
-    const { ProjectStatusesSection } = await import('@/ui/settings/project-statuses-section');
     const user = userEvent.setup();
 
     deleteStatusActionMock.mockResolvedValueOnce({
@@ -515,7 +508,6 @@ describe('ProjectStatusesSection UI', () => {
   });
 
   test('shows_clean_transition_copy_for_disabled_status_with_residual_enforced_edge', async () => {
-    const { ProjectStatusesSection } = await import('@/ui/settings/project-statuses-section');
     const user = userEvent.setup();
 
     const workflowWithResidualRule: ProjectWorkflowConfig = {

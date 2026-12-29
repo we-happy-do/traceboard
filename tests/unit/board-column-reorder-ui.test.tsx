@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { buildBoard } from '@/shared/board-model';
 import type { Status } from '@/shared/work-item-types';
+import { Board } from '@/ui/board/board';
+import { boardCollisionDetection, boardKeyboardCoordinateGetter, columnSortId } from '@/ui/board/board-dnd';
 import { makeBoardCard, makeMember, makeProject, makeStatus, makeWorkflow } from '../support/ui-fixtures';
 
 const routerRefreshMock = vi.fn();
@@ -126,8 +128,7 @@ describe('Board column reorder DnD & UI', () => {
     vi.restoreAllMocks();
   });
 
-  test('boardCollisionDetection isolates column drags to same-lane columns within lane band and isolates card drags to card-cells', async () => {
-    const { boardCollisionDetection, columnSortId } = await import('@/ui/board/board-dnd');
+  test('boardCollisionDetection isolates column drags to same-lane columns within lane band and isolates card drags to card-cells', () => {
     type Args = Parameters<CollisionDetection>[0];
 
     const lane1ColA = makeRect(0, 100, 200, 300);
@@ -259,8 +260,7 @@ describe('Board column reorder DnD & UI', () => {
     expect(cardKeyboardHits.map((h) => h.id)).toEqual(['lane-1:s2']);
   });
 
-  test('boardKeyboardCoordinateGetter steps one column horizontally for column drags, ignores ArrowUp/ArrowDown, and delegates cards to defaultKeyboardCoordinateGetter', async () => {
-    const { boardKeyboardCoordinateGetter, columnSortId } = await import('@/ui/board/board-dnd');
+  test('boardKeyboardCoordinateGetter steps one column horizontally for column drags, ignores ArrowUp/ArrowDown, and delegates cards to defaultKeyboardCoordinateGetter', () => {
     type GetterArgs = Parameters<KeyboardCoordinateGetter>[1];
 
     const col0 = makeRect(0, 100, 200, 300);
@@ -365,7 +365,6 @@ describe('Board column reorder DnD & UI', () => {
   });
 
   test('renders column drag handle only for active project admins and removes moveLeft/moveRight from ColumnHeaderMenu', async () => {
-    const { Board } = await import('@/ui/board/board');
     const user = userEvent.setup();
 
     const statuses: Status[] = [
@@ -443,8 +442,6 @@ describe('Board column reorder DnD & UI', () => {
   });
 
   test('reorders columns across multiple swimlanes including empty columns, preserves hidden/disabled slots, and does not mutate cards', async () => {
-    const { Board } = await import('@/ui/board/board');
-
     const statuses: Status[] = [
       makeStatus({
         id: STATUS_IDS.todo,
@@ -603,8 +600,6 @@ describe('Board column reorder DnD & UI', () => {
   });
 
   test('blocks concurrent writes during save, rolls back all swimlanes with role=alert on failure, and ignores cancel/no-op', async () => {
-    const { Board } = await import('@/ui/board/board');
-
     const statuses: Status[] = [
       makeStatus({ id: STATUS_IDS.todo, name: '待办', position: 1, enabled: true, isDefault: true }),
       makeStatus({
