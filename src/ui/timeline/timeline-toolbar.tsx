@@ -121,6 +121,13 @@ export function TimelineToolbar({
   const filterableCustomFields = customFields.filter(
     (field) => field.enabled && (field.fieldType === 'single_select' || field.fieldType === 'multi_select'),
   );
+  const knownStatusIds = new Set(statuses.map((s) => s.id));
+  const statusFilterOptions: [string, string][] = [
+    ...statuses.map((status): [string, string] => [status.id, statusLabel(status.name, t)]),
+    ...Array.from(new Set(filterDraft.statusIds))
+      .filter((id) => !knownStatusIds.has(id))
+      .map((id): [string, string] => [id, t('shl.wk.deletedStatus')]),
+  ];
   const assigneeOptions: [string, string][] = [
     ['unassigned', t('ins.tl.unassigned')],
     ...members
@@ -193,19 +200,19 @@ export function TimelineToolbar({
                   <fieldset className={fieldsetClass}>
                     <legend className={legendClass}>{t('ins.tl.fStatus')}</legend>
                     <div className="mt-1 flex flex-col gap-1">
-                      {statuses.map((status) => (
-                        <label key={status.id} className={checkLabelClass}>
+                      {statusFilterOptions.map(([statusId, label]) => (
+                        <label key={statusId} className={checkLabelClass}>
                           <input
                             type="checkbox"
-                            checked={filterDraft.statusIds.includes(status.id)}
+                            checked={filterDraft.statusIds.includes(statusId)}
                             onChange={(event) =>
                               setFilterDraft((draft) => ({
                                 ...draft,
-                                statusIds: toggleValue(draft.statusIds, status.id, event.target.checked),
+                                statusIds: toggleValue(draft.statusIds, statusId, event.target.checked),
                               }))
                             }
                           />
-                          {statusLabel(status.name, t)}
+                          {label}
                         </label>
                       ))}
                     </div>

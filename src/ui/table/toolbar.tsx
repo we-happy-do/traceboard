@@ -230,6 +230,13 @@ export function TableToolbar({
   const activeHref = withQuery(effectiveHref, { archived: null, cursor: null });
   const archivedHref = withQuery(effectiveHref, { archived: '1', cursor: null });
 
+  const knownStatusIds = new Set(statuses.map((s) => s.id));
+  const statusFilterOptions: [string, string][] = [
+    ...statuses.map((s): [string, string] => [s.id, statusLabel(s.name, t)]),
+    ...Array.from(new Set(filterDraft.statusIds))
+      .filter((id) => !knownStatusIds.has(id))
+      .map((id): [string, string] => [id, t('shl.wk.deletedStatus')]),
+  ];
   const assigneeOptions: [string, string][] = [
     ['unassigned', t('tbl.tb.unassigned')],
     ...members
@@ -370,7 +377,7 @@ export function TableToolbar({
 
                     <FilterOptionFieldset
                       legend={t('tbl.tb.f.status')}
-                      options={statuses.map((s): [string, string] => [s.id, statusLabel(s.name, t)])}
+                      options={statusFilterOptions}
                       selected={filterDraft.statusIds}
                       onToggle={(v, c) => setFilterDraft((d) => ({ ...d, statusIds: toggleValue(d.statusIds, v, c) }))}
                     />

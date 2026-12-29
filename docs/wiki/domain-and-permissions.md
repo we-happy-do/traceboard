@@ -25,7 +25,11 @@ summary: 工作项/迭代/状态/自定义字段/必填校验的核心不变量�
 
 ## 状态语义与工作流不变量
 
-- **三类固定完成语义**：`statuses.category` 严格限定为 `unstarted | started | completed`，禁止物理删除状态或更改既有状态的语义分类，确保成员完成率、燃尽图与历史事件快照口径稳定（[2026-12-01 @f5c33e3]）。
+- **三类固定完成语义与安全删除例外**：`statuses.category` 严格限定为 `unstarted | started | completed`，禁止更改既有状态的语义分类，确保成员完成率、燃尽图与历史事件快照口径稳定（[2026-12-01 @f5c33e3]）。物理删除状态仅在严格安全删除例外下允许（`src/server/work-items/status-deletion.ts#deleteStatus`、`src/actions/project-workflows.ts#deleteStatusAction`，[2026-12-29]）：
+  - 须处于活跃项目并在项目管理员锁事务 `withProjectWriteTx` 内执行；
+  - 若目标状态被任一未归档/已归档 `work_items`、`work_item_events`（`before_snapshot` / `after_snapshot`）、`project_type_defaults` / `is_default` 或已启用流转限制（`enforce_transitions = true`）下两端均启用且适用的 `status_transitions` 引用，或删除后违反分类型三类语义启用状态底线（`assertWorkflowInvariants`），则整事务回滚拒绝删除；
+  - 删除时仅清理 `(project_id, status_id)` 关联的残留 `status_transitions` 边，不改写任何 `saved_views`（视图中已删除状态 ID 展示为可清除的「已删除状态」筛选标签且保持空结果语义，不静默放宽）；
+  - 项目设置默认按类型筛选上下文折叠已停用状态，启用状态排序（上移/下移）自动跳过夹杂其间的已停用状态。
 - **8 色状态配色**：`statuses.color` 支持 `slate | blue | indigo | violet | emerald | amber | orange | rose`，`NULL` 时按分类回退默认色（`unstarted -> slate`、`started -> blue`、`completed -> emerald`），见 `db/migrations/006_status_colors.sql` 与 [网页配色规范](../../DESIGN.md)（[2026-12-05 @cb15ad5]）。
 - **分类型状态与默认状态**（`db/migrations/007_collaboration_workflows.sql`、`src/server/work-items/workflow-invariants.ts`）：
   - `statuses.applicable_types` 限定适用类型子集；`project_type_defaults` 为每种类型维护默认未开始状态（`task` 默认值与 `statuses.is_default` 保持同步）（[2026-12-05 @cb15ad5]）。

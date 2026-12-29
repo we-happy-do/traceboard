@@ -111,6 +111,7 @@ const errors: Record<string, string> = {
   '流程配置存在冲突，请刷新后重试。': 'Workflow settings changed. Refresh and try again.',
   流转规则仅可包含适用且启用的状态: 'Transitions require applicable, enabled statuses.',
   '状态参数无效，请检查名称、语义分类、颜色和适用类型。': 'Check the status name, category, color and item types.',
+  状态不存在或已被删除: 'Status not found or already deleted.',
   状态排序列表必须包含当前项目的全部状态且不能重复: 'Include each project status exactly once.',
   '登录失败，请检查凭据或稍后再试。': 'Sign-in failed. Check your credentials or try again later.',
   '目标成员不存在或已停用。': 'Member unavailable or disabled.',
@@ -123,6 +124,14 @@ const errors: Record<string, string> = {
   '自定义字段配置存在冲突，请检查启用数量上限后重试。': 'Check the active field limit and try again.',
   计划开始日期不能晚于截止日期: 'Start date must be on or before the due date.',
   '该工作项存在未归档子任务，预估人天由子任务自动汇总，不可直接修改': 'Estimates are calculated from active subtasks.',
+  '该状态当前为默认状态，无法删除。请先在工作流规则中为对应类型切换其他默认状态后再删除。':
+    'Cannot delete a default status. Choose another default status for the affected types in Workflow & audit first.',
+  '该状态仍有活跃工作项使用，无法永久删除；如需停用，请先将相关工作项转移到其他状态后再停用。':
+    'Active items still use this status, so it cannot be permanently deleted. Move those items to another status before disabling it.',
+  '该状态已被归档工作项或历史变更记录引用，无法永久删除；可改为「停用状态」将其收起，同时保留历史统计与归档恢复能力。':
+    'Archived items or history events reference this status, so it cannot be permanently deleted. Disable it instead to collapse it while preserving history and archive restore.',
+  '该状态已被归档工作项或历史变更记录引用，无法永久删除；请保留其停用状态以维持归档恢复与历史统计准确。':
+    'Archived items or history events reference this status, so it cannot be permanently deleted. Keep it disabled to preserve archive restore and historical analytics.',
   '该迭代已归档，无法执行结转': 'Archived sprints cannot be rolled over.',
   '该项目暂无有效管理员，请先在工作区管理补位项目管理员后再恢复':
     'Assign an active project admin before restoring this project.',
@@ -194,6 +203,17 @@ export function englishError(value: string): string {
           .map((x) => domainLabel(x, 'en'))
           .join(', ')
       );
+  }
+  const statusTransitionMatch =
+    /^该状态参与「(.+)」当前生效的受限流转规则，无法删除。请先在「工作流与审计」中调整对应类型的流转规则后再删除。$/u.exec(
+      value,
+    );
+  if (statusTransitionMatch) {
+    const types = statusTransitionMatch[1]
+      .split('、')
+      .map((x) => domainLabel(x, 'en'))
+      .join(', ');
+    return `This status is used in active restricted transition rules for ${types} and cannot be deleted. Update the transition rules in Workflow & audit first.`;
   }
   for (const [pattern, message] of patterns) {
     const match = pattern.exec(value);

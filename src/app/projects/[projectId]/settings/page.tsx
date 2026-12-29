@@ -1,9 +1,8 @@
-import { StatusNameInput } from '@/ui/settings/settings-row-actions';
 import { WorkspaceFrame } from '@/app/workspace-frame';
 import { getRequestLocale } from '@/app/locale';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DomainError, itemTypeSchema, statusCategorySchema } from '@/shared/contracts';
+import { DomainError, itemTypeSchema } from '@/shared/contracts';
 import { translate, type MessageKey } from '@/shared/i18n';
 import { listProjectAuditEvents, listWorkflowTemplates } from '@/server/work-items/templates';
 import { CustomFieldsPanel } from '@/ui/settings/custom-fields-panel';
@@ -11,29 +10,20 @@ import { ItemTemplatesPanel } from '@/ui/settings/item-templates-panel';
 import { IterationFields } from '@/ui/settings/iteration-fields';
 import { ProjectDangerPanel } from '@/ui/settings/project-danger-panel';
 import { ProjectGeneralPanel } from '@/ui/settings/project-general-panel';
+import { ProjectStatusesSection } from '@/ui/settings/project-statuses-section';
 import { PendingSubmitButton } from '@/ui/settings/pending-submit-button';
 import { SettingsActionForm, SettingsSectionProvider } from '@/ui/settings/settings-action-form';
 import { SettingsNavShell, type SettingsNavItem } from '@/ui/settings/settings-nav-shell';
-import { IterationRowActions, MemberRowActions, StatusRowActions } from '@/ui/settings/settings-row-actions';
+import { IterationRowActions, MemberRowActions } from '@/ui/settings/settings-row-actions';
 import { WorkflowSettingsPanel } from '@/ui/settings/workflow-settings-panel';
-import { StatusColorPicker } from '@/ui/workspace/status-color-picker';
-import { StatusTypeFields } from '@/ui/workspace/status-type-fields';
-import { getTypeLabels } from '@/ui/table/config';
 import { withProjectAccessScope } from '@/server/projects/access';
 import { loadProjectWorkspaceMeta } from '@/server/projects/workspace-meta';
 import type { Iteration } from '@/server/work-items/types';
-import { resolveStatusColor } from '@/ui/workspace/status-colors';
 import { cn } from '@/lib/utils';
 import * as ms from '@/ui/management/styles';
 import * as ws from '@/ui/workspace/styles';
 import { requirePageActor } from '@/actions/session';
 import { changeSettings } from '@/actions/project';
-
-const categoryNameKeys = {
-  unstarted: 'set.wf.catUnstarted',
-  started: 'set.wf.catStarted',
-  completed: 'set.wf.catCompleted',
-} as const;
 
 export default async function SettingsPage({
   params,
@@ -71,12 +61,8 @@ export default async function SettingsPage({
     isWorkspaceAdmin: workspaceAdmin,
   } = meta;
   const t = (key: MessageKey, params?: Record<string, string | number>) => translate(locale, key, params);
-  const typeLabels = getTypeLabels(locale);
   const selectedType = itemTypeSchema.safeParse(statusType).data;
   const action = (operation: string, id?: string) => changeSettings.bind(null, projectId, operation, id);
-  const visibleStatuses = selectedType
-    ? statuses.filter((status) => status.applicableTypes.includes(selectedType))
-    : statuses;
   const activeMembersCount = members.filter((m) => m.active).length;
   const projectArchived = Boolean(project.archivedAt);
   const navItems: SettingsNavItem[] = [
@@ -237,156 +223,13 @@ export default async function SettingsPage({
                 </div>
               </section>
 
-              <section id="settings-statuses" className={cn(ws.appCard, 'relative scroll-mt-6')}>
-                <div className={ws.appCardHeader}>
-                  <h2 className={cn(ws.appCardTitle, 'scroll-mt-6')} id="project-statuses">
-                    {t('set.page.statuses')}
-                  </h2>
-                  <span className={ws.appCardMeta}>
-                    {t('set.page.statusMeta', { n: visibleStatuses.length })}
-                    {selectedType ? t('set.page.statusMetaFiltered') : ''}
-                  </span>
-                </div>
-                <div className={ws.appCardBody}>
-                  <SettingsSectionProvider>
-                    <nav
-                      className={cn(ms.mgmtWorkflowTypes, ms.mgmtStatusFilter)}
-                      aria-label={t('set.page.statusFilterAria')}
-                    >
-                      <Link
-                        className={ws.wsBtn()}
-                        scroll={false}
-                        aria-current={selectedType ? undefined : 'true'}
-                        href={`/projects/${projectId}/settings#project-statuses`}
-                      >
-                        {t('set.page.all')}
-                      </Link>
-                      {itemTypeSchema.options.map((type) => (
-                        <Link
-                          className={ws.wsBtn()}
-                          scroll={false}
-                          key={type}
-                          aria-current={type === selectedType ? 'true' : undefined}
-                          href={`/projects/${projectId}/settings?statusType=${type}#project-statuses`}
-                        >
-                          {typeLabels[type]}
-                        </Link>
-                      ))}
-                    </nav>
-
-                    <div className={cn(ms.mgmtStatusGrid, ws.appLabel, 'mb-1.5')} aria-hidden="true">
-                      <span>{t('set.page.statusName')}</span>
-                      <span>{t('set.page.statusCategory')}</span>
-                      <span>{t('set.page.statusColor')}</span>
-                      <span>{t('shl.wk.applicableTypes')}</span>
-                      <span className="col-span-2">{t('tbl.row.actions')}</span>
-                    </div>
-                    <SettingsActionForm
-                      action={action('status')}
-                      resetOnSuccess
-                      className={cn(ms.mgmtStatusGrid, 'mb-3')}
-                    >
-                      <label className={ws.appField}>
-                        <span className="sr-only">{t('set.page.newStatusName')}</span>
-                        <input
-                          className={ws.appInput}
-                          name="name"
-                          required
-                          maxLength={120}
-                          placeholder={t('set.page.newStatusPh')}
-                        />
-                      </label>
-                      <label className={ws.appField}>
-                        <span className="sr-only">{t('set.page.statusCategory')}</span>
-                        <select className={ws.appSelect} name="category">
-                          {statusCategorySchema.options.map((c) => (
-                            <option key={c} value={c}>
-                              {t(categoryNameKeys[c])}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <StatusColorPicker ariaLabel={t('set.page.statusColor')} />
-
-                      <StatusTypeFields key={selectedType} types={selectedType ? [selectedType] : undefined} iconOnly />
-                      <PendingSubmitButton
-                        className={ws.wsBtn({ variant: 'primary' }, 'col-span-2 justify-self-start')}
-                        pendingLabel={t('set.page.adding')}
-                      >
-                        {t('set.page.addStatus')}
-                      </PendingSubmitButton>
-                    </SettingsActionForm>
-                    <ol className={ms.mgmtList}>
-                      {visibleStatuses.map((s) => (
-                        <li key={s.id} className={cn(ms.mgmtStatusGridRow, !s.enabled && ms.mgmtRowMuted)}>
-                          <SettingsActionForm action={action('status', s.id)} className="contents">
-                            <label className={ws.appField}>
-                              <span className="sr-only">{t('set.page.statusName')}</span>
-                              <StatusNameInput key={s.name} name={s.name} />
-                            </label>
-                            <span
-                              className={cn(ws.wsStatusPill, 'justify-self-start')}
-                              data-category={s.category}
-                              data-status-color={resolveStatusColor(s.color, s.category)}
-                            >
-                              <span
-                                className={ws.wsStatusDot}
-                                data-status-color={resolveStatusColor(s.color, s.category)}
-                                aria-hidden="true"
-                              />
-                              {t(categoryNameKeys[s.category])}
-                            </span>
-                            <StatusColorPicker
-                              key={s.color ?? ''}
-                              defaultValue={s.color ?? ''}
-                              category={s.category}
-                              ariaLabel={t('set.page.color')}
-                            />
-                            <StatusTypeFields key={s.applicableTypes.join()} types={s.applicableTypes} iconOnly />
-                            <PendingSubmitButton
-                              className={ws.wsBtn(undefined, 'justify-self-start')}
-                              pendingLabel={t('set.common.saving')}
-                            >
-                              {t('set.page.save')}
-                            </PendingSubmitButton>
-                          </SettingsActionForm>
-                          <StatusRowActions
-                            statusName={s.name}
-                            enabled={s.enabled}
-                            isFirst={s.id === statuses[0]?.id}
-                            isLast={s.id === statuses.at(-1)?.id}
-                            isTypeFiltered={Boolean(selectedType)}
-                            isTypeDefault={Object.values(workflow.typeDefaults).includes(s.id)}
-                            canSetDefault={
-                              s.category === 'unstarted' &&
-                              s.enabled &&
-                              !s.isDefault &&
-                              s.applicableTypes.includes('task')
-                            }
-                            projectArchived={projectArchived}
-                            upAction={action('status-up', s.id)}
-                            downAction={action('status-down', s.id)}
-                            disableAction={action('status-disable', s.id)}
-                            enableAction={action('status-enable', s.id)}
-                            defaultAction={action('status-default', s.id)}
-                          />
-
-                          <div className="col-span-full flex flex-wrap gap-1.5 empty:hidden">
-                            {itemTypeSchema.options
-                              .filter((type) => workflow.typeDefaults[type] === s.id)
-                              .map((type) => (
-                                <span key={type} className={ws.appChip('primary')}>
-                                  {t('set.page.typeDefault', { type: typeLabels[type] })}
-                                </span>
-                              ))}
-                            {!s.enabled && <span className={ws.appChip('muted')}>{t('set.cf.disabledChip')}</span>}
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  </SettingsSectionProvider>
-                </div>
-              </section>
+              <ProjectStatusesSection
+                projectId={projectId}
+                statuses={statuses}
+                workflow={workflow}
+                selectedType={selectedType}
+                projectArchived={projectArchived}
+              />
 
               <section id="settings-members" className={cn(ws.appCard, 'scroll-mt-6')}>
                 <div className={ws.appCardHeader}>

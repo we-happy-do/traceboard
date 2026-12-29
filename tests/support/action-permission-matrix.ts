@@ -248,6 +248,11 @@ export const ACTION_PERMISSION_MATRIX: Record<string, Record<string, ActionPermi
       archivedPolicy: 'reject',
       domainTarget: 'src/server/work-items/templates.ts#deleteWorkflowTemplate',
     },
+    deleteStatusAction: {
+      authTier: 'project-admin',
+      archivedPolicy: 'reject',
+      domainTarget: 'src/server/work-items/status-deletion.ts#deleteStatus',
+    },
   },
   'src/actions/item-detail.ts': {
     getItemDetailFastAction: {

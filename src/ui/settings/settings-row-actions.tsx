@@ -97,6 +97,8 @@ export function StatusRowActions({
   isTypeDefault,
   canSetDefault,
   projectArchived,
+  showReorder = true,
+  onRequestDelete,
   upAction,
   downAction,
   disableAction,
@@ -111,6 +113,8 @@ export function StatusRowActions({
   isTypeDefault: boolean;
   canSetDefault: boolean;
   projectArchived: boolean;
+  showReorder?: boolean;
+  onRequestDelete?: () => void;
   upAction: SettingsSectionAction;
   downAction: SettingsSectionAction;
   disableAction: SettingsSectionAction;
@@ -162,28 +166,32 @@ export function StatusRowActions({
 
   return (
     <div className={ms.mgmtActions}>
-      <button
-        ref={upBtnRef}
-        type="button"
-        className={ws.wsBtn()}
-        disabled={projectArchived || isTypeFiltered || isFirst || reordering}
-        aria-busy={(reordering && reorderDir === 'up') || undefined}
-        title={isTypeFiltered ? t('set.row.reorderTip') : undefined}
-        onClick={() => handleReorder('up')}
-      >
-        {reordering && reorderDir === 'up' ? t('set.row.movingUp') : t('set.row.moveUp')}
-      </button>
-      <button
-        ref={downBtnRef}
-        type="button"
-        className={ws.wsBtn()}
-        disabled={projectArchived || isTypeFiltered || isLast || reordering}
-        aria-busy={(reordering && reorderDir === 'down') || undefined}
-        title={isTypeFiltered ? t('set.row.reorderTip') : undefined}
-        onClick={() => handleReorder('down')}
-      >
-        {reordering && reorderDir === 'down' ? t('set.row.movingDown') : t('set.row.moveDown')}
-      </button>
+      {showReorder && (
+        <>
+          <button
+            ref={upBtnRef}
+            type="button"
+            className={ws.wsBtn()}
+            disabled={projectArchived || isTypeFiltered || isFirst || reordering}
+            aria-busy={(reordering && reorderDir === 'up') || undefined}
+            title={isTypeFiltered ? t('set.row.reorderTip') : undefined}
+            onClick={() => handleReorder('up')}
+          >
+            {reordering && reorderDir === 'up' ? t('set.row.movingUp') : t('set.row.moveUp')}
+          </button>
+          <button
+            ref={downBtnRef}
+            type="button"
+            className={ws.wsBtn()}
+            disabled={projectArchived || isTypeFiltered || isLast || reordering}
+            aria-busy={(reordering && reorderDir === 'down') || undefined}
+            title={isTypeFiltered ? t('set.row.reorderTip') : undefined}
+            onClick={() => handleReorder('down')}
+          >
+            {reordering && reorderDir === 'down' ? t('set.row.movingDown') : t('set.row.moveDown')}
+          </button>
+        </>
+      )}
       {enabled ? (
         <ConfirmActionButton
           triggerLabel={t('set.row.disableStatus')}
@@ -203,6 +211,16 @@ export function StatusRowActions({
             {t('set.row.enableStatus')}
           </PendingSubmitButton>
         </SettingsActionForm>
+      )}
+      {onRequestDelete && (
+        <button
+          type="button"
+          className={ws.wsBtn({ variant: 'danger' })}
+          disabled={projectArchived}
+          onClick={onRequestDelete}
+        >
+          {t('set.row.deleteStatus')}
+        </button>
       )}
       {canSetDefault && (
         <SettingsActionForm action={defaultAction}>
