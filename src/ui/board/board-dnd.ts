@@ -3,11 +3,13 @@
 import {
   closestCenter,
   defaultKeyboardCoordinateGetter,
+  KeyboardSensor,
   pointerWithin,
   rectIntersection,
   type Announcements,
   type CollisionDetection,
   type KeyboardCoordinateGetter,
+  type KeyboardSensorProps,
 } from '@dnd-kit/core';
 import type { BoardCard, Cell } from '@/shared/board-model';
 import type { Id } from '@/shared/contracts';
@@ -211,4 +213,73 @@ export function createBoardAccessibility(
       draggable: t('shl.bd.a11y.instructions'),
     },
   };
+}
+
+const BOARD_HANDLED_DRAG_KEYS = new Set([
+  'Space',
+  'Enter',
+  'Escape',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+]);
+
+/**
+ * KeyboardSensor adapter that attaches its capture-phase keydown listener
+ * synchronously (ignoring the activating event) so fast Arrow/Escape/Space
+ * keystrokes immediately after drag start never slip through dnd-kit's
+ * deferred setTimeout(0) window.
+ */
+export class BoardKeyboardSensor extends KeyboardSensor {
+  constructor(props: KeyboardSensorProps) {
+    const targetDoc = props.event.target instanceof Node ? (props.event.target.ownerDocument ?? document) : document;
+    const targetWin = targetDoc.defaultView ?? window;
+    let captureHandler: ((event: KeyboardEvent) => void) | null = null;
+    let ended = false;
+
+    const cleanup = () => {
+      if (ended) return;
+      ended = true;
+      if (captureHandler) {
+        targetWin.removeEventListener('keydown', captureHandler, true);
+        captureHandler = null;
+      }
+      setTimeout(() => {
+        (this as unknown as { detach?: () => void }).detach?.();
+      }, 0);
+    };
+
+    super({
+      ...props,
+      onEnd() {
+        cleanup();
+        props.onEnd();
+      },
+      onCancel() {
+        cleanup();
+        props.onCancel();
+      },
+    });
+
+    const activatingEvent = props.event;
+    const baseKeyDown = (this as unknown as { handleKeyDown: (event: KeyboardEvent) => void }).handleKeyDown;
+    captureHandler = (event: KeyboardEvent) => {
+      if (event === activatingEvent) {
+        return;
+      }
+      const activeEl = props.activeNode.node.current;
+      if (!activeEl || !activeEl.isConnected) {
+        cleanup();
+        return;
+      }
+      if (BOARD_HANDLED_DRAG_KEYS.has(event.code) || event.key === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      event.stopPropagation();
+      baseKeyDown(event);
+    };
+    targetWin.addEventListener('keydown', captureHandler, true);
+  }
 }

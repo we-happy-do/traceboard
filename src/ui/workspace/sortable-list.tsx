@@ -137,21 +137,24 @@ const HANDLED_DRAG_KEYS = new Set(['Space', 'Enter', 'Escape', 'ArrowUp', 'Arrow
 
 class InlineKeyboardSensor extends KeyboardSensor {
   constructor(props: KeyboardSensorProps) {
-    let attachTimer: ReturnType<typeof setTimeout> | null = null;
     const targetDoc = props.event.target instanceof Node ? (props.event.target.ownerDocument ?? document) : document;
     const targetWin = targetDoc.defaultView ?? window;
     let captureHandler: ((event: KeyboardEvent) => void) | null = null;
+    let ended = false;
 
     const cleanup = () => {
+      if (ended) return;
+      ended = true;
       activeKeyboardSensors.delete(entry);
-      if (attachTimer !== null) {
-        clearTimeout(attachTimer);
-        attachTimer = null;
-      }
       if (captureHandler) {
         targetWin.removeEventListener('keydown', captureHandler, true);
         captureHandler = null;
       }
+      // If the drag ends before KeyboardSensor's deferred setTimeout attaches its
+      // bubble listener, detach again after that macrotask so no stale listener remains.
+      setTimeout(() => {
+        (this as unknown as { detach?: () => void }).detach?.();
+      }, 0);
     };
     const entry = { getNode: () => props.activeNode.node.current, cleanup };
     activeKeyboardSensors.add(entry);
@@ -173,8 +176,12 @@ class InlineKeyboardSensor extends KeyboardSensor {
       },
     });
 
+    const activatingEvent = props.event;
     const baseKeyDown = (this as unknown as { handleKeyDown: (event: KeyboardEvent) => void }).handleKeyDown;
     captureHandler = (event: KeyboardEvent) => {
+      if (event === activatingEvent) {
+        return;
+      }
       // If the dragged node was unmounted (e.g. popover closed by clicking outside),
       // clean up without swallowing the user's next keydown event.
       const activeEl = props.activeNode.node.current;
@@ -195,12 +202,10 @@ class InlineKeyboardSensor extends KeyboardSensor {
         });
       }
     };
-    attachTimer = setTimeout(() => {
-      attachTimer = null;
-      if (captureHandler) {
-        targetWin.addEventListener('keydown', captureHandler, true);
-      }
-    }, 0);
+    // Attach synchronously in capture phase (guarded against activatingEvent) so
+    // immediate Arrow/Escape/Space keys never slip through before a setTimeout(0)
+    // tick and trigger browser default scrolling or outer portal dismissal.
+    targetWin.addEventListener('keydown', captureHandler, true);
   }
 }
 

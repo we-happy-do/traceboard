@@ -7,7 +7,6 @@ import { useQueryStates } from 'nuqs';
 import {
   DndContext,
   DragOverlay,
-  KeyboardSensor,
   PointerSensor,
   useDraggable,
   useSensor,
@@ -71,6 +70,7 @@ import { BoardColumnItem, BoardColumnOverlay, ColumnHeaderMenu } from './board-c
 import {
   boardCollisionDetection,
   boardKeyboardCoordinateGetter,
+  BoardKeyboardSensor,
   columnSortId,
   createBoardAccessibility,
   type BoardCardDragData,
@@ -170,7 +170,7 @@ export function Board({
   const id = useId();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: boardKeyboardCoordinateGetter }),
+    useSensor(BoardKeyboardSensor, { coordinateGetter: boardKeyboardCoordinateGetter }),
   );
   const [shown, optimistic] = useOptimistic(board, (base, { item, target }: { item: BoardCard; target: Cell }) =>
     optimisticMove(base, item, target),

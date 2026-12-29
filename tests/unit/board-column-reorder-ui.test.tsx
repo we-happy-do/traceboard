@@ -743,4 +743,91 @@ describe('Board column reorder DnD & UI', () => {
       );
     });
   });
+
+  test('handles ArrowLeft immediately after Space before any timer tick during column keyboard drag', async () => {
+    const statuses = [
+      makeStatus({ id: STATUS_IDS.todo, name: '待办', position: 1, enabled: true, isDefault: true }),
+      makeStatus({
+        id: STATUS_IDS.doing,
+        name: '进行中',
+        position: 2,
+        enabled: true,
+        isDefault: false,
+        category: 'started',
+      }),
+      makeStatus({
+        id: STATUS_IDS.done,
+        name: '已完成',
+        position: 3,
+        enabled: true,
+        isDefault: false,
+        category: 'completed',
+      }),
+    ];
+    const cards = [
+      makeBoardCard({
+        id: ITEM_IDS.a1,
+        number: 1,
+        title: 'Alice 卡',
+        statusId: STATUS_IDS.todo,
+        assigneeId: USER_IDS.alice,
+        assigneeName: 'Alice',
+        assigneeActive: true,
+      }),
+    ];
+    const board = buildBoard(statuses, cards, true);
+    const manageStatus = vi.fn().mockResolvedValue({ ok: true });
+    const { container } = render(
+      <Board
+        board={board}
+        project={makeProject()}
+        statuses={statuses}
+        workflow={makeWorkflow(STATUS_IDS.todo)}
+        members={[makeMember({ id: USER_IDS.alice, displayName: 'Alice' })]}
+        admin
+        swimlanes
+        ignoredFilter={false}
+        toggleHref="/projects/1/board"
+        changeStatus={vi.fn().mockResolvedValue({ ok: true })}
+        manageStatus={manageStatus}
+      />,
+    );
+
+    stubBoardColumnRects(container);
+
+    const aliceLane = container.querySelector<HTMLElement>(`section[data-lane-id="${USER_IDS.alice}"]`)!;
+    const aliceDoneHandle = within(aliceLane).getByRole('button', { name: '拖动排序 已完成列' });
+    aliceDoneHandle.focus();
+
+    // Start keyboard drag and immediately dispatch ArrowLeft + Space before setTimeout(0) can run
+    fireEvent.keyDown(aliceDoneHandle, { key: ' ', code: 'Space' });
+    const arrowLeft = new KeyboardEvent('keydown', {
+      key: 'ArrowLeft',
+      code: 'ArrowLeft',
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      aliceDoneHandle.dispatchEvent(arrowLeft);
+    });
+
+    expect(arrowLeft.defaultPrevented).toBe(true);
+
+    const dropSpace = new KeyboardEvent('keydown', {
+      key: ' ',
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      aliceDoneHandle.dispatchEvent(dropSpace);
+    });
+    await flushTick();
+
+    expect(manageStatus).toHaveBeenCalledTimes(1);
+    expect(manageStatus).toHaveBeenCalledWith({
+      kind: 'reorder-all',
+      orderedIds: [STATUS_IDS.todo, STATUS_IDS.done, STATUS_IDS.doing],
+    });
+  });
 });

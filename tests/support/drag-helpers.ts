@@ -29,6 +29,8 @@ export async function pointerDragOutside(page: Page, from: Locator, x: number, y
   await page.mouse.move(axis === 'x' ? sx + 8 : sx, axis === 'y' ? sy + 8 : sy, { steps: 2 });
   await page.mouse.move(x, y, { steps: 10 });
   await page.mouse.up();
+  // @dnd-kit/core AbstractPointerSensor detaches its document-capture click suppressor after 50ms.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 60)));
 }
 
 export async function countPosts(page: Page, action: () => Promise<void>): Promise<number> {

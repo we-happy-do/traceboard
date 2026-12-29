@@ -171,6 +171,54 @@ describe('SortableList', () => {
     expect(onReorder).toHaveBeenCalledWith(['b', 'c', 'a'], 'a');
   });
 
+  it('prevents default and handles ArrowDown immediately after Space before any timer tick', async () => {
+    const onReorder = vi.fn();
+    const { container } = render(
+      <SortableList items={DEMO_ITEMS} getId={(item) => item.id} onReorder={onReorder} getItemLabel={(i) => i.label}>
+        {(ordered) =>
+          ordered.map((item) => (
+            <SortableRow key={item.id} id={item.id} handleLabel={`Drag ${item.label}`}>
+              <span>{item.label}</span>
+            </SortableRow>
+          ))
+        }
+      </SortableList>,
+    );
+    stubRowRects(container);
+
+    const handleA = screen.getByRole('button', { name: 'Drag Alpha' });
+    handleA.focus();
+
+    // Start keyboard drag and immediately send ArrowDown before setTimeout(0) can flush
+    fireEvent.keyDown(handleA, { key: ' ', code: 'Space' });
+    const arrowDown = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      code: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      handleA.dispatchEvent(arrowDown);
+    });
+
+    expect(arrowDown.defaultPrevented).toBe(true);
+
+    const dropSpace = new KeyboardEvent('keydown', {
+      key: ' ',
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    });
+    act(() => {
+      handleA.dispatchEvent(dropSpace);
+    });
+    await flushTick();
+
+    expect(dropSpace.defaultPrevented).toBe(true);
+    expect(onReorder).toHaveBeenCalledTimes(1);
+    expect(onReorder).toHaveBeenCalledWith(['b', 'a', 'c'], 'a');
+  });
+
   it('optimistic=false delegates order rendering directly to parent items prop without stale internal cache', async () => {
     const onReorder = vi.fn();
     const { container, rerender } = render(
