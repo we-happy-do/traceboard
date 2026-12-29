@@ -1,0 +1,39 @@
+name: PR Title Check
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    name: PR Title Conventional Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Validate conventional PR title
+        shell: bash
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          title="${PR_TITLE:-}"
+          pattern='^(feat|fix|chore|docs|refactor|test|perf|ci|build|style|revert)(\([a-z0-9._/-]+\))?!?: .+$'
+          if [[ "$title" == *$'\n'* || "$title" == *$'\r'* || ! "$title" =~ $pattern ]]; then
+            printf 'PR 标题不符合约定式提交格式：%s\n' "${title:-<empty>}" >&2
+            echo '期望格式：<type>(<scope>)?: <description>，例如：feat(board): add column filter' >&2
+            exit 1
+          fi
+          desc="${title#*: }"
+          if [[ -z "${desc//[[:space:]]/}" ]]; then
+            printf 'PR 标题描述不能为空白：%s\n' "$title" >&2
+            exit 1
+          fi
+          printf 'PR 标题校验通过：%s\n' "$title"

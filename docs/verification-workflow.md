@@ -21,7 +21,7 @@
 
 1. **对齐 Issue**：由人工指定 GitHub Issue，简短确认受影响范围与边界。
 2. **实现与定点验证**：在特性分支完成改动并补充/运行对应定点测试，执行 `npm run check` 全绿。
-3. **提 PR 审核**：按逻辑整理干净 Commit，同步 `origin/main` 后提交 PR；**若改动触及 `src/ui/`、`src/components/ui/` 或页面布局/样式，必跑双视口截图、逐张视觉巡检并经 Gist 嵌入 PR 正文**。
+3. **提 PR 审核**：同步 `origin/main` 后提交 PR，并确保 PR 标题符合约定式提交格式（远端 Squash and merge 自动以 `PR_TITLE` / `PR_BODY` 入主干）；**若改动触及 `src/ui/`、`src/components/ui/` 或页面布局/样式，必跑双视口截图、逐张视觉巡检并经 Gist 嵌入 PR 正文**。
 
 ### Tier B：高风险改动（完整对抗验证闭环）
 
@@ -32,7 +32,7 @@
    - 编写可复现红灯测试（覆盖权限负例、边界输入与 SQL 预算预期）。
 2. **Builder 最小实现**：严守 6 层单向依赖、单文件 `<= 500` 行与零屏蔽注释，跑通 `npm run check`。
 3. **独立上下文 Adversarial Verifier**：派发独立子代理（仅传入原始需求、`git diff` 与受影响目录，**不继承 Builder 推理假设**），重点攻防越权/防枚举、归档态拒写与白名单、最后管理员保护、乐观锁并发、防 N+1 SQL 预算与只读脱敏。
-4. **全量门禁与提 PR**：停止本地 `npm run dev` 后执行 `npm run verify`；**若涉 UI 改动，必补双视口截图、逐张视觉巡检并经 Gist 嵌入 PR 正文**；整理 Commit 并同步 `origin/main` 后提交 PR，由人工审核合并。
+4. **全量门禁与提 PR**：停止本地 `npm run dev` 后执行 `npm run verify`；**若涉 UI 改动，必补双视口截图、逐张视觉巡检并经 Gist 嵌入 PR 正文**；同步 `origin/main` 后提交 PR（确保 PR 标题符合约定式提交格式），由人工审核合并。
 
 ---
 
@@ -92,13 +92,13 @@
 
 ## 5. 常用命令速查
 
-| 用途                 | 命令                                                                                         | 说明                                                                                                                                                                                        |
-| :------------------- | :------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **内循环快检**       | `npm run check`                                                                              | `format:check` + `lint` + `typecheck` + `test:unit`（含架构与 CSS 守卫）                                                                                                                    |
-| **PR Commit 卫生**   | `npm run check:pr-commits`                                                                   | 拦截过程前缀、脏 merge、本 PR 自修提交、≥ 3 个非独立提交与 > 5 个提交（`.husky/pre-push` 与 CI 自动执行）                                                                                   |
-| **全量门禁**         | `npm run verify`（支持 `--skip-build`）                                                      | 校验 Node 24 与 `.next/dev/lock`，启库并跑 `check` → `build` → 集成 → E2E                                                                                                                   |
-| **测试库造数**       | `npm run cli -- test seed --scenario <name> --json`                                          | 仅作用于 `kanban_test`（`default` / `complex-workspace` / `archived-project`）                                                                                                              |
-| **DB 不变量体检**    | `npm run cli -- test check-invariants [--json]`                                              | 在 `kanban_test` 上执行全库业务不变量巡检                                                                                                                                                   |
-| **状态机模糊测试**   | `FUZZ_RUNS=12 npm run test:integration -- tests/integration/stateful-model.property.test.ts` | 有状态随机命令序列检验，失败输出 `FUZZ_SEED` 复现命令                                                                                                                                       |
-| **原生变异测试**     | `npm run test:mutate -- -m <file>`                                                           | 对高危纯逻辑文件按需运行原生 StrykerJS（默认仅跑 `tests/unit`；若遇顶层静态变异体误报可按需加 `--ignoreStatic`）                                                                            |
-| **汇总与双视口截图** | `npm run verify:evidence -- [--skip-screenshots] [--screenshots-only] [--routes <slugs>]`    | 产出简明 `test-results/evidence/summary.md` 与 `1920×1080` / `1280×800` 双桌面视口截图（覆盖业务页面、批量选中态和新建工作项弹窗，涉 UI 必跑，`--routes` 不可与 `--skip-screenshots` 共用） |
+| 用途                  | 命令                                                                                         | 说明                                                                                                                                                                                        |
+| :-------------------- | :------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **内循环快检**        | `npm run check`                                                                              | `format:check` + `lint` + `typecheck` + `test:unit`（含架构与 CSS 守卫）                                                                                                                    |
+| **PR 标题约定式校验** | `.github/workflows/pr-title.yml`（CI 自动）                                                  | 独立轻量 workflow 上报 `PR Title Conventional Check`（监听 `opened` / `edited` / `reopened` / `synchronize`），校验远端 Squash 合并使用的 PR 标题格式                                       |
+| **全量门禁**          | `npm run verify`（支持 `--skip-build`）                                                      | 校验 Node 24 与 `.next/dev/lock`，启库并跑 `check` → `build` → 集成 → E2E                                                                                                                   |
+| **测试库造数**        | `npm run cli -- test seed --scenario <name> --json`                                          | 仅作用于 `kanban_test`（`default` / `complex-workspace` / `archived-project`）                                                                                                              |
+| **DB 不变量体检**     | `npm run cli -- test check-invariants [--json]`                                              | 在 `kanban_test` 上执行全库业务不变量巡检                                                                                                                                                   |
+| **状态机模糊测试**    | `FUZZ_RUNS=12 npm run test:integration -- tests/integration/stateful-model.property.test.ts` | 有状态随机命令序列检验，失败输出 `FUZZ_SEED` 复现命令                                                                                                                                       |
+| **原生变异测试**      | `npm run test:mutate -- -m <file>`                                                           | 对高危纯逻辑文件按需运行原生 StrykerJS（默认仅跑 `tests/unit`；若遇顶层静态变异体误报可按需加 `--ignoreStatic`）                                                                            |
+| **汇总与双视口截图**  | `npm run verify:evidence -- [--skip-screenshots] [--screenshots-only] [--routes <slugs>]`    | 产出简明 `test-results/evidence/summary.md` 与 `1920×1080` / `1280×800` 双桌面视口截图（覆盖业务页面、批量选中态和新建工作项弹窗，涉 UI 必跑，`--routes` 不可与 `--skip-screenshots` 共用） |

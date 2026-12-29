@@ -25,7 +25,7 @@
 
 - **内循环**：`npm run check`（`format:check` + `lint` + `typecheck` + `test:unit`；`typecheck` 执行 `next typegen && tsc --noEmit`，勿裸跑 `tsc`）。
 - **全量门禁**：`npm run verify`（含 `--skip-build`，校验 Node 24 与 `.next/dev/lock`，启库并跑 `check`→`build`→ 集成 →E2E）。
-- **Hook 与演练**：`npm run build`（`output: 'standalone'`）、`npm run db:migrate`；`.husky/pre-commit` 自动跑 `lint-staged` 与 `architecture-guards.test.ts` / `css-layers.test.ts`；`.husky/pre-push` 与 CI `pull_request` 自动跑 `npm run check:pr-commits` 与 `npm run check:pr-docs`（拦截细碎/过程自修提交、未编译沉淀的 `docs/superpowers/` / `docs/research/` 残留，并校验 `docs/wiki/` 健康度）；CI `pull_request` 同步跑 `npm run check:pr-ui-evidence` 拦截涉 UI 缺截图 PR；`.github/workflows/ci.yml` 跑全套门禁；部署/备份/鉴权改动演练 `tests/ops/restore-credentials.sh kanban-restore-test-source-<id> kanban-restore-test-target-<id>`。
+- **Hook 与演练**：`npm run build`（`output: 'standalone'`）、`npm run db:migrate`；`.husky/pre-commit` 自动跑 `lint-staged` 与 `architecture-guards.test.ts` / `css-layers.test.ts`；`.husky/pre-push` 自动跑 `npm run check:pr-docs` 并核对高风险改动的 `verify-pass-tree` 印章；独立 `.github/workflows/pr-title.yml`（`PR Title Conventional Check`）校验约定式 PR 标题；CI `pull_request`（`.github/workflows/ci.yml`）与 `.github/workflows/pr-ui-evidence.yml` 同步跑 `npm run check:pr-ui-evidence`（拦截涉 UI 缺截图 PR）与 `npm run check:pr-docs`（拦截未编译沉淀的 `docs/superpowers/` / `docs/research/` 残留并校验 `docs/wiki/` 健康度），`.github/workflows/ci.yml` 跑全套门禁；部署/备份/鉴权改动演练 `tests/ops/restore-credentials.sh kanban-restore-test-source-<id> kanban-restore-test-target-<id>`。
 - **界面支持范围**：仅支持桌面浏览器，UI 设计、实现、E2E 和截图验收以 `1280×800` 与 `1920×1080` 为准。无需适配或验收手机视口。历史设计和计划中的手机要求不再适用。
 - **按需工具与涉 UI 必验**：`npm run cli -- test seed|check-invariants`（硬隔离 `kanban_test`）；`npm run verify:evidence`（关键门禁汇总与双视口截图，支持 `--skip-screenshots` / `--screenshots-only` / `--routes`；**凡改动 `src/ui/`、`src/components/ui/` 或页面布局/样式，提 PR 前必须产出双视口截图、逐张视觉巡检并经 Gist 嵌入 PR 正文**）；高危纯逻辑按需跑原生变异 `npm run test:mutate -- -m <file>`。
 
@@ -44,7 +44,7 @@
 - **环境隔离**：Node 24（`engines.node: 24.x`，根目录 `.node-version` 配合 `fnm use 24` 自动切换），E2E 需 `npx playwright install chromium` 并停 `npm run dev`（`.next/dev` 锁）；`TEST_DATABASE_URL` 限本地 `127.0.0.1:55433/kanban_test`（`kanban_test` 角色，advisory lock `821445`），禁并发或连业务库。
 - **安全与产物**：`APP_BASE_URL` 须纯 origin，非 `development`/`test` 或非环回强要求 `https://`（仅在显式开启 `ALLOW_INSECURE_LAN_HTTP=1` 时允许生产态私有内网/环回纯 origin 使用 `http://`，公网域名/公网 IP 与 Docker `compose.yaml` 仍强制 `https://`）；`npm run admin:bootstrap` / `admin:reset-password` 禁 TTY，密码经 stdin 传入；禁改或提交 `.next*/`、`next-env.d.ts`、`*.tsbuildinfo`、`playwright-report/`、`test-results/`、`.stryker-tmp/`、`reports/`、`.env`。
 - **业务底线**：UI（`lang="zh-CN"`）与文档用中文；`db/migrations/` 只增不改并同步登记校验和；`statuses.category` 仅 `unstarted | started | completed`；受保护写操作事务内加锁，禁移除/停用最后一位有效管理员；`/api/v1/*` 严格只读且禁返邮箱、登录名、任务描述与凭据。
-- **园丁交付与 Git 卫生**：向人类交付（对话与 PR）只呈结果、验证状态与结构风险，禁复述代码实现与调试过程；涉 UI 改动提 PR 前必附双视口视觉巡检截图；PR 前在特性分支按逻辑整理 Commit 并同步 `origin/main`（仅用 `--force-with-lease`，禁对 `main` 变基/强推）。
+- **园丁交付与 Git 卫生**：向人类交付（对话与 PR）只呈结果、验证状态与结构风险，禁复述代码实现与调试过程；涉 UI 改动提 PR 前必附双视口视觉巡检截图；远端采用 GitHub Squash and merge（`PR_TITLE` + `PR_BODY`）入主干，提交 PR 时须确保 PR 标题符合约定式提交格式（由 `PR Title Conventional Check` 强制校验）并同步 `origin/main`（如需强推特性分支仅用 `--force-with-lease`，禁对 `main` 变基/强推）。
 
 ## 关键文档索引
 

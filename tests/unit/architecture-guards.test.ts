@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -1266,32 +1266,163 @@ describe('CI 速度与测试隔离棘轮守卫', () => {
   });
 });
 
-describe('PR Commit 卫生三道卡点守卫', () => {
-  it('enforces_pr_commit_hygiene_across_npm_pre_push_and_ci', () => {
-    const pkg = readRepoJson<{ scripts?: Record<string, string> }>('package.json');
-    expect(pkg.scripts?.['check:pr-commits'], 'package.json 必须保留 check:pr-commits 唯一校验入口').toBe(
-      'tsx scripts/check-pr-commits.ts',
+describe('PR 标题约定式校验与历史 Commit 卫生清理守卫', () => {
+  it('enforces_standalone_pr_title_workflow_and_validation_behavior', () => {
+    const workflowRel = '.github/workflows/pr-title.yml';
+    expect(existsSync(path.join(REPO_ROOT, workflowRel)), '必须存在独立轻量 .github/workflows/pr-title.yml').toBe(true);
+
+    const wf = readRepoYaml<{
+      name?: string;
+      on?: { pull_request?: { types?: string[] } };
+      concurrency?: { group?: string; 'cancel-in-progress'?: boolean };
+      permissions?: Record<string, string>;
+      jobs?: Record<
+        string,
+        {
+          name?: string;
+          'runs-on'?: string;
+          'timeout-minutes'?: number;
+          steps?: Array<{ name?: string; shell?: string; env?: Record<string, string>; run?: string; uses?: string }>;
+        }
+      >;
+    }>(workflowRel);
+
+    expect(wf.on?.pull_request?.types).toEqual(expect.arrayContaining(['opened', 'edited', 'reopened', 'synchronize']));
+    expect(wf.permissions).toEqual({ contents: 'read' });
+    expect(wf.concurrency?.['cancel-in-progress']).toBe(true);
+
+    const prTitleJob = wf.jobs?.['pr-title'];
+    expect(prTitleJob, 'pr-title.yml 必须定义 pr-title job').toBeDefined();
+    expect(prTitleJob?.name, 'job 显示名必须严格匹配远端 Ruleset 的 PR Title Conventional Check').toBe(
+      'PR Title Conventional Check',
     );
+    expect(prTitleJob?.['runs-on']).toBe('ubuntu-24.04');
+    expect(prTitleJob?.['timeout-minutes']).toBe(3);
+
+    const steps = prTitleJob?.steps ?? [];
+    expect(
+      steps.some((step) => typeof step.uses === 'string'),
+      '轻量标题校验无需 checkout 或第三方 Action',
+    ).toBe(false);
+
+    const validateStep = steps.find((step) => step.env?.PR_TITLE === '${{ github.event.pull_request.title }}');
+    expect(validateStep, '必须通过 env.PR_TITLE 安全透传 github.event.pull_request.title').toBeDefined();
+    expect(validateStep?.run ?? '', 'run 脚本禁止直接插值 GitHub 表达式以防命令注入').not.toContain('${{');
+
+    const runTitleCheck = (title: string): boolean => {
+      try {
+        execFileSync('bash', ['-c', validateStep!.run!], {
+          env: { ...process.env, PR_TITLE: title },
+          stdio: 'pipe',
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const tmpDir = mkdtempSync(path.join(tmpdir(), 'kanban-pr-title-guard-'));
+    try {
+      const marker = path.join(tmpDir, 'should-not-exist');
+      const injectionTitle = `feat(ci): literal $(touch "${marker}") and \`id\``;
+      expect(runTitleCheck(injectionTitle)).toBe(true);
+      expect(existsSync(marker), '恶意 PR 标题中的 shell 命令替换不得被执行').toBe(false);
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+
+    for (const valid of [
+      'chore(ci): replace PR commit hygiene gate with lightweight CI PR title check',
+      'feat(ui/table_v2.0-beta)!: support column resize',
+      'fix: handle empty filter',
+      'docs(wiki): 补充 PR 标题校验说明',
+      'revert: undo breaking change',
+    ]) {
+      expect(runTitleCheck(valid), `合法标题应通过校验: ${valid}`).toBe(true);
+    }
+
+    for (const invalid of [
+      '',
+      'update ci workflow',
+      'WIP: temp change',
+      'feat(CI): uppercase scope',
+      'feat(): empty scope',
+      'feat(ci):missing space',
+      'feat(ci):   ',
+      ' feat(ci): leading space',
+      'feat(ci): line1\nline2',
+    ]) {
+      expect(runTitleCheck(invalid), `非法标题应被拦截: ${JSON.stringify(invalid)}`).toBe(false);
+    }
+  });
+
+  it('enforces_pr_commit_hygiene_removal_and_ci_base_ref_fetch', () => {
+    expect(
+      existsSync(path.join(REPO_ROOT, 'scripts/check-pr-commits.ts')),
+      '已废弃脚本 scripts/check-pr-commits.ts 必须删除',
+    ).toBe(false);
+    expect(
+      existsSync(path.join(REPO_ROOT, 'tests/unit/check-pr-commits.test.ts')),
+      '已废弃单测 tests/unit/check-pr-commits.test.ts 必须删除',
+    ).toBe(false);
+
+    const pkg = readRepoJson<{ scripts?: Record<string, string> }>('package.json');
+    expect(pkg.scripts?.['check:pr-commits'], 'package.json 不得残留 check:pr-commits 脚本').toBeUndefined();
 
     const prePushPath = path.join(REPO_ROOT, '.husky/pre-push');
-    expect(existsSync(prePushPath), '.husky/pre-push 必须存在，在推送特性分支前拦截未整理的过程提交').toBe(true);
-    expect(readFileSync(prePushPath, 'utf8')).toContain('npm run check:pr-commits');
+    expect(existsSync(prePushPath), '.husky/pre-push 必须保留以执行文档门禁与高风险验证印章校验').toBe(true);
+    const prePushContent = readFileSync(prePushPath, 'utf8');
+    expect(prePushContent, '.husky/pre-push 不得残留 check:pr-commits 调用').not.toContain('check:pr-commits');
+    expect(prePushContent, '.husky/pre-push 必须保留 npm run check:pr-docs').toContain('npm run check:pr-docs');
+    expect(prePushContent, '.husky/pre-push 必须保留 check_verify_stamp').toContain('check_verify_stamp');
 
-    const ciDoc = readRepoYaml<{ jobs?: Record<string, { steps?: Array<{ if?: string; run?: string }> }> }>(
-      '.github/workflows/ci.yml',
-    );
+    const ciRaw = readFileSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8');
+    expect(ciRaw, '.github/workflows/ci.yml 不得残留 check:pr-commits').not.toContain('check:pr-commits');
+
+    const ciDoc = readRepoYaml<{
+      on?: { pull_request?: { types?: string[] } };
+      jobs?: Record<
+        string,
+        {
+          needs?: string[];
+          steps?: Array<{ name?: string; if?: string; env?: Record<string, string>; run?: string }>;
+        }
+      >;
+    }>('.github/workflows/ci.yml');
+
+    const ciPrTypes = ciDoc.on?.pull_request?.types ?? [];
+    expect(ciPrTypes, 'ci.yml 保持原有 pull_request.types，禁止加入 edited 避免编辑 PR 标题重跑重型任务').toEqual([
+      'opened',
+      'synchronize',
+      'reopened',
+      'ready_for_review',
+    ]);
+    expect(ciDoc.jobs?.checks?.needs, 'ci.yml 的 checks 汇总 job 依赖图必须保持不变').toEqual([
+      'static-and-unit',
+      'build',
+      'integration',
+      'e2e',
+    ]);
+
     const staticSteps = ciDoc.jobs?.['static-and-unit']?.steps ?? [];
-    const prCommitStep = staticSteps.find(
+    const fetchIdx = staticSteps.findIndex(
       (step) =>
         typeof step.if === 'string' &&
         step.if.includes("github.event_name == 'pull_request'") &&
+        step.env?.BASE_REF === '${{ github.base_ref }}' &&
         typeof step.run === 'string' &&
-        step.run.includes('npm run check:pr-commits'),
+        step.run.includes('git fetch --no-tags origin') &&
+        step.run.includes('BASE_REF'),
     );
+    const uiEvidenceIdx = staticSteps.findIndex((step) => step.run?.includes('npm run check:pr-ui-evidence'));
+    const prDocsIdx = staticSteps.findIndex((step) => step.run?.includes('npm run check:pr-docs'));
+
     expect(
-      prCommitStep,
-      '.github/workflows/ci.yml 的 static-and-unit job 必须在 pull_request 事件执行 npm run check:pr-commits',
-    ).toBeDefined();
+      fetchIdx,
+      'static-and-unit 必须在 pull_request 事件通过 env.BASE_REF 拉取 origin/$BASE_REF',
+    ).toBeGreaterThanOrEqual(0);
+    expect(uiEvidenceIdx, 'static-and-unit 必须保留 check:pr-ui-evidence 步骤').toBeGreaterThan(fetchIdx);
+    expect(prDocsIdx, 'static-and-unit 必须保留 check:pr-docs 步骤').toBeGreaterThan(fetchIdx);
   });
 });
 
