@@ -50,5 +50,6 @@ summary: 状态列与负责人泳道规则、表格状态筛选隔离、卡片�
 - **列底快速新建**（`src/ui/board/column-quick-create.tsx`）：
   - 可写范围（待办池或未归档迭代且项目未归档）下每列底部展示 `+ 快速新建`，自动带入当前列 `statusId` 并按 `applicable_types` 推断合法类型（优先 `task`，其次当前筛选的单一类型，否则取 `applicable_types[0]`）；若项目配置了任意必填字段，回车自动拉起预填好的 `CreateItemDialog`（[2026-12-05 @cb15ad5]、[2026-12-10 @943ae39]）。
 - **管理员就地状态管理与覆盖式详情**：
-  - 项目管理员可通过工具栏「管理状态」、列头 `DropdownMenu`（编辑/左移/右移/停用）或最右侧虚线槽「`+ 添加状态列`」（使用 `<div>` 而非 `<article>` 保持卡片计数语义）在当前页打开 `StatusManagerDialog`（`src/ui/board/status-manager-dialog.tsx`），支持编辑 `applicable_types`、配色与 `@dnd-kit/sortable` 拖拽重排状态顺序，复用全部服务端状态不变量并即时刷新看板列（[2026-12-05 @cb15ad5]、[2026-12-07 @a588fc8]）。
+  - 活跃项目的项目管理员可在看板列头通过独立横向拖动手柄（支持鼠标与键盘 `Space`/`ArrowLeft`/`ArrowRight`/`Esc` 取消）一次跨多列调整项目状态顺序（与项目设置共用同一状态序列）：可从任一泳道发起，放下后即时同步全部泳道（含空列）并经 `manageProjectStatus`（`kind: 'reorder-all'`）按稳定 ID 回填持久化，按类型筛选隐藏或已停用的状态严格保留原槽位；拖列与卡片拖拽在单 `<DndContext>` 内隔离，不改变工作项状态、负责人或列内卡片顺序，保存期间锁定防重入，失败回滚并展示 `role="alert"`（[2026-12-29]）。
+  - 项目管理员亦可通过工具栏「管理状态」、列头 `DropdownMenu`（仅保留「编辑状态 / 停用」，已移除「左移 / 右移」）或最右侧虚线槽「`+ 添加状态列`」（使用 `<div>` 而非 `<article>` 保持卡片计数语义）在当前页打开 `StatusManagerDialog`（`src/ui/board/status-manager-dialog.tsx`），支持编辑 `applicable_types`、配色与 `@dnd-kit/sortable` 拖拽重排状态顺序，复用全部服务端状态不变量并即时刷新看板列（[2026-12-05 @cb15ad5]、[2026-12-07 @a588fc8]、[2026-12-29]）。
   - 点击看板卡片打开右侧**覆盖式 `Sheet` 详情抽屉**（`?item=<id>`），保留看板画布横向宽度（[2026-12-13 @34d1193]）。

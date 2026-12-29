@@ -78,3 +78,33 @@ it('translates status deletion copy and error messages in both locales', () => {
   expect(translatedTransition).toContain('Task, Feature');
   expect(translatedTransition).not.toMatch(/\p{Script=Han}/u);
 });
+
+it('translates unified drag-reorder copy in both locales', () => {
+  expect(translate('zh-CN', 'set.row.dragAria', { name: '待处理' })).toBe('拖动排序 待处理');
+  expect(translate('en', 'set.row.dragAria', { name: 'Todo' })).toBe('Drag to reorder Todo');
+  expect(translate('zh-CN', 'set.page.reorderFilteredHint')).toBe('当前按类型筛选，切回「全部」后可拖动排序启用状态。');
+  expect(translate('en', 'set.page.reorderFilteredHint')).toBe(
+    'Filtered by type. Switch to "All" to drag and reorder enabled statuses.',
+  );
+  expect(translate('zh-CN', 'set.page.reorderSwitchAll')).toBe('切回全部');
+  expect(translate('en', 'set.page.reorderSwitchAll')).toBe('Switch to all');
+  expect(translate('zh-CN', 'set.row.reorderFailed')).toBe('状态排序保存失败，已恢复原顺序。');
+  expect(translate('en', 'set.row.reorderFailed')).toBe('Could not save status order. Reverted to previous order.');
+
+  expect(translate('zh-CN', 'shl.bd.colDragAria', { name: '进行中' })).toBe('拖动排序 进行中列');
+  expect(translate('en', 'shl.bd.colDragAria', { name: 'In Progress' })).toBe('Drag to reorder In Progress column');
+  expect(translate('zh-CN', 'shl.bd.colReorderFailed')).toBe('列顺序保存失败，已恢复原顺序。');
+  expect(translate('en', 'shl.bd.colReorderFailed')).toBe('Could not save column order. Reverted to previous order.');
+  expect(translate('zh-CN', 'shl.bd.a11y.colPickup', { col: '进行中' })).toContain('进行中');
+  expect(translate('en', 'shl.bd.a11y.colPickup', { col: 'In Progress' })).toContain('In Progress');
+
+  expect(translate('zh-CN', 'tbl.tb.group.drag', { n: 1, label: '状态' })).toBe('拖动排序第 1 级分组 状态');
+  expect(translate('en', 'tbl.tb.group.drag', { n: 1, label: 'Status' })).toBe('Drag to reorder group level 1: Status');
+  expect(translate('zh-CN', 'tbl.tb.sort.drag', { label: '优先级' })).toBe('拖动排序 优先级排序规则');
+  expect(translate('en', 'tbl.tb.sort.drag', { label: 'Priority' })).toBe('Drag to reorder sort rule Priority');
+
+  expect(translate('zh-CN', 'shl.wk.sort.pickup', { item: '待处理' })).toContain('待处理');
+  expect(translate('en', 'shl.wk.sort.pickup', { item: 'Todo' })).toContain('Todo');
+  expect(translate('zh-CN', 'shl.wk.sort.dropped', { item: '待处理', target: '已完成' })).toContain('已完成');
+  expect(translate('en', 'shl.wk.sort.dropped', { item: 'Todo', target: 'Done' })).toContain('Done');
+});

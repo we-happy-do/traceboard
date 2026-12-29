@@ -165,3 +165,33 @@ export function optimisticMove(board: BoardResult, item: BoardCard, target: Cell
     ),
   };
 }
+
+/**
+ * Reorders columns across every swimlane in `board` to match `orderedVisibleStatusIds`,
+ * preserving any unlisted columns defensively at the end while leaving card arrays untouched.
+ */
+export function optimisticReorderBoardColumns(board: BoardResult, orderedVisibleStatusIds: readonly Id[]): BoardResult {
+  return {
+    lanes: board.lanes.map((lane) => {
+      const byStatusId = new Map(lane.columns.map((col) => [col.status.id, col]));
+      const used = new Set<Id>();
+      const columns: BoardColumn[] = [];
+
+      for (const statusId of orderedVisibleStatusIds) {
+        if (used.has(statusId)) continue;
+        const col = byStatusId.get(statusId);
+        if (!col) continue;
+        used.add(statusId);
+        columns.push(col);
+      }
+
+      for (const col of lane.columns) {
+        if (!used.has(col.status.id)) {
+          columns.push(col);
+        }
+      }
+
+      return { ...lane, columns };
+    }),
+  };
+}

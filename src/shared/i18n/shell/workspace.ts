@@ -113,6 +113,13 @@ export const zh = {
   'shl.wk.rlEndDate': '结束日期',
   'shl.wk.rlArchiveAfter': '结转完成后立即归档「{name}」',
   'shl.wk.rlRetry': '重试加载',
+  'shl.wk.sort.pickup': '已拿起「{item}」。',
+  'shl.wk.sort.over': '「{item}」已移至「{target}」位置。',
+  'shl.wk.sort.outside': '「{item}」已移出可放置范围。',
+  'shl.wk.sort.dropped': '已将「{item}」放置到「{target}」位置。',
+  'shl.wk.sort.droppedNoChange': '已放下「{item}」，顺序未变更。',
+  'shl.wk.sort.cancel': '已取消拖动「{item}」。',
+  'shl.wk.sort.instructions': '按空格或回车键拿起项目，使用方向键调整位置，再次按空格或回车键放下，按 Esc 取消。',
 } as const;
 
 export const en: Record<keyof typeof zh, string> = {
@@ -232,4 +239,12 @@ export const en: Record<keyof typeof zh, string> = {
   'shl.wk.rlEndDate': 'End date',
   'shl.wk.rlArchiveAfter': 'Archive "{name}" right after rollover',
   'shl.wk.rlRetry': 'Retry',
+  'shl.wk.sort.pickup': 'Picked up "{item}".',
+  'shl.wk.sort.over': '"{item}" is over "{target}".',
+  'shl.wk.sort.outside': '"{item}" is no longer over a droppable area.',
+  'shl.wk.sort.dropped': 'Dropped "{item}" at "{target}".',
+  'shl.wk.sort.droppedNoChange': 'Dropped "{item}"; order unchanged.',
+  'shl.wk.sort.cancel': 'Cancelled dragging "{item}".',
+  'shl.wk.sort.instructions':
+    'Press Space or Enter to pick up the item, use the arrow keys to reorder, press Space or Enter again to drop it, or Esc to cancel.',
 };

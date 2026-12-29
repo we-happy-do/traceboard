@@ -7,7 +7,11 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
+  type Announcements,
+  type CollisionDetection,
   type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
   type DraggableAttributes,
   type DraggableSyntheticListeners,
   type KeyboardSensorProps,
@@ -33,15 +37,66 @@ import {
   type ReactNode,
 } from 'react';
 import { cn } from '@/lib/utils';
+import { reorderItemsByIds } from '@/shared/status-order';
+import { useLocale } from '@/ui/i18n/locale-context';
+
+const LIST_BOUNDS_PADDING = 24;
+
+export const boundedVerticalClosestCenter: CollisionDetection = (args) => {
+  const { pointerCoordinates, droppableContainers, droppableRects } = args;
+  if (!pointerCoordinates) {
+    return closestCenter(args);
+  }
+
+  let minLeft = Infinity;
+  let maxRight = -Infinity;
+  let minTop = Infinity;
+  let maxBottom = -Infinity;
+
+  for (const container of droppableContainers) {
+    const rect = droppableRects.get(container.id);
+    if (!rect) continue;
+    if (rect.left < minLeft) minLeft = rect.left;
+    if (rect.right > maxRight) maxRight = rect.right;
+    if (rect.top < minTop) minTop = rect.top;
+    if (rect.bottom > maxBottom) maxBottom = rect.bottom;
+  }
+
+  if (!Number.isFinite(minLeft)) {
+    return [];
+  }
+
+  const { x, y } = pointerCoordinates;
+  if (
+    x < minLeft - LIST_BOUNDS_PADDING ||
+    x > maxRight + LIST_BOUNDS_PADDING ||
+    y < minTop - LIST_BOUNDS_PADDING ||
+    y > maxBottom + LIST_BOUNDS_PADDING
+  ) {
+    return [];
+  }
+
+  return closestCenter(args);
+};
 
 type SortableListContextValue = {
   disabled: boolean;
+  activeId: string | null;
+  overId: string | null;
+  itemIds: readonly string[];
 };
 
-const SortableListContext = createContext<SortableListContextValue>({ disabled: false });
+const SortableListContext = createContext<SortableListContextValue>({
+  disabled: false,
+  activeId: null,
+  overId: null,
+  itemIds: [],
+});
 
 type SortableRowContextValue = {
   handleLabel: string;
+  handleTitle?: string;
+  handleTestId?: string;
   disabled: boolean;
   attributes: DraggableAttributes;
   listeners: DraggableSyntheticListeners;
@@ -53,7 +108,9 @@ const SortableRowContext = createContext<SortableRowContextValue | null>(null);
 export type SortableListProps<T> = {
   items: readonly T[];
   getId: (item: T) => string;
-  onReorder: (orderedIds: string[]) => void;
+  onReorder: (orderedIds: string[], activeId: string) => void;
+  optimistic?: boolean;
+  getItemLabel?: (item: T) => string;
   disabled?: boolean;
   as?: 'ul' | 'ol' | 'div';
   className?: string;
@@ -63,11 +120,12 @@ export type SortableListProps<T> = {
 
 /**
  * KeyboardSensor adapter for inline sortable lists rendered inside Base UI
- * Dialog/Sheet portals:
- * 1. Base UI's DialogPopup stops propagation of Arrow keys in bubble phase
- *    (DialogPopup.mjs), which prevents @dnd-kit/core's bubble-phase document
- *    keydown listener from ever seeing ArrowUp/ArrowDown. Registering the
- *    sensor's keydown listener in capture phase restores full keyboard sorting.
+ * Dialog/Popover/Sheet portals:
+ * 1. Base UI's DialogPopup/Popover intercepts Escape and Arrow keys on
+ *    document/window. Registering the sensor's keydown listener in capture
+ *    phase on `window` and calling `stopImmediatePropagation()` ensures active
+ *    keyboard drags move and cancel cleanly without dismissing the enclosing
+ *    portal.
  * 2. Without a fixed DragOverlay, KeyboardSensor's scroll-only branch shifts
  *    the active item and siblings together with zero relative movement
  *    (dnd-kit#881). Passing empty scrollableAncestors ensures ArrowUp/ArrowDown
@@ -75,11 +133,13 @@ export type SortableListProps<T> = {
  */
 const activeKeyboardSensors = new Set<{ getNode: () => HTMLElement | null; cleanup: () => void }>();
 const ARROW_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const HANDLED_DRAG_KEYS = new Set(['Space', 'Enter', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 class InlineKeyboardSensor extends KeyboardSensor {
   constructor(props: KeyboardSensorProps) {
     let attachTimer: ReturnType<typeof setTimeout> | null = null;
     const targetDoc = props.event.target instanceof Node ? (props.event.target.ownerDocument ?? document) : document;
+    const targetWin = targetDoc.defaultView ?? window;
     let captureHandler: ((event: KeyboardEvent) => void) | null = null;
 
     const cleanup = () => {
@@ -89,7 +149,7 @@ class InlineKeyboardSensor extends KeyboardSensor {
         attachTimer = null;
       }
       if (captureHandler) {
-        targetDoc.removeEventListener('keydown', captureHandler, true);
+        targetWin.removeEventListener('keydown', captureHandler, true);
         captureHandler = null;
       }
     };
@@ -122,19 +182,23 @@ class InlineKeyboardSensor extends KeyboardSensor {
         cleanup();
         return;
       }
+      if (HANDLED_DRAG_KEYS.has(event.code) || event.key === 'Escape') {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
       // Stop the event from also reaching KeyboardSensor's own bubble listener
       event.stopPropagation();
       baseKeyDown(event);
       if (ARROW_KEYS.has(event.code)) {
         requestAnimationFrame(() => {
-          props.activeNode.node.current?.scrollIntoView({ block: 'nearest' });
+          props.activeNode.node.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
         });
       }
     };
     attachTimer = setTimeout(() => {
       attachTimer = null;
       if (captureHandler) {
-        targetDoc.addEventListener('keydown', captureHandler, true);
+        targetWin.addEventListener('keydown', captureHandler, true);
       }
     }, 0);
   }
@@ -144,45 +208,100 @@ export function SortableList<T>({
   items,
   getId,
   onReorder,
+  optimistic = true,
+  getItemLabel,
   disabled = false,
   as: Container = 'ul',
   className,
   'aria-label': ariaLabel,
   children,
 }: SortableListProps<T>) {
+  const { t } = useLocale();
   const dndId = useId();
   const baseKey = items.map(getId).join('|');
-  const [optimistic, setOptimistic] = useState<{ baseKey: string; orderedIds: string[] } | null>(null);
+  const [optimisticState, setOptimisticState] = useState<{ baseKey: string; orderedIds: string[] } | null>(null);
   const [prevDisabled, setPrevDisabled] = useState(disabled);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
 
   if (prevDisabled !== disabled) {
     setPrevDisabled(disabled);
-    if (prevDisabled && !disabled && optimistic !== null) {
-      setOptimistic(null);
+    if (prevDisabled && !disabled && optimisticState !== null) {
+      setOptimisticState(null);
     }
   }
 
   const displayItems = useMemo(() => {
-    if (!optimistic || optimistic.baseKey !== baseKey) {
+    if (!optimistic || !optimisticState || optimisticState.baseKey !== baseKey) {
       return [...items];
     }
-    const byId = new Map(items.map((item) => [getId(item), item]));
-    const ordered: T[] = [];
-    for (const id of optimistic.orderedIds) {
-      const found = byId.get(id);
-      if (found) ordered.push(found);
-    }
-    return ordered.length === items.length ? ordered : [...items];
-  }, [baseKey, getId, items, optimistic]);
+    return reorderItemsByIds(items, optimisticState.orderedIds, getId);
+  }, [baseKey, getId, items, optimistic, optimisticState]);
 
   const itemIds = useMemo(() => displayItems.map(getId), [displayItems, getId]);
+
+  const labelById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of displayItems) {
+      const id = getId(item);
+      map.set(id, getItemLabel ? getItemLabel(item) : id);
+    }
+    return map;
+  }, [displayItems, getId, getItemLabel]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(InlineKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  const accessibility = useMemo(() => {
+    const labelOf = (id: string | number) => labelById.get(String(id)) ?? String(id);
+    const announcements: Announcements = {
+      onDragStart({ active }) {
+        return t('shl.wk.sort.pickup', { item: labelOf(active.id) });
+      },
+      onDragOver({ active, over }) {
+        return over
+          ? t('shl.wk.sort.over', { item: labelOf(active.id), target: labelOf(over.id) })
+          : t('shl.wk.sort.outside', { item: labelOf(active.id) });
+      },
+      onDragEnd({ active, over }) {
+        return over && active.id !== over.id
+          ? t('shl.wk.sort.dropped', { item: labelOf(active.id), target: labelOf(over.id) })
+          : t('shl.wk.sort.droppedNoChange', { item: labelOf(active.id) });
+      },
+      onDragCancel({ active }) {
+        return t('shl.wk.sort.cancel', { item: labelOf(active.id) });
+      },
+    };
+    return {
+      announcements,
+      screenReaderInstructions: {
+        draggable: t('shl.wk.sort.instructions'),
+      },
+    };
+  }, [labelById, t]);
+
+  function handleDragStart(event: DragStartEvent) {
+    if (disabled) return;
+    const id = String(event.active.id);
+    setActiveId(id);
+    setOverId(id);
+  }
+
+  function handleDragOver(event: DragOverEvent) {
+    if (disabled) return;
+    setOverId(event.over ? String(event.over.id) : null);
+  }
+
+  function handleDragCancel() {
+    setActiveId(null);
+    setOverId(null);
+  }
+
   function handleDragEnd(event: DragEndEvent) {
+    setActiveId(null);
+    setOverId(null);
     if (disabled) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
@@ -190,11 +309,13 @@ export function SortableList<T>({
     const newIndex = itemIds.indexOf(String(over.id));
     if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
     const nextIds = arrayMove(itemIds, oldIndex, newIndex);
-    setOptimistic({ baseKey, orderedIds: nextIds });
-    onReorder(nextIds);
+    if (optimistic) {
+      setOptimisticState({ baseKey, orderedIds: nextIds });
+    }
+    onReorder(nextIds, String(active.id));
   }
 
-  const listContext = useMemo(() => ({ disabled }), [disabled]);
+  const listContext = useMemo(() => ({ disabled, activeId, overId, itemIds }), [activeId, disabled, itemIds, overId]);
 
   useEffect(
     () => () => {
@@ -210,7 +331,17 @@ export function SortableList<T>({
 
   return (
     <SortableListContext.Provider value={listContext}>
-      <DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <DndContext
+        id={dndId}
+        sensors={sensors}
+        collisionDetection={boundedVerticalClosestCenter}
+        autoScroll
+        accessibility={accessibility}
+        onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
+        onDragEnd={handleDragEnd}
+        onDragCancel={handleDragCancel}
+      >
         <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
           <Container className={className} aria-label={ariaLabel}>
             {children(displayItems)}
@@ -223,12 +354,14 @@ export function SortableList<T>({
 
 export type SortableHandleProps = {
   className?: string;
+  title?: string;
+  'data-testid'?: string;
 };
 
-export function SortableHandle({ className }: SortableHandleProps) {
+export function SortableHandle({ className, title, 'data-testid': testId }: SortableHandleProps) {
   const ctx = useContext(SortableRowContext);
   if (!ctx) return null;
-  const { handleLabel, disabled, attributes, listeners, setActivatorNodeRef } = ctx;
+  const { handleLabel, handleTitle, handleTestId, disabled, attributes, listeners, setActivatorNodeRef } = ctx;
 
   return (
     <button
@@ -240,6 +373,8 @@ export function SortableHandle({ className }: SortableHandleProps) {
         className,
       )}
       disabled={disabled}
+      title={title ?? handleTitle}
+      data-testid={testId ?? handleTestId}
       {...attributes}
       {...(disabled ? {} : listeners)}
       aria-label={handleLabel}
@@ -253,6 +388,8 @@ export function SortableHandle({ className }: SortableHandleProps) {
 export type SortableRowProps = Omit<HTMLAttributes<HTMLElement>, 'id'> & {
   id: string;
   handleLabel: string;
+  handleTitle?: string;
+  handleTestId?: string;
   disabled?: boolean;
   as?: 'li' | 'div';
   customHandle?: boolean;
@@ -263,6 +400,8 @@ export type SortableRowProps = Omit<HTMLAttributes<HTMLElement>, 'id'> & {
 export function SortableRow({
   id,
   handleLabel,
+  handleTitle,
+  handleTestId,
   disabled: rowDisabled,
   as: Element = 'li',
   customHandle = false,
@@ -272,12 +411,20 @@ export function SortableRow({
   children,
   ...rest
 }: SortableRowProps) {
-  const { disabled: listDisabled } = useContext(SortableListContext);
+  const { disabled: listDisabled, activeId, overId, itemIds } = useContext(SortableListContext);
   const disabled = Boolean(listDisabled || rowDisabled);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id,
     disabled,
   });
+
+  const dropPosition = useMemo<'before' | 'after' | null>(() => {
+    if (!activeId || !overId || activeId === overId || id !== overId) return null;
+    const activeIndex = itemIds.indexOf(activeId);
+    const overIndex = itemIds.indexOf(overId);
+    if (activeIndex < 0 || overIndex < 0 || activeIndex === overIndex) return null;
+    return activeIndex > overIndex ? 'before' : 'after';
+  }, [activeId, id, itemIds, overId]);
 
   const mergedStyle: CSSProperties = {
     ...style,
@@ -286,8 +433,8 @@ export function SortableRow({
   };
 
   const rowContext = useMemo(
-    () => ({ handleLabel, disabled, attributes, listeners, setActivatorNodeRef }),
-    [attributes, disabled, handleLabel, listeners, setActivatorNodeRef],
+    () => ({ handleLabel, handleTitle, handleTestId, disabled, attributes, listeners, setActivatorNodeRef }),
+    [attributes, disabled, handleLabel, handleTestId, handleTitle, listeners, setActivatorNodeRef],
   );
 
   return (
@@ -296,9 +443,19 @@ export function SortableRow({
         ref={setNodeRef}
         style={mergedStyle}
         data-dragging={isDragging ? 'true' : undefined}
-        className={cn(isDragging && 'relative z-10 opacity-90 shadow-sm', className)}
+        data-drop-position={dropPosition ?? undefined}
+        className={cn(dropPosition && 'relative', isDragging && 'relative z-10 opacity-90 shadow-sm', className)}
         {...rest}
       >
+        {dropPosition && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none absolute inset-x-0 z-20 h-0.5 rounded-full bg-primary',
+              dropPosition === 'before' ? 'top-0' : 'bottom-0',
+            )}
+          />
+        )}
         {!customHandle && <SortableHandle className={handleClassName} />}
         {children}
       </Element>

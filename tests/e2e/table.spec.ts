@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createE2eContext, type E2eActor, type E2eContext } from '../support/e2e-harness';
+import { pointerDrag } from '../support/drag-helpers';
 import { pickOption } from '../support/ui-helpers';
 import { createItem, editItem, getItem } from '../../src/server/work-items/commands';
 import { saveCustomField } from '../../src/server/work-items/custom-fields';
@@ -76,20 +77,25 @@ test('three groups, reorder, pin, inline title edit, conflict, archive/restore a
   await expect(firstStatus).toHaveAttribute('data-status-category', 'unstarted');
   await expect(firstStatus).toContainText('未开始');
 
-  // Configure 3-level grouping via 分组 popover and reorder level 3 up
+  // Configure 3-level grouping via 分组 popover and reorder level 3 up via drag handle
   await page.getByRole('button', { name: /^分组/ }).click();
   await expect(page.getByLabel('第 1 级分组')).toBeVisible();
   await page.getByLabel('第 1 级分组').selectOption('status');
   await page.getByLabel('第 2 级分组').selectOption('assignee');
   await page.getByLabel('第 3 级分组').selectOption('priority');
-  await page.getByRole('button', { name: '向上移动分组 3' }).click();
+  const level3Handle = page.getByRole('button', { name: '拖动排序第 3 级分组 优先级', exact: true });
+  const level2Handle = page.getByRole('button', { name: '拖动排序第 2 级分组 负责人', exact: true });
+  const level2Select = page.locator('label', { hasText: '第 2 级分组' }).locator('select');
+  await pointerDrag(page, level3Handle, level2Handle);
+  await expect(level2Select).toHaveValue('priority');
   await page.getByRole('button', { name: '应用', exact: true }).click();
+  await expect(level2Select).toBeHidden();
   await expect(page.locator('[data-group-level="3"]').first()).toBeVisible();
 
   await page.getByRole('button', { name: /^分组/ }).click();
-  await expect(page.getByLabel('第 2 级分组')).toHaveValue('priority');
+  await expect(level2Select).toHaveValue('priority');
   await page.getByRole('button', { name: '取消', exact: true }).click();
-  await expect(page.getByLabel('第 2 级分组')).toBeHidden();
+  await expect(level2Select).toBeHidden();
 
   // Pin title column via 更多 popover -> 列设置
   await page.getByRole('button', { name: /^更多/ }).click();

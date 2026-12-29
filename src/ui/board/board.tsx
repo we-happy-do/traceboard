@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Ban, GripVertical, MoreHorizontal, Pencil, Plus, UserRound } from 'lucide-react';
+import { GripVertical, Plus, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryStates } from 'nuqs';
@@ -9,17 +9,14 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
-  pointerWithin,
-  rectIntersection,
   useDraggable,
-  useDroppable,
   useSensor,
   useSensors,
-  type Announcements,
-  type CollisionDetection,
   type DragEndEvent,
+  type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
+import { arrayMove, horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable';
 import {
   useEffect,
   useId,
@@ -30,7 +27,6 @@ import {
   useSyncExternalStore,
   useTransition,
   type MouseEvent,
-  type ReactNode,
 } from 'react';
 import {
   cancelItemDetailPrefetch,
@@ -40,25 +36,19 @@ import {
 } from '@/ui/item-detail/detail-prefetch';
 import { useOpenItemDrawer } from '@/ui/item-detail/item-detail-drawer';
 import type { CreateItemInlineInput, CreateItemInlineResult, ManageProjectStatusInput } from '@/actions/project';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Id } from '@/shared/contracts';
 import type { ProjectMember, ProjectRef } from '@/server/projects/access';
 import type { ViewConfig } from '@/server/views/queries';
 import type { QuickFilterKey } from '@/shared/quick-filters';
 import type { ProjectItemTemplatesMap } from '@/shared/item-templates';
+import { hasOrderChanged, mergeStatusOrder } from '@/shared/status-order';
 import type { CustomFieldDef, Status } from '@/shared/work-item-types';
 import { domainLabel } from '@/shared/i18n/domain';
 import { statusLabel } from '@/shared/i18n/status';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { getPriorityLabels, getTypeLabels } from '../table/config';
-import { wsAlert, wsBtn, wsStatusDot } from '@/ui/workspace/styles';
+import { wsAlert, wsBtn } from '@/ui/workspace/styles';
 import * as bs from './styles';
 import { toggleCustomFieldFilterValue } from '../table/toolbar-filters';
 import { allowedStatusOptions, pickQuickCreateType, type ProjectWorkflowConfig } from '@/shared/workflow-helpers';
@@ -74,10 +64,19 @@ import {
   type QuickCreateFallbackState,
 } from '../workspace/required-field-helpers';
 import { ItemTypeIcon, PriorityIcon } from '@/ui/workspace/item-icons';
-import { resolveStatusColor } from '../workspace/status-colors';
 import { StatusSelect } from '../workspace/status-select';
 import { notifySuccess, notifyWarning } from '../workspace/toast';
 import { BoardCardOverlay } from './board-card-overlay';
+import { BoardColumnItem, BoardColumnOverlay, ColumnHeaderMenu } from './board-column';
+import {
+  boardCollisionDetection,
+  boardKeyboardCoordinateGetter,
+  columnSortId,
+  createBoardAccessibility,
+  type BoardCardDragData,
+  type BoardDragData,
+  type BoardDropData,
+} from './board-dnd';
 import { BoardToolbar } from './board-toolbar';
 import { CardScheduleBadges } from './card-schedule-badges';
 import { ColumnQuickCreate } from './column-quick-create';
@@ -95,6 +94,7 @@ import {
   canDrop,
   formatDays,
   optimisticMove,
+  optimisticReorderBoardColumns,
   parseCardFieldPrefs,
   type BoardCard,
   type BoardColumn,
@@ -107,14 +107,9 @@ import { StatusManagerDialog } from './status-manager-dialog';
 type ChangeStatus = (itemId: Id, version: number, statusId: Id) => Promise<{ ok: true } | { ok: false; error: string }>;
 type ManageStatus = (raw: ManageProjectStatusInput) => Promise<{ ok: true } | { ok: false; error: string }>;
 type CreateItemAction = (raw: CreateItemInlineInput) => Promise<CreateItemInlineResult>;
-type DragCardData = {
-  item: BoardCard;
-  source: Cell;
-  statusCategory: Status['category'];
-};
-
-const boardCollisionDetection: CollisionDetection = (args) =>
-  args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args);
+type ActiveBoardDrag =
+  | { kind: 'card'; item: BoardCard; statusCategory: Status['category'] }
+  | { kind: 'column'; laneId: string; status: Status; itemCount: number };
 
 type Props = {
   pageKey?: string;
@@ -175,17 +170,38 @@ export function Board({
   const id = useId();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: boardKeyboardCoordinateGetter }),
   );
   const [shown, optimistic] = useOptimistic(board, (base, { item, target }: { item: BoardCard; target: Cell }) =>
     optimisticMove(base, item, target),
   );
+  const boardOrderKey = useMemo(() => (board.lanes[0]?.columns.map((c) => c.status.id) ?? []).join('|'), [board.lanes]);
+  const [optimisticColumnOrder, setOptimisticColumnOrder] = useState<{
+    baseKey: string;
+    orderedIds: readonly Id[];
+  } | null>(null);
+  const [reorderingColumns, setReorderingColumns] = useState(false);
+  const reorderingColumnsRef = useRef(false);
+  const [overColumnDrop, setOverColumnDrop] = useState<{
+    laneId: string;
+    statusId: Id;
+    position: 'before' | 'after';
+  } | null>(null);
+  const displayBoard = useMemo(
+    () =>
+      optimisticColumnOrder && optimisticColumnOrder.baseKey === boardOrderKey
+        ? optimisticReorderBoardColumns(shown, optimisticColumnOrder.orderedIds)
+        : shown,
+    [boardOrderKey, optimisticColumnOrder, shown],
+  );
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const { t, locale } = useLocale();
-  const [activeDrag, setActiveDrag] = useState<{ item: BoardCard; statusCategory: Status['category'] } | null>(null);
+  const [activeDrag, setActiveDrag] = useState<ActiveBoardDrag | null>(null);
+  const isKeyboardDragRef = useRef(false);
   const boardSectionRef = useRef<HTMLElement>(null);
   const pendingFocusRef = useRef<{ itemId: Id; statusId: Id } | null>(null);
+  const pendingColumnFocusRef = useRef<{ laneId: string; statusId: Id } | null>(null);
   const [statusDialog, setStatusDialog] = useState<{ open: boolean; focusAdd: boolean }>({
     open: false,
     focusAdd: false,
@@ -216,10 +232,14 @@ export function Board({
 
   const todayIso = useMemo(() => today ?? new Date().toISOString().slice(0, 10), [today]);
   const allStatuses = useMemo(
-    () => (statuses.length > 0 ? statuses : (shown.lanes[0]?.columns.map((c) => c.status) ?? [])),
-    [statuses, shown.lanes],
+    () => (statuses.length > 0 ? statuses : (displayBoard.lanes[0]?.columns.map((c) => c.status) ?? [])),
+    [statuses, displayBoard.lanes],
   );
-  const enabledStatuses = useMemo(() => allStatuses.filter((s) => s.enabled), [allStatuses]);
+  const orderedAllStatusIds = useMemo(
+    () => [...allStatuses].sort((a, b) => a.position - b.position || a.id.localeCompare(b.id)).map((s) => s.id),
+    [allStatuses],
+  );
+  const canManageColumns = admin && !readOnly && Boolean(manageStatus);
   const defaultStatusIds = useMemo(
     () =>
       new Set(
@@ -244,46 +264,23 @@ export function Board({
     if (!handle || handle.disabled) return;
     pendingFocusRef.current = null;
     handle.focus();
-  }, [pending, shown]);
+  }, [pending, displayBoard]);
 
-  const accessibility = useMemo(() => {
-    const itemLabel = (active: { id: string | number; data: { current?: unknown } }) => {
-      const card = active.data.current as DragCardData | undefined;
-      return card ? `${project.code}-${card.item.number} ${card.item.title}` : String(active.id);
-    };
-    const columnLabel = (over: { id: string | number; data: { current?: unknown } } | null) => {
-      const cell = over?.data.current as Cell | undefined;
-      if (!cell) return null;
-      const name = statusById.get(cell.statusId)?.name;
-      return name ? statusLabel(name, t) : null;
-    };
-    const announcements: Announcements = {
-      onDragStart({ active }) {
-        return t('shl.bd.a11y.pickup', { item: itemLabel(active) });
-      },
-      onDragOver({ active, over }) {
-        const col = columnLabel(over);
-        return col
-          ? t('shl.bd.a11y.over', { item: itemLabel(active), col })
-          : t('shl.bd.a11y.outside', { item: itemLabel(active) });
-      },
-      onDragEnd({ active, over }) {
-        const col = columnLabel(over);
-        return col
-          ? t('shl.bd.a11y.dropped', { item: itemLabel(active), col })
-          : t('shl.bd.a11y.droppedNoChange', { item: itemLabel(active) });
-      },
-      onDragCancel({ active }) {
-        return t('shl.bd.a11y.cancel', { item: itemLabel(active) });
-      },
-    };
-    return {
-      announcements,
-      screenReaderInstructions: {
-        draggable: t('shl.bd.a11y.instructions'),
-      },
-    };
-  }, [project.code, statusById, t]);
+  useEffect(() => {
+    if (reorderingColumns || pending) return;
+    const pendingColFocus = pendingColumnFocusRef.current;
+    if (!pendingColFocus) return;
+    const selector = `[data-lane-id="${pendingColFocus.laneId}"] [data-col-drag-status="${pendingColFocus.statusId}"]`;
+    const handle = boardSectionRef.current?.querySelector<HTMLButtonElement>(selector);
+    if (!handle || handle.disabled) return;
+    pendingColumnFocusRef.current = null;
+    handle.focus({ preventScroll: true });
+  }, [reorderingColumns, pending, displayBoard]);
+
+  const accessibility = useMemo(
+    () => createBoardAccessibility(project.code, statusById, t),
+    [project.code, statusById, t],
+  );
 
   function openStatusManager(focusAdd = false) {
     setStatusDialog({ open: true, focusAdd });
@@ -325,29 +322,129 @@ export function Board({
     });
   }
 
-  function handleDragStart({ active }: DragStartEvent) {
-    const card = active.data.current as DragCardData | undefined;
-    if (card) {
-      setActiveDrag({ item: card.item, statusCategory: card.statusCategory });
+  function handleDragStart({ active, activatorEvent }: DragStartEvent) {
+    isKeyboardDragRef.current =
+      activatorEvent instanceof KeyboardEvent ||
+      (activatorEvent != null && ('key' in activatorEvent || activatorEvent.type === 'keydown'));
+    const data = active.data.current as BoardDragData | undefined;
+    if (data?.kind === 'column') {
+      setActiveDrag({ kind: 'column', laneId: data.laneId, status: data.status, itemCount: data.itemCount });
+      setOverColumnDrop(null);
+      return;
+    }
+    if (data?.kind === 'card') {
+      setActiveDrag({ kind: 'card', item: data.item, statusCategory: data.statusCategory });
+    }
+  }
+
+  function handleDragOver({ active, over }: DragOverEvent) {
+    const activeData = active.data.current as BoardDragData | undefined;
+    if (activeData?.kind !== 'column') {
+      if (overColumnDrop !== null) setOverColumnDrop(null);
+      return;
+    }
+    const overData = over?.data.current as BoardDropData | undefined;
+    if (
+      overData?.kind !== 'column' ||
+      overData.laneId !== activeData.laneId ||
+      overData.statusId === activeData.statusId
+    ) {
+      setOverColumnDrop(null);
+      return;
+    }
+    const lane = displayBoard.lanes.find((l) => l.id === activeData.laneId);
+    if (!lane) {
+      setOverColumnDrop(null);
+      return;
+    }
+    const activeIndex = lane.columns.findIndex((c) => c.status.id === activeData.statusId);
+    const overIndex = lane.columns.findIndex((c) => c.status.id === overData.statusId);
+    if (activeIndex < 0 || overIndex < 0 || activeIndex === overIndex) {
+      setOverColumnDrop(null);
+      return;
+    }
+    setOverColumnDrop({
+      laneId: overData.laneId,
+      statusId: overData.statusId,
+      position: activeIndex > overIndex ? 'before' : 'after',
+    });
+    if (isKeyboardDragRef.current) {
+      const targetEl = boardSectionRef.current?.querySelector<HTMLElement>(
+        `[data-lane-id="${overData.laneId}"] [data-status-id="${overData.statusId}"]`,
+      );
+      targetEl?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     }
   }
 
   function handleDragCancel() {
+    isKeyboardDragRef.current = false;
     setActiveDrag(null);
+    setOverColumnDrop(null);
   }
 
   function drop({ active, over, activatorEvent }: DragEndEvent) {
+    isKeyboardDragRef.current = false;
     setActiveDrag(null);
-    const card = active.data.current as DragCardData | undefined;
-    const target = over?.data.current as Cell | undefined;
-    if (card && target && canDrop(card.source, target)) {
+    setOverColumnDrop(null);
+    const activeData = active.data.current as BoardDragData | undefined;
+    const dropData = over?.data.current as BoardDropData | undefined;
+
+    if (activeData?.kind === 'column') {
+      if (
+        !manageStatus ||
+        !canManageColumns ||
+        reorderingColumnsRef.current ||
+        dropData?.kind !== 'column' ||
+        dropData.laneId !== activeData.laneId ||
+        dropData.statusId === activeData.statusId
+      ) {
+        return;
+      }
+      const lane = displayBoard.lanes.find((l) => l.id === activeData.laneId);
+      if (!lane) return;
+      const visibleIds = lane.columns.map((c) => c.status.id);
+      const oldIndex = visibleIds.indexOf(activeData.statusId);
+      const newIndex = visibleIds.indexOf(dropData.statusId);
+      if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
+
+      const nextVisibleIds = arrayMove(visibleIds, oldIndex, newIndex);
+      const mergedIds = mergeStatusOrder(orderedAllStatusIds, nextVisibleIds);
+      if (!mergedIds || !hasOrderChanged(orderedAllStatusIds, mergedIds)) return;
+
+      reorderingColumnsRef.current = true;
+      setReorderingColumns(true);
+      setOptimisticColumnOrder({ baseKey: boardOrderKey, orderedIds: nextVisibleIds });
+      pendingColumnFocusRef.current = { laneId: activeData.laneId, statusId: activeData.statusId };
+
+      void (async () => {
+        try {
+          const res = await manageStatus({ kind: 'reorder-all', orderedIds: mergedIds });
+          if (!res.ok) {
+            setOptimisticColumnOrder(null);
+            setError(res.error || t('shl.bd.colReorderFailed'));
+            return;
+          }
+          setError(null);
+          router.refresh();
+        } catch {
+          setOptimisticColumnOrder(null);
+          setError(t('shl.bd.colReorderFailed'));
+        } finally {
+          reorderingColumnsRef.current = false;
+          setReorderingColumns(false);
+        }
+      })();
+      return;
+    }
+
+    if (activeData?.kind === 'card' && dropData?.kind === 'card-cell' && canDrop(activeData.source, dropData)) {
       const isKeyboardDrop =
         activatorEvent instanceof KeyboardEvent ||
         (activatorEvent != null && ('key' in activatorEvent || activatorEvent.type === 'keydown'));
       if (isKeyboardDrop) {
-        pendingFocusRef.current = { itemId: card.item.id, statusId: target.statusId };
+        pendingFocusRef.current = { itemId: activeData.item.id, statusId: dropData.statusId };
       }
-      move(card.item, card.source, target);
+      move(activeData.item, activeData.source, { laneId: dropData.laneId, statusId: dropData.statusId });
     }
   }
 
@@ -423,7 +520,7 @@ export function Board({
     });
   }
 
-  const totalVisibleItems = shown.lanes.reduce(
+  const totalVisibleItems = displayBoard.lanes.reduce(
     (sum, lane) => sum + lane.columns.reduce((colSum, col) => colSum + col.items.length, 0),
     0,
   );
@@ -491,10 +588,11 @@ export function Board({
         collisionDetection={boardCollisionDetection}
         accessibility={accessibility}
         onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
         onDragEnd={drop}
         onDragCancel={handleDragCancel}
       >
-        {shown.lanes.map((lane, laneIndex) => {
+        {displayBoard.lanes.map((lane, laneIndex) => {
           const laneLabel =
             lane.id === 'all' || lane.id === 'unassigned'
               ? domainLabel(lane.label, locale)
@@ -502,94 +600,97 @@ export function Board({
           const options = lane.columns.map((column) => column.status);
           const isInactiveLane =
             swimlanes && lane.id !== 'all' && lane.id !== 'unassigned' && !activeMemberIds.has(lane.id);
+          const laneColumnIds = lane.columns.map((column) => columnSortId(lane.id, column.status.id));
           return (
-            <section key={lane.id} aria-label={laneLabel} className={bs.lane}>
+            <section key={lane.id} data-lane-id={lane.id} aria-label={laneLabel} className={bs.lane}>
               {swimlanes && <h3 className={bs.laneHeading}>{laneLabel}</h3>}
-              <div className={bs.columns}>
-                {lane.columns.map((column) => {
-                  const statusIndex = enabledStatuses.findIndex((s) => s.id === column.status.id);
-                  return (
-                    <Column
-                      key={column.status.id}
-                      laneId={lane.id}
-                      column={column}
-                      adminMenu={
-                        admin && manageStatus ? (
-                          <ColumnHeaderMenu
-                            statusName={statusLabel(column.status.name, t)}
-                            canMoveLeft={statusIndex > 0}
-                            canMoveRight={statusIndex >= 0 && statusIndex < enabledStatuses.length - 1}
-                            canDisable={!defaultStatusIds.has(column.status.id)}
-                            busy={pending || Boolean(activeDrag)}
-                            onEdit={() => openStatusManager(false)}
-                            onMoveLeft={() =>
-                              handleColumnManage({ kind: 'reorder', id: column.status.id, direction: 'up' })
-                            }
-                            onMoveRight={() =>
-                              handleColumnManage({ kind: 'reorder', id: column.status.id, direction: 'down' })
-                            }
-                            onDisable={() =>
-                              handleColumnManage(
-                                { kind: 'toggle', id: column.status.id, enabled: false },
-                                t('shl.bd.statusDisabledToast', { name: statusLabel(column.status.name, t) }),
-                              )
-                            }
+              <SortableContext items={laneColumnIds} strategy={horizontalListSortingStrategy}>
+                <div className={bs.columns}>
+                  {lane.columns.map((column) => {
+                    const dropPosition =
+                      overColumnDrop &&
+                      overColumnDrop.laneId === lane.id &&
+                      overColumnDrop.statusId === column.status.id
+                        ? overColumnDrop.position
+                        : null;
+                    return (
+                      <BoardColumnItem
+                        key={column.status.id}
+                        laneId={lane.id}
+                        column={column}
+                        showDragHandle={canManageColumns}
+                        dragDisabled={pending || reorderingColumns || activeDrag?.kind === 'card'}
+                        dropPosition={dropPosition}
+                        adminMenu={
+                          canManageColumns ? (
+                            <ColumnHeaderMenu
+                              statusName={statusLabel(column.status.name, t)}
+                              canDisable={!defaultStatusIds.has(column.status.id)}
+                              busy={pending || reorderingColumns || Boolean(activeDrag)}
+                              onEdit={() => openStatusManager(false)}
+                              onDisable={() =>
+                                handleColumnManage(
+                                  { kind: 'toggle', id: column.status.id, enabled: false },
+                                  t('shl.bd.statusDisabledToast', { name: statusLabel(column.status.name, t) }),
+                                )
+                              }
+                            />
+                          ) : null
+                        }
+                        footer={
+                          canCreate && createItem ? (
+                            <ColumnQuickCreate
+                              statusName={statusLabel(column.status.name, t)}
+                              busy={pending || reorderingColumns || Boolean(activeDrag)}
+                              disabledReason={isInactiveLane ? t('shl.bd.inactiveLaneNoCreate') : undefined}
+                              onSubmit={(title, onDone) => handleQuickCreate(column.status, lane.id, title, onDone)}
+                            />
+                          ) : null
+                        }
+                      >
+                        {column.items.map((item) => (
+                          <Card
+                            key={item.id}
+                            item={item}
+                            project={project}
+                            itemHref={detailHref(href, project.id, item.id)}
+                            onOpenDetail={handleDrawerLinkClick}
+                            statusCategory={column.status.category}
+                            todayIso={todayIso}
+                            cardFields={cardFields}
+                            customFields={customFields}
+                            activeCustomFilters={config.filters.customFields}
+                            onToggleTag={toggleTagFilter}
+                            source={{ statusId: column.status.id, laneId: lane.id }}
+                            options={allowedStatusOptions(options, workflow, item.type, item.statusId)}
+                            busy={pending || reorderingColumns || readOnly}
+                            readOnly={readOnly}
+                            move={move}
                           />
-                        ) : null
-                      }
-                      footer={
-                        canCreate && createItem ? (
-                          <ColumnQuickCreate
-                            statusName={statusLabel(column.status.name, t)}
-                            busy={pending || Boolean(activeDrag)}
-                            disabledReason={isInactiveLane ? t('shl.bd.inactiveLaneNoCreate') : undefined}
-                            onSubmit={(title, onDone) => handleQuickCreate(column.status, lane.id, title, onDone)}
-                          />
-                        ) : null
-                      }
-                    >
-                      {column.items.map((item) => (
-                        <Card
-                          key={item.id}
-                          item={item}
-                          project={project}
-                          itemHref={detailHref(href, project.id, item.id)}
-                          onOpenDetail={handleDrawerLinkClick}
-                          statusCategory={column.status.category}
-                          todayIso={todayIso}
-                          cardFields={cardFields}
-                          customFields={customFields}
-                          activeCustomFilters={config.filters.customFields}
-                          onToggleTag={toggleTagFilter}
-                          source={{ statusId: column.status.id, laneId: lane.id }}
-                          options={allowedStatusOptions(options, workflow, item.type, item.statusId)}
-                          busy={pending || readOnly}
-                          readOnly={readOnly}
-                          move={move}
-                        />
-                      ))}
-                    </Column>
-                  );
-                })}
-                {admin && manageStatus && laneIndex === 0 && (
-                  <div className="flex flex-[0_0_7.5rem] self-start">
-                    <button
-                      type="button"
-                      className={bs.columnGhostBtn}
-                      aria-label={t('shl.bd.addColumnAria')}
-                      onClick={() => openStatusManager(true)}
-                    >
-                      <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
-                      {t('shl.bd.addColumn')}
-                    </button>
-                  </div>
-                )}
-              </div>
+                        ))}
+                      </BoardColumnItem>
+                    );
+                  })}
+                  {canManageColumns && laneIndex === 0 && (
+                    <div className="flex flex-[0_0_7.5rem] self-start">
+                      <button
+                        type="button"
+                        className={bs.columnGhostBtn}
+                        aria-label={t('shl.bd.addColumnAria')}
+                        onClick={() => openStatusManager(true)}
+                      >
+                        <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
+                        {t('shl.bd.addColumn')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </SortableContext>
             </section>
           );
         })}
         <DragOverlay dropAnimation={{ duration: 160, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>
-          {activeDrag ? (
+          {activeDrag?.kind === 'card' ? (
             <BoardCardOverlay
               item={activeDrag.item}
               project={project}
@@ -598,6 +699,8 @@ export function Board({
               cardFields={cardFields}
               customFields={customFields}
             />
+          ) : activeDrag?.kind === 'column' ? (
+            <BoardColumnOverlay status={activeDrag.status} itemCount={activeDrag.itemCount} />
           ) : null}
         </DragOverlay>
       </DndContext>
@@ -627,117 +730,6 @@ export function Board({
         />
       )}
     </section>
-  );
-}
-
-function Column({
-  laneId,
-  column,
-  adminMenu,
-  children,
-  footer,
-}: {
-  laneId: string;
-  column: BoardColumn;
-  adminMenu?: ReactNode;
-  children: ReactNode;
-  footer?: ReactNode;
-}) {
-  const { t } = useLocale();
-  const headingId = useId();
-  const { setNodeRef, isOver, active } = useDroppable({
-    id: `${laneId}:${column.status.id}`,
-    data: { laneId, statusId: column.status.id },
-  });
-  const dragSource = (active?.data.current as DragCardData | undefined)?.source;
-  const isValidOver = isOver && (!dragSource || canDrop(dragSource, { laneId, statusId: column.status.id }));
-  const statusColor = resolveStatusColor(column.status.color, column.status.category);
-  return (
-    <section
-      aria-label={statusLabel(column.status.name, t)}
-      aria-labelledby={headingId}
-      className={bs.column}
-      data-status-id={column.status.id}
-      data-over={isValidOver}
-      ref={setNodeRef}
-    >
-      <div className={bs.columnHeader}>
-        <h4 className={bs.columnTitle} data-status-color={statusColor}>
-          <span className={wsStatusDot} data-status-color={statusColor} aria-hidden="true" />
-          <span id={headingId} className={bs.columnName}>
-            {statusLabel(column.status.name, t)}
-          </span>
-          <span className={bs.columnCount}>{column.items.length}</span>
-        </h4>
-        {adminMenu}
-      </div>
-      <div className="flex flex-1 flex-col gap-2">{children}</div>
-      {footer}
-    </section>
-  );
-}
-
-function ColumnHeaderMenu({
-  statusName,
-  canMoveLeft,
-  canMoveRight,
-  canDisable,
-  busy,
-  onEdit,
-  onMoveLeft,
-  onMoveRight,
-  onDisable,
-}: {
-  statusName: string;
-  canMoveLeft: boolean;
-  canMoveRight: boolean;
-  canDisable: boolean;
-  busy: boolean;
-  onEdit: () => void;
-  onMoveLeft: () => void;
-  onMoveRight: () => void;
-  onDisable: () => void;
-}) {
-  const { t } = useLocale();
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div className="relative shrink-0">
-      <DropdownMenu
-        open={open && !busy}
-        onOpenChange={(nextOpen) => {
-          setOpen(busy ? false : nextOpen);
-        }}
-      >
-        <DropdownMenuTrigger
-          type="button"
-          className={bs.colMenuTrigger}
-          aria-label={t('shl.bd.colMenuTrigger', { name: statusName })}
-          disabled={busy}
-        >
-          <MoreHorizontal size={15} strokeWidth={1.75} aria-hidden="true" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent aria-label={t('shl.bd.colMenuAria', { name: statusName })}>
-          <DropdownMenuItem onClick={onEdit}>
-            <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
-            {t('shl.bd.editStatus')}
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={!canMoveLeft || busy} onClick={onMoveLeft}>
-            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
-            {t('shl.bd.moveLeft')}
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={!canMoveRight || busy} onClick={onMoveRight}>
-            <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-            {t('shl.bd.moveRight')}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" disabled={!canDisable || busy} onClick={onDisable}>
-            <Ban size={14} strokeWidth={1.75} aria-hidden="true" />
-            {t('shl.bd.disable')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
   );
 }
 
@@ -779,7 +771,7 @@ function Card({
   const localizedTypes = getTypeLabels(locale);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: item.id,
-    data: { item, source, statusCategory },
+    data: { kind: 'card', item, source, statusCategory } satisfies BoardCardDragData,
     disabled: busy,
   });
   const short = `${project.code}-${item.number}`;

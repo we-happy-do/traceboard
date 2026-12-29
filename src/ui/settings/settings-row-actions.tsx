@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useState } from 'react';
 import { ConfirmActionButton } from '@/ui/settings/confirm-action-button';
 import { PendingSubmitButton } from '@/ui/settings/pending-submit-button';
 import {
@@ -91,107 +91,29 @@ export function IterationRowActions({
 export function StatusRowActions({
   statusName,
   enabled,
-  isFirst,
-  isLast,
-  isTypeFiltered,
   isTypeDefault,
   canSetDefault,
   projectArchived,
-  showReorder = true,
   onRequestDelete,
-  upAction,
-  downAction,
   disableAction,
   enableAction,
   defaultAction,
 }: {
   statusName: string;
   enabled: boolean;
-  isFirst: boolean;
-  isLast: boolean;
-  isTypeFiltered: boolean;
   isTypeDefault: boolean;
   canSetDefault: boolean;
   projectArchived: boolean;
-  showReorder?: boolean;
   onRequestDelete?: () => void;
-  upAction: SettingsSectionAction;
-  downAction: SettingsSectionAction;
   disableAction: SettingsSectionAction;
   enableAction: SettingsSectionAction;
   defaultAction: SettingsSectionAction;
 }) {
   const { t } = useLocale();
   const runAction = useSettingsSectionAction();
-  const [reorderDir, setReorderDir] = useState<'up' | 'down' | null>(null);
-  const [reordering, startReorder] = useTransition();
-  const upBtnRef = useRef<HTMLButtonElement | null>(null);
-  const downBtnRef = useRef<HTMLButtonElement | null>(null);
-  const pendingFocusDirRef = useRef<'up' | 'down' | null>(null);
-
-  useEffect(() => {
-    if (reordering || !pendingFocusDirRef.current) return;
-    const dir = pendingFocusDirRef.current;
-    pendingFocusDirRef.current = null;
-    if (isTypeFiltered) return;
-    const active = document.activeElement;
-    const focusStillUnclaimed =
-      active === null ||
-      active === document.body ||
-      active === document.documentElement ||
-      active === upBtnRef.current ||
-      active === downBtnRef.current;
-    if (!focusStillUnclaimed) return;
-    const preferred =
-      dir === 'up' ? (isFirst ? downBtnRef.current : upBtnRef.current) : isLast ? upBtnRef.current : downBtnRef.current;
-    const fallback = preferred === upBtnRef.current ? downBtnRef.current : upBtnRef.current;
-    const target = preferred && !preferred.disabled ? preferred : fallback && !fallback.disabled ? fallback : null;
-    target?.focus({ preventScroll: true });
-  }, [reordering, isFirst, isLast, isTypeFiltered]);
-
-  function handleReorder(direction: 'up' | 'down') {
-    if (reordering) return;
-    setReorderDir(direction);
-    startReorder(async () => {
-      try {
-        const ok = await runAction(direction === 'up' ? upAction : downAction);
-        if (ok) {
-          pendingFocusDirRef.current = direction;
-        }
-      } finally {
-        setReorderDir(null);
-      }
-    });
-  }
 
   return (
     <div className={ms.mgmtActions}>
-      {showReorder && (
-        <>
-          <button
-            ref={upBtnRef}
-            type="button"
-            className={ws.wsBtn()}
-            disabled={projectArchived || isTypeFiltered || isFirst || reordering}
-            aria-busy={(reordering && reorderDir === 'up') || undefined}
-            title={isTypeFiltered ? t('set.row.reorderTip') : undefined}
-            onClick={() => handleReorder('up')}
-          >
-            {reordering && reorderDir === 'up' ? t('set.row.movingUp') : t('set.row.moveUp')}
-          </button>
-          <button
-            ref={downBtnRef}
-            type="button"
-            className={ws.wsBtn()}
-            disabled={projectArchived || isTypeFiltered || isLast || reordering}
-            aria-busy={(reordering && reorderDir === 'down') || undefined}
-            title={isTypeFiltered ? t('set.row.reorderTip') : undefined}
-            onClick={() => handleReorder('down')}
-          >
-            {reordering && reorderDir === 'down' ? t('set.row.movingDown') : t('set.row.moveDown')}
-          </button>
-        </>
-      )}
       {enabled ? (
         <ConfirmActionButton
           triggerLabel={t('set.row.disableStatus')}
