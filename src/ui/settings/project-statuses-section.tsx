@@ -3,13 +3,14 @@
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useId, useState, useTransition } from 'react';
-import { changeSettings } from '@/actions/project';
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
+import { changeSettings, manageProjectStatus } from '@/actions/project';
 import { deleteStatusAction } from '@/actions/project-workflows';
 import { cn } from '@/lib/utils';
 import { itemTypeSchema, statusCategorySchema, type Id, type ItemType } from '@/shared/contracts';
 import { englishError } from '@/shared/i18n/errors';
 import { statusLabel } from '@/shared/i18n/status';
+import { hasOrderChanged, mergeStatusOrder, reorderItemsByIds } from '@/shared/status-order';
 import type { Status } from '@/shared/work-item-types';
 import type { ProjectWorkflowConfig } from '@/shared/workflow-helpers';
 import { useLocale } from '@/ui/i18n/locale-context';
@@ -23,6 +24,7 @@ import {
 } from '@/ui/settings/settings-action-form';
 import { StatusNameInput, StatusRowActions } from '@/ui/settings/settings-row-actions';
 import { getTypeLabels } from '@/ui/table/config';
+import { SortableHandle, SortableList, SortableRow } from '@/ui/workspace/sortable-list';
 import { StatusColorPicker } from '@/ui/workspace/status-color-picker';
 import { resolveStatusColor } from '@/ui/workspace/status-colors';
 import { StatusTypeFields } from '@/ui/workspace/status-type-fields';
@@ -65,9 +67,74 @@ function ProjectStatusesSectionBody({
   const [expandedFilterKey, setExpandedFilterKey] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Status | null>(null);
   const [deleting, startDelete] = useTransition();
+  const [optimisticOrder, setOptimisticOrder] = useState<{ baseKey: string; ids: string[] } | null>(null);
+  const [reordering, setReordering] = useState(false);
+  const reorderingRef = useRef(false);
+  const pendingFocusStatusIdRef = useRef<string | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const serverEnabledKey = enabledStatuses.map((s) => s.id).join('|');
+  if (optimisticOrder && optimisticOrder.baseKey !== serverEnabledKey) {
+    setOptimisticOrder(null);
+  }
+  const displayEnabledStatuses = useMemo(() => {
+    if (!optimisticOrder || optimisticOrder.baseKey !== serverEnabledKey) {
+      return enabledStatuses;
+    }
+    return reorderItemsByIds(enabledStatuses, optimisticOrder.ids, (s) => s.id);
+  }, [enabledStatuses, optimisticOrder, serverEnabledKey]);
+
+  useEffect(() => {
+    if (reordering || !pendingFocusStatusIdRef.current) return;
+    const targetId = pendingFocusStatusIdRef.current;
+    pendingFocusStatusIdRef.current = null;
+    const root = containerRef.current;
+    if (!root) return;
+    const active = document.activeElement;
+    const isStatusHandle =
+      active instanceof HTMLElement &&
+      active.dataset.testid?.startsWith('status-drag-') === true &&
+      root.contains(active);
+    const focusStillUnclaimed =
+      active === null || active === document.body || active === document.documentElement || isStatusHandle;
+    if (!focusStillUnclaimed) return;
+    const handle = root.querySelector<HTMLButtonElement>(`[data-testid="status-drag-${targetId}"]`);
+    if (handle && !handle.disabled) {
+      handle.focus({ preventScroll: true });
+    }
+  }, [reordering, displayEnabledStatuses]);
 
   const showDisabled = expandedFilterKey === filterKey;
   const action = (operation: string, id?: string) => (fd: FormData) => changeSettings(projectId, operation, id, fd);
+
+  async function handleStatusReorder(nextEnabledIds: string[], activeId: string) {
+    if (reorderingRef.current || projectArchived || selectedType) return;
+    const currentAllIds = allStatuses.map((s) => s.id);
+    const merged = mergeStatusOrder(currentAllIds, nextEnabledIds);
+    if (!merged || !hasOrderChanged(currentAllIds, merged)) return;
+
+    pendingFocusStatusIdRef.current = activeId;
+    setOptimisticOrder({ baseKey: serverEnabledKey, ids: nextEnabledIds });
+    reorderingRef.current = true;
+    setReordering(true);
+
+    try {
+      const res = await manageProjectStatus(projectId, { kind: 'reorder-all', orderedIds: merged });
+      if (!res.ok) {
+        setOptimisticOrder(null);
+        reportError(locale === 'en' ? englishError(res.error) : res.error);
+        return;
+      }
+      reportError(null);
+      router.refresh();
+    } catch {
+      setOptimisticOrder(null);
+      reportError(t('set.row.reorderFailed'));
+    } finally {
+      reorderingRef.current = false;
+      setReordering(false);
+    }
+  }
 
   const statusById = new Map(allStatuses.map((s) => [s.id, s]));
   const activeTransitionTypes =
@@ -113,10 +180,10 @@ function ProjectStatusesSectionBody({
     });
   }
 
-  function renderStatusRow(s: Status, showReorder: boolean, isFirst: boolean, isLast: boolean) {
+  function renderStatusRowContent(s: Status) {
     const color = resolveStatusColor(s.color, s.category);
     return (
-      <li key={s.id} className={cn(ms.mgmtStatusGridRow, !s.enabled && ms.mgmtRowMuted)}>
+      <>
         <SettingsActionForm action={action('status', s.id)} className="contents">
           <label className={ws.appField}>
             <span className="sr-only">{t('set.page.statusName')}</span>
@@ -147,16 +214,10 @@ function ProjectStatusesSectionBody({
         <StatusRowActions
           statusName={s.name}
           enabled={s.enabled}
-          isFirst={isFirst}
-          isLast={isLast}
-          isTypeFiltered={Boolean(selectedType)}
           isTypeDefault={Object.values(workflow.typeDefaults).includes(s.id)}
           canSetDefault={s.category === 'unstarted' && s.enabled && !s.isDefault && s.applicableTypes.includes('task')}
           projectArchived={projectArchived}
-          showReorder={showReorder}
           onRequestDelete={() => setDeleteTarget(s)}
-          upAction={action('status-up', s.id)}
-          downAction={action('status-down', s.id)}
           disableAction={action('status-disable', s.id)}
           enableAction={action('status-enable', s.id)}
           defaultAction={action('status-default', s.id)}
@@ -171,12 +232,12 @@ function ProjectStatusesSectionBody({
             ))}
           {!s.enabled && <span className={ws.appChip('muted')}>{t('set.cf.disabledChip')}</span>}
         </div>
-      </li>
+      </>
     );
   }
 
   return (
-    <>
+    <div ref={containerRef}>
       <nav className={cn(ms.mgmtWorkflowTypes, ms.mgmtStatusFilter)} aria-label={t('set.page.statusFilterAria')}>
         <Link
           className={ws.wsBtn()}
@@ -199,7 +260,21 @@ function ProjectStatusesSectionBody({
         ))}
       </nav>
 
+      {selectedType && (
+        <p className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-border bg-[var(--ws-surface-subtle)] px-3 py-2 text-xs text-[var(--ws-text-secondary)]">
+          <span>{t('set.page.reorderFilteredHint')}</span>
+          <Link
+            className="font-medium text-primary underline underline-offset-2"
+            scroll={false}
+            href={`/projects/${projectId}/settings#project-statuses`}
+          >
+            {t('set.page.reorderSwitchAll')}
+          </Link>
+        </p>
+      )}
+
       <div className={cn(ms.mgmtStatusGrid, ws.appLabel, 'mb-1.5')} aria-hidden="true">
+        <span aria-hidden="true" />
         <span>{t('set.page.statusName')}</span>
         <span>{t('set.page.statusCategory')}</span>
         <span>{t('set.page.statusColor')}</span>
@@ -208,6 +283,7 @@ function ProjectStatusesSectionBody({
       </div>
 
       <SettingsActionForm action={action('status')} resetOnSuccess className={cn(ms.mgmtStatusGrid, 'mb-3')}>
+        <span aria-hidden="true" />
         <label className={ws.appField}>
           <span className="sr-only">{t('set.page.newStatusName')}</span>
           <input className={ws.appInput} name="name" required maxLength={120} placeholder={t('set.page.newStatusPh')} />
@@ -232,9 +308,33 @@ function ProjectStatusesSectionBody({
         </PendingSubmitButton>
       </SettingsActionForm>
 
-      <ol className={ms.mgmtList}>
-        {enabledStatuses.map((s, index) => renderStatusRow(s, true, index === 0, index === enabledStatuses.length - 1))}
-      </ol>
+      <SortableList
+        as="ol"
+        className={ms.mgmtList}
+        items={displayEnabledStatuses}
+        getId={(s) => s.id}
+        getItemLabel={(s) => statusLabel(s.name, t)}
+        optimistic={false}
+        disabled={projectArchived || Boolean(selectedType) || reordering}
+        onReorder={handleStatusReorder}
+      >
+        {(orderedStatuses) =>
+          orderedStatuses.map((s) => (
+            <SortableRow
+              key={s.id}
+              id={s.id}
+              customHandle
+              handleLabel={t('set.row.dragAria', { name: statusLabel(s.name, t) })}
+              handleTitle={selectedType ? t('set.row.reorderTip') : undefined}
+              handleTestId={`status-drag-${s.id}`}
+              className={ms.mgmtStatusGridRow}
+            >
+              <SortableHandle />
+              {renderStatusRowContent(s)}
+            </SortableRow>
+          ))
+        }
+      </SortableList>
 
       {disabledStatuses.length > 0 && (
         <div className="mt-4 border-t border-border pt-3">
@@ -258,7 +358,12 @@ function ProjectStatusesSectionBody({
           </button>
           {showDisabled && (
             <ul id={disabledListId} className={cn(ms.mgmtList, 'mt-2')}>
-              {disabledStatuses.map((s) => renderStatusRow(s, false, true, true))}
+              {disabledStatuses.map((s) => (
+                <li key={s.id} className={cn(ms.mgmtStatusGridRow, ms.mgmtRowMuted)}>
+                  <span aria-hidden="true" />
+                  {renderStatusRowContent(s)}
+                </li>
+              ))}
             </ul>
           )}
         </div>
@@ -288,7 +393,7 @@ function ProjectStatusesSectionBody({
         pending={deleting}
         onConfirm={handleConfirmDelete}
       />
-    </>
+    </div>
   );
 }
 

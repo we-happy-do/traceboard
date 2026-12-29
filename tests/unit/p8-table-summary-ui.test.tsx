@@ -2,6 +2,8 @@
 import { render } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { defaultView } from '@/shared/view-config';
+import { GroupSummaryBadge, TableSummaryInline } from '@/ui/table/table-summary-row';
+import { WorkTable } from '@/ui/table/work-table';
 import { UI_IDS, makeMember, makeProject, makeStatus, makeTableRow } from '../support/ui-fixtures';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -27,8 +29,7 @@ const statuses = [
 const members = [makeMember({ displayName: '成员甲', role: 'member' })];
 
 describe('P8 Task 11: table-summary-row & WorkTable summary mounting', () => {
-  test('GroupSummaryBadge renders only when estimateDaysCount > 0 without dedup tooltip', async () => {
-    const { GroupSummaryBadge } = await import('@/ui/table/table-summary-row');
+  test('GroupSummaryBadge renders only when estimateDaysCount > 0 without dedup tooltip', () => {
     const { container, rerender } = render(
       <GroupSummaryBadge
         summary={{ totalCount: 2, estimateDaysSum: 0, estimateDaysCount: 0, dedupedParentCount: 1 }}
@@ -53,8 +54,7 @@ describe('P8 Task 11: table-summary-row & WorkTable summary mounting', () => {
     expect(container.textContent).not.toContain('已自动去重');
   });
 
-  test('TableSummaryInline shows totalCount and conditional estimate on one line', async () => {
-    const { TableSummaryInline } = await import('@/ui/table/table-summary-row');
+  test('TableSummaryInline shows totalCount and conditional estimate on one line', () => {
     const { container, rerender } = render(
       <TableSummaryInline
         summary={{ totalCount: 0, estimateDaysSum: 0, estimateDaysCount: 0, dedupedParentCount: 0 }}
@@ -80,8 +80,7 @@ describe('P8 Task 11: table-summary-row & WorkTable summary mounting', () => {
     expect(container.textContent).not.toContain('已自动去重');
   });
 
-  test('WorkTable shows inline summary (no tfoot) in flat mode and GroupSummaryBadge + inline summary in grouped mode', async () => {
-    const { WorkTable } = await import('@/ui/table/work-table');
+  test('WorkTable shows inline summary (no tfoot) in flat mode and GroupSummaryBadge + inline summary in grouped mode', () => {
     const parent = makeTableRow({ id: 'item-p', number: 1, title: '父需求', statusName: '未开始', estimateDays: 10 });
     const child = makeTableRow({
       id: 'item-c',

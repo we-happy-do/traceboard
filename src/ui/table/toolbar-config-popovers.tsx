@@ -1,22 +1,19 @@
 'use client';
 
-import { ArrowDown, ArrowUp, ArrowUpDown, Layers } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowUpDown, Layers } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
+import { reorderItemsByIds } from '@/shared/status-order';
 import { defaultView, type BuiltinColumnKey, type ColumnKey, type GroupKey, type SortKey } from '@/shared/view-config';
 import { useLocale } from '@/ui/i18n/locale-context';
-import { cn } from '@/lib/utils';
 import { WorkspacePopover } from '@/ui/workspace/popover';
+import { SortableHandle, SortableList, SortableRow } from '@/ui/workspace/sortable-list';
 import { appSelect, wsBtn } from '@/ui/workspace/styles';
 
 const smallBtnClass = wsBtn(undefined, 'h-6.5 px-2 text-xs');
 const smallPrimaryBtnClass = wsBtn({ variant: 'primary' }, 'h-6.5 px-2 text-xs');
 const selectClass = cn(appSelect, 'h-7.5 w-auto rounded-sm border-input px-2 pr-7 text-[13px] leading-[1.45]');
-
-function swap<T>(list: readonly T[], from: number, to: number): T[] {
-  const next = [...list];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
-}
+const GROUP_SLOTS = [0, 1, 2] as const;
 
 export function isDefaultSort(sort: readonly SortKey[]): boolean {
   return (
@@ -46,11 +43,23 @@ export function GroupConfigPopover({
   const { t } = useLocale();
   const [prevConfigKey, setPrevConfigKey] = useState(configKey);
   const [groupDraft, setGroupDraft] = useState<GroupKey[]>(() => [...groupBy]);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const pendingSelectLevelRef = useRef<number | null>(null);
 
   if (prevConfigKey !== configKey) {
     setPrevConfigKey(configKey);
     setGroupDraft([...groupBy]);
   }
+
+  useEffect(() => {
+    const level = pendingSelectLevelRef.current;
+    if (level === null) return;
+    pendingSelectLevelRef.current = null;
+    const select = contentRef.current?.querySelector<HTMLSelectElement>(`select[data-group-select-level="${level}"]`);
+    if (select && !select.disabled) {
+      select.focus();
+    }
+  }, [groupDraft]);
 
   return (
     <WorkspacePopover
@@ -61,53 +70,90 @@ export function GroupConfigPopover({
       onDismiss={() => setGroupDraft([...groupBy])}
     >
       {(close) => (
-        <div className="flex min-w-[17rem] flex-col gap-2.5">
-          {[0, 1, 2].map((index) => (
-            <div key={index} className="flex items-center justify-between gap-1.5 text-[13px]">
+        <div ref={contentRef} className="flex min-w-[17rem] flex-col gap-2.5">
+          {groupDraft.length > 0 && (
+            <SortableList
+              as="ol"
+              className="m-0 flex list-none flex-col gap-2 p-0"
+              items={groupDraft}
+              getId={(key) => key}
+              getItemLabel={(key) => getColumnLabel(key)}
+              optimistic={false}
+              onReorder={(orderedIds) => setGroupDraft(orderedIds as GroupKey[])}
+            >
+              {(orderedKeys) =>
+                orderedKeys.map((key, index) => (
+                  <SortableRow
+                    key={key}
+                    id={key}
+                    customHandle
+                    handleLabel={t('tbl.tb.group.drag', { n: index + 1, label: getColumnLabel(key) })}
+                    className="flex items-center gap-1.5 text-[13px]"
+                  >
+                    <SortableHandle />
+                    <label className="inline-flex items-center gap-1.5">
+                      <span>{t('tbl.tb.group.level', { n: index + 1 })}</span>
+                      <select
+                        data-group-select-level={index}
+                        className={selectClass}
+                        value={key}
+                        onChange={(event) => {
+                          const selected = event.target.value as GroupKey | '';
+                          pendingSelectLevelRef.current = index;
+                          setGroupDraft((prev) => {
+                            const next = [...prev];
+                            if (selected) next[index] = selected;
+                            else next.splice(index, 1);
+                            return next;
+                          });
+                        }}
+                      >
+                        <option value="">{t('tbl.tb.group.none')}</option>
+                        {groupOptions.map((optionKey) => (
+                          <option
+                            key={optionKey}
+                            value={optionKey}
+                            disabled={groupDraft.includes(optionKey) && groupDraft[index] !== optionKey}
+                          >
+                            {getColumnLabel(optionKey)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </SortableRow>
+                ))
+              }
+            </SortableList>
+          )}
+          {GROUP_SLOTS.filter((index) => index >= groupDraft.length).map((index) => (
+            <div key={index} className="flex items-center gap-1.5 text-[13px]">
+              <span className="inline-block w-6 shrink-0" aria-hidden="true" />
               <label className="inline-flex items-center gap-1.5">
                 <span>{t('tbl.tb.group.level', { n: index + 1 })}</span>
                 <select
+                  data-group-select-level={index}
                   className={selectClass}
-                  value={groupDraft[index] ?? ''}
+                  value=""
                   disabled={index > groupDraft.length}
                   onChange={(event) => {
                     const selected = event.target.value as GroupKey | '';
+                    if (!selected) return;
+                    pendingSelectLevelRef.current = index;
                     setGroupDraft((prev) => {
                       const next = [...prev];
-                      if (selected) next[index] = selected;
-                      else next.splice(index, 1);
+                      next[index] = selected;
                       return next;
                     });
                   }}
                 >
                   <option value="">{t('tbl.tb.group.none')}</option>
                   {groupOptions.map((key) => (
-                    <option key={key} value={key} disabled={groupDraft.includes(key) && groupDraft[index] !== key}>
+                    <option key={key} value={key} disabled={groupDraft.includes(key)}>
                       {getColumnLabel(key)}
                     </option>
                   ))}
                 </select>
               </label>
-              <span className="inline-flex gap-1">
-                <button
-                  type="button"
-                  className={smallBtnClass}
-                  aria-label={t('tbl.tb.group.up', { n: index + 1 })}
-                  disabled={index === 0 || index >= groupDraft.length}
-                  onClick={() => setGroupDraft((prev) => swap(prev, index, index - 1))}
-                >
-                  <ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={smallBtnClass}
-                  aria-label={t('tbl.tb.group.down', { n: index + 1 })}
-                  disabled={index >= groupDraft.length - 1}
-                  onClick={() => setGroupDraft((prev) => swap(prev, index, index + 1))}
-                >
-                  <ArrowDown size={14} strokeWidth={1.75} aria-hidden="true" />
-                </button>
-              </span>
             </div>
           ))}
           <div className="flex items-center justify-end gap-1.5 border-t border-border pt-2">
@@ -179,12 +225,32 @@ export function SortConfigPopover({ configKey, sort, builtinColumns, columnLabel
       {(close) => (
         <div className="flex min-w-[17rem] flex-col gap-2.5">
           {sortDraft.length > 0 && (
-            <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-4.5">
-              {sortDraft.map((rule, index) => (
-                <li key={rule.key} className="text-[13px]">
-                  <div className="flex items-center justify-between gap-1.5 text-[13px]">
-                    <span>{columnLabels[rule.key]}</span>
-                    <span className="inline-flex gap-1">
+            <SortableList
+              as="ol"
+              className="m-0 flex list-none flex-col gap-1.5 p-0"
+              items={sortDraft}
+              getId={(rule) => rule.key}
+              getItemLabel={(rule) => columnLabels[rule.key]}
+              optimistic={false}
+              onReorder={(orderedKeys) => setSortDraft((prev) => reorderItemsByIds(prev, orderedKeys, (r) => r.key))}
+            >
+              {(orderedRules) =>
+                orderedRules.map((rule, index) => (
+                  <SortableRow
+                    key={rule.key}
+                    id={rule.key}
+                    customHandle
+                    handleLabel={t('tbl.tb.sort.drag', { label: columnLabels[rule.key] })}
+                    className="flex items-center justify-between gap-1.5 text-[13px]"
+                  >
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <SortableHandle />
+                      <span className="w-4 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                        {index + 1}.
+                      </span>
+                      <span className="truncate">{columnLabels[rule.key]}</span>
+                    </div>
+                    <span className="inline-flex shrink-0 gap-1">
                       <button
                         type="button"
                         className={smallBtnClass}
@@ -201,23 +267,15 @@ export function SortConfigPopover({ configKey, sort, builtinColumns, columnLabel
                       <button
                         type="button"
                         className={smallBtnClass}
-                        disabled={index === 0}
-                        onClick={() => setSortDraft((prev) => swap(prev, index, index - 1))}
-                      >
-                        {t('tbl.tb.sort.first')}
-                      </button>
-                      <button
-                        type="button"
-                        className={smallBtnClass}
                         onClick={() => setSortDraft((prev) => prev.filter((s) => s.key !== rule.key))}
                       >
                         {t('tbl.tb.sort.remove')}
                       </button>
                     </span>
-                  </div>
-                </li>
-              ))}
-            </ol>
+                  </SortableRow>
+                ))
+              }
+            </SortableList>
           )}
           <label className="flex items-center justify-between gap-2 text-[13px]">
             <span>{t('tbl.tb.sort.add')}</span>

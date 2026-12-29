@@ -156,22 +156,31 @@ test.describe.serial('Project settings status deletion & collapsed disabled rows
       await expect(enabledRows.nth(0).getByLabel('状态名')).toHaveValue('未开始');
       await expect(enabledRows.nth(1).getByLabel('状态名')).toHaveValue('进行中');
       await expect(enabledRows.nth(2).getByLabel('状态名')).toHaveValue('已完成');
-      await expect(enabledRows.nth(0).getByRole('button', { name: '上移', exact: true })).toBeDisabled();
+      await expect(statusSection.getByRole('button', { name: '上移', exact: true })).toHaveCount(0);
+      await expect(statusSection.getByRole('button', { name: '下移', exact: true })).toHaveCount(0);
 
-      // Clicking 上移 on 进行中 skips collapsed 停用占位 and immediately swaps with 未开始
-      await enabledRows.nth(1).getByRole('button', { name: '上移', exact: true }).click();
+      // Dragging 进行中 above 未开始 skips collapsed 停用占位 and immediately swaps with 未开始
+      const doingHandle = statusSection.getByRole('button', { name: '拖动排序 进行中', exact: true });
+      const todoHandle = statusSection.getByRole('button', { name: '拖动排序 未开始', exact: true });
+      await doingHandle.scrollIntoViewIfNeeded();
+      const fromBox = (await doingHandle.boundingBox())!;
+      const toBox = (await todoHandle.boundingBox())!;
+      await page.mouse.move(fromBox.x + fromBox.width / 2, fromBox.y + fromBox.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(fromBox.x + fromBox.width / 2, fromBox.y + fromBox.height / 2 - 8, { steps: 2 });
+      await page.mouse.move(toBox.x + toBox.width / 2, toBox.y + toBox.height / 2, { steps: 12 });
+      await page.mouse.up();
       await expect(enabledRows.nth(0).getByLabel('状态名')).toHaveValue('进行中');
       await expect(enabledRows.nth(1).getByLabel('状态名')).toHaveValue('未开始');
 
-      // Switch type filter to 缺陷 -> collapsed count updates to 1 and reorder buttons are disabled
+      // Switch type filter to 缺陷 -> collapsed count updates to 1 and drag handles are disabled
       const filterNav = statusSection.getByRole('navigation', { name: '按类型查看状态' });
       await filterNav.getByRole('link', { name: '缺陷', exact: true }).click();
       await page.waitForURL(/statusType=defect/);
       const defectDisabledToggle = statusSection.getByRole('button', { name: /已停用状态（1）/ });
       await expect(defectDisabledToggle).toBeVisible();
       await expect(defectDisabledToggle).toHaveAttribute('aria-expanded', 'false');
-      await expect(enabledRows.nth(1).getByRole('button', { name: '上移', exact: true })).toBeDisabled();
-      await expect(enabledRows.nth(1).getByRole('button', { name: '下移', exact: true })).toBeDisabled();
+      await expect(enabledRows.nth(1).getByRole('button', { name: /^拖动排序 / })).toBeDisabled();
 
       // Switch back to 全部 and expand disabled list
       await filterNav.getByRole('link', { name: '全部', exact: true }).click();
@@ -184,7 +193,7 @@ test.describe.serial('Project settings status deletion & collapsed disabled rows
       for (let i = 0; i < 2; i += 1) {
         await expect(disabledRows.nth(i).getByRole('button', { name: '启用状态', exact: true })).toBeVisible();
         await expect(disabledRows.nth(i).getByRole('button', { name: '删除', exact: true })).toBeVisible();
-        await expect(disabledRows.nth(i).getByRole('button', { name: '上移', exact: true })).toHaveCount(0);
+        await expect(disabledRows.nth(i).getByRole('button', { name: /^拖动排序 / })).toHaveCount(0);
       }
     } finally {
       await ctx.close();

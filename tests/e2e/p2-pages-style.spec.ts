@@ -547,26 +547,35 @@ test.describe.serial('P2 app pages style unification', () => {
       const firstNameBefore = await statusRows.nth(0).getByLabel('状态名').inputValue();
       const secondNameBefore = await statusRows.nth(1).getByLabel('状态名').inputValue();
 
-      // Move second status up -> swaps first and second without jumping scroll or focus to top
-      const moveUpBtn = statusRows.nth(1).getByRole('button', { name: '上移', exact: true });
-      await moveUpBtn.scrollIntoViewIfNeeded();
+      // Drag second status up via keyboard -> swaps first and second without jumping scroll or focus to top
+      const dragSecondHandle = () =>
+        statusCard.getByRole('button', { name: `拖动排序 ${secondNameBefore}`, exact: true });
+      await dragSecondHandle().scrollIntoViewIfNeeded();
       const scrollBeforeMoveUp = await getScrollTop();
       expect(scrollBeforeMoveUp).toBeGreaterThan(200);
-      await moveUpBtn.click();
+      await dragSecondHandle().focus();
+      await page.keyboard.press('Space');
+      await expect(statusRows.nth(1)).toHaveAttribute('data-dragging', 'true');
+      await page.keyboard.press('ArrowUp');
+      await expect(statusRows.nth(0)).toHaveAttribute('data-drop-position', 'before');
+      await page.keyboard.press('Space');
       await expect(statusRows.nth(0).getByLabel('状态名')).toHaveValue(secondNameBefore);
       await expect(statusRows.nth(1).getByLabel('状态名')).toHaveValue(firstNameBefore);
+      await expect(dragSecondHandle()).toBeFocused();
       expect(Math.abs((await getScrollTop()) - scrollBeforeMoveUp)).toBeLessThanOrEqual(24);
-      await expect(statusRows.nth(0).getByRole('button', { name: '下移', exact: true })).toBeFocused();
 
-      // Move it back down -> restores original order without jumping scroll or focus to top
-      const moveDownBtn = statusRows.nth(0).getByRole('button', { name: '下移', exact: true });
-      await moveDownBtn.scrollIntoViewIfNeeded();
+      // Drag it back down via keyboard -> restores original order without jumping scroll or focus to top
+      await dragSecondHandle().scrollIntoViewIfNeeded();
       const scrollBeforeMoveDown = await getScrollTop();
-      await moveDownBtn.click();
+      await page.keyboard.press('Space');
+      await expect(statusRows.nth(0)).toHaveAttribute('data-dragging', 'true');
+      await page.keyboard.press('ArrowDown');
+      await expect(statusRows.nth(1)).toHaveAttribute('data-drop-position', 'after');
+      await page.keyboard.press('Space');
       await expect(statusRows.nth(0).getByLabel('状态名')).toHaveValue(firstNameBefore);
       await expect(statusRows.nth(1).getByLabel('状态名')).toHaveValue(secondNameBefore);
+      await expect(dragSecondHandle()).toBeFocused();
       expect(Math.abs((await getScrollTop()) - scrollBeforeMoveDown)).toBeLessThanOrEqual(24);
-      await expect(statusRows.nth(1).getByRole('button', { name: '下移', exact: true })).toBeFocused();
 
       // Adding a non-existent login stays in place inside #settings-members with inline alert (no 404 or scroll jump)
       const memberCard = page.locator('#settings-members');

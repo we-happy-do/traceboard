@@ -27,6 +27,13 @@ export const columnCount =
   'board-column-count inline-flex h-[18px] min-w-5 shrink-0 items-center justify-center rounded-full border border-border bg-card px-1.5 text-[12px] font-semibold text-muted-foreground tabular-nums';
 export const colMenuTrigger =
   'inline-flex size-6 cursor-pointer items-center justify-center rounded-[var(--ws-radius-sm)] border border-transparent bg-transparent p-0 text-[14px] leading-none text-[var(--ws-text-secondary)] hover:border-border hover:bg-card hover:text-foreground aria-expanded:border-border aria-expanded:bg-card aria-expanded:text-foreground';
+export const colDragHandle =
+  'board-col-drag inline-flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-[var(--ws-radius-sm)] border border-transparent bg-transparent p-0 text-muted-foreground transition-colors hover:border-border hover:bg-card hover:text-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-tint active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40';
+export const columnDragging =
+  'board-column-dragging border-dashed border-[var(--ws-border-strong)] bg-[var(--ws-surface-subtle)] opacity-45';
+export const columnOverlay =
+  'board-column-overlay pointer-events-none flex min-w-[14rem] max-w-[20rem] cursor-grabbing items-center justify-between gap-2 rounded-[var(--ws-radius-md)] border border-primary bg-card px-3 py-2.5 text-foreground shadow-md';
+export const columnDropIndicator = 'pointer-events-none absolute inset-y-1 z-20 w-[3px] rounded-full bg-primary';
 export const columnGhostBtn =
   'flex w-full cursor-pointer items-center justify-center rounded-[var(--ws-radius-md)] border border-transparent bg-transparent p-2.5 text-[13px] font-medium text-[var(--ws-text-secondary)] transition-[border-color,background-color,color] duration-150 ease-in-out hover:border-primary hover:bg-accent hover:text-primary';
 
