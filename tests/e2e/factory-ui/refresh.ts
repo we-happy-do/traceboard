@@ -2,9 +2,9 @@ import { expect, type Page, type Request, type Route } from '@playwright/test';
 import { appliedKeys, applyLayout, assertGrid, assertValues, button, seedLayout } from './layout';
 import type { SceneHandler } from './scenes';
 
-type Box = { key: string; left: number; right: number; width: number; pinned: boolean };
+type Box = { key: string; left: number; right: number; width: number; pinned: boolean; visible: boolean };
 export type Grid = { head: Box[]; rows: Box[][] };
-type Frame = { tables: Grid[]; clear: boolean; visible: boolean };
+type Frame = { tables: Grid[]; clear: boolean | null; visible: boolean };
 declare global {
   interface Window {
     factoryFrames: Frame[];
@@ -23,33 +23,32 @@ export function sample(win: Window = window): Frame {
     ].map((row) => {
       if (!row) return [];
       const cells = Array.from(row.querySelectorAll<HTMLElement>('[data-col-key]'));
-      if (
-        !cells.some((cell) => {
-          if (!cell.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
-          let { left, right, top, bottom } = cell.getBoundingClientRect();
-          for (let node = cell.parentElement; node; node = node.parentElement) {
-            const style = win.getComputedStyle(node);
-            const rect = node.getBoundingClientRect();
-            if (style.overflowX !== 'visible') {
-              left = Math.max(left, rect.left + node.clientLeft);
-              right = Math.min(right, rect.left + node.clientLeft + node.clientWidth);
-            }
-            if (style.overflowY !== 'visible') {
-              top = Math.max(top, rect.top + node.clientTop);
-              bottom = Math.min(bottom, rect.top + node.clientTop + node.clientHeight);
-            }
+      const visibility = cells.map((cell) => {
+        if (!cell.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+        let { left, right, top, bottom } = cell.getBoundingClientRect();
+        for (let node = cell.parentElement; node; node = node.parentElement) {
+          const style = win.getComputedStyle(node);
+          const rect = node.getBoundingClientRect();
+          if (style.overflowX !== 'visible') {
+            left = Math.max(left, rect.left + node.clientLeft);
+            right = Math.min(right, rect.left + node.clientLeft + node.clientWidth);
           }
-          return (
-            Math.max(left, 0) < Math.min(right, win.innerWidth) && Math.max(top, 0) < Math.min(bottom, win.innerHeight)
-          );
-        })
-      )
-        return [];
+          if (style.overflowY !== 'visible') {
+            top = Math.max(top, rect.top + node.clientTop);
+            bottom = Math.min(bottom, rect.top + node.clientTop + node.clientHeight);
+          }
+        }
+        return (
+          Math.max(left, 0) < Math.min(right, win.innerWidth) && Math.max(top, 0) < Math.min(bottom, win.innerHeight)
+        );
+      });
+      if (!visibility.some(Boolean)) return [];
       visible = true;
-      return cells.map((cell) => {
+      return cells.map((cell, i) => {
         const { left, right, width } = cell.getBoundingClientRect();
         return {
           key: cell.dataset.colKey!,
+          visible: visibility[i],
           left,
           right,
           width,
@@ -59,16 +58,23 @@ export function sample(win: Window = window): Frame {
     });
     tables.push({ head: head ?? [], rows });
   }
-  const clear = ['header h1', '.ws-toolbar[role="toolbar"]', '[aria-busy="true"].flex-1'].every((selector) => {
-    const el = document.querySelector(selector);
-    if (!el?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
-    const { left, top, width, height } = el.getBoundingClientRect();
-    return (
-      width > 0 &&
-      height > 0 &&
-      [0.25, 0.5, 0.75].every((x) => el.contains(document.elementFromPoint(left + width * x, top + height / 2)))
-    );
-  });
+  const regions = ['header h1', '.ws-toolbar[role="toolbar"]', '[aria-busy="true"].flex-1'].map((selector) =>
+    document.querySelector(selector),
+  );
+  const clear = regions.some((el) => {
+    const rect = el?.getBoundingClientRect();
+    return !rect || !rect.width || !rect.height;
+  })
+    ? null
+    : regions.every((el) => {
+        if (!el?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+        const { left, top, width, height } = el.getBoundingClientRect();
+        return (
+          width > 0 &&
+          height > 0 &&
+          [0.25, 0.5, 0.75].every((x) => el.contains(document.elementFromPoint(left + width * x, top + height / 2)))
+        );
+      });
   return { tables, clear, visible };
 }
 
@@ -89,7 +95,7 @@ function compare(actual: Box[], expected: Box[]) {
   if (actual.length !== expected.length) throw Error('列数变化');
   for (const [i, box] of actual.entries()) {
     const ref = expected[i];
-    if (box.key !== ref.key || box.pinned !== ref.pinned || !(box.width > 0))
+    if (box.visible !== ref.visible || box.key !== ref.key || box.pinned !== ref.pinned || !(box.width > 0))
       throw Error('列序、可见性或冻结异常 ' + box.key);
     for (const edge of ['left', 'right', 'width'] as const)
       if (Math.abs(box[edge] - ref[edge]) > 1) throw Error([box.key, edge, box[edge], ref[edge]].join(' '));
@@ -97,7 +103,11 @@ function compare(actual: Box[], expected: Box[]) {
 }
 
 export function assertFrames(expected: Grid[], pending: Frame[] | null, frames: Frame[], interactive: number) {
-  if (pending && (pending.length < 3 || pending.some((f) => f.visible || !f.clear)))
+  const first = pending?.findIndex((f) => f.clear !== null) ?? -1;
+  if (
+    pending &&
+    (first < 0 || pending.length - first < 3 || pending.some((f, i) => f.visible || (i >= first && !f.clear)))
+  )
     throw Error('脚本挂起时列可见、页面遮挡或采样不足');
   if (!expected.length || frames.length - interactive < 5) throw Error('交互后采样不足');
   const seen = new Set<string>();
@@ -296,15 +306,11 @@ async function reload(
       await expect(page.locator('header h1')).toBeVisible();
       await expect(page.getByRole('toolbar').first()).toBeVisible();
       await expect(page.locator('[aria-busy="true"].flex-1')).toBeVisible();
-      const start = await page.evaluate(async () => {
-        const start = window.factoryFrames.length;
+      await page.evaluate(async () => {
         for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
-        return start;
       });
       if (id === 'pending') image = await shot();
-      const blocked = await page.evaluate(() => window.factoryFrames.slice());
-      expect(blocked.some((f) => f.visible)).toBe(false);
-      pending = blocked.slice(start);
+      pending = await page.evaluate(() => window.factoryFrames.slice());
       gate.resolve();
     }
     const interactive = await waitForInteraction(page, delayed);

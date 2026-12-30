@@ -123,7 +123,6 @@ it.each([
   '中断',
   '丢槽',
   '多槽',
-  '逆序',
   '重放',
   '尺寸',
   '签名',
@@ -148,7 +147,6 @@ it.each([
   await expect(
     runCapture(a, async ([first, second, third, fourth], emit) => {
       if (mode === '同名') writeFileSync(file, small);
-      if (mode === '逆序') emit(second, large);
       const bad: Record<string, () => Buffer> = {
         尺寸: () => large,
         签名: () => Buffer.alloc(20),
@@ -256,4 +254,37 @@ it('最终校验后替换临时名，禁止发布替换物，保留外来文件'
   } finally {
     race.beforeLink = undefined;
   }
+});
+
+it('最终链接期间替换截图时撤销本轮清单并保留外来图', async () => {
+  const { a, out, capture } = fixture();
+  const path = join(out, 'applied-1280x800.png');
+  race.beforeLink = () => writeFileSync(path, large);
+  try {
+    await expect(
+      runCapture(a, async ([first, second], emit) => {
+        emit(first, small);
+        emit(second, large);
+      }),
+    ).rejects.toThrow();
+    expect(existsSync(capture)).toBe(false);
+    expect(readFileSync(path).equals(large)).toBe(true);
+  } finally {
+    race.beforeLink = undefined;
+  }
+});
+
+it('拒绝同视口不同场景逆序交付', async () => {
+  const { a, capture } = fixture([items[0], items[2]]);
+  const other = png(1280, 800, Buffer.alloc(3841 * 800, 1));
+  const wide = png(1920, 1080, Buffer.alloc(5761 * 1080, 1));
+  await expect(
+    runCapture(a, async ([first, second, third, fourth], emit) => {
+      emit(third, other);
+      emit(second, large);
+      emit(first, small);
+      emit(fourth, wide);
+    }),
+  ).rejects.toThrow('意外槽位');
+  expect(existsSync(capture)).toBe(false);
 });

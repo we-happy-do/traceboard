@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { parseRequest, type RequestV1 } from '../../scripts/factory-ui/request';
 import { planRequest, planDigest } from '../../scripts/factory-ui/plan';
 import items from '../fixtures/factory-ui-items.json';
@@ -213,7 +213,7 @@ it('列宽与挂起场景均注册到浏览器执行器', async () => {
 
 it('刷新逐帧拒绝默认列闪现、遮罩、跳变、消失和帧数不足', async () => {
   const { assertFrames } = await import('../e2e/factory-ui/refresh');
-  const cell = { key: 'title', left: 0, right: 300, width: 300, pinned: true };
+  const cell = { key: 'title', left: 0, right: 300, width: 300, pinned: true, visible: true };
   const grid = { head: [cell], rows: [[cell]] };
   const ready = { tables: [grid], clear: false, visible: true };
   const busy = { tables: [], clear: true, visible: false };
@@ -237,7 +237,7 @@ it('冻结标题时标题移至编号之前，保留其他列顺序', async () =
 
 it('普通硬刷新须请求脚本，裸地址返回单独检查水合错误和首帧', async () => {
   const { assertNavigation } = await import('../e2e/factory-ui/refresh');
-  const cell = { key: 'title', left: 10, right: 310, width: 300, pinned: true };
+  const cell = { key: 'title', left: 10, right: 310, width: 300, pinned: true, visible: true };
   const grid = { head: [cell], rows: [[cell]] };
   const ready = { tables: [grid], clear: false, visible: true };
   const frames = Array(5).fill(ready);
@@ -333,4 +333,74 @@ it('关键文本中点可见但左右被遮挡时拒绝取证', async () => {
   expect(clearText(el as unknown as HTMLElement)).toBe(false);
   el.ownerDocument.elementFromPoint = () => true;
   expect(clearText(el as unknown as HTMLElement)).toBe(true);
+});
+
+it('逐帧检查单列闪烁，同时允许基线中视口外的列', async () => {
+  const { sample, assertFrames } = await import('../e2e/factory-ui/refresh');
+  let hidden = false;
+  const cells = ['title', 'status', 'priority'].map((colKey, i) => ({
+    dataset: { colKey },
+    checkVisibility: () => i !== 1 || !hidden,
+    getBoundingClientRect: () => ({ left: i * 100, right: i * 100 + 100, width: 100, top: 20, bottom: 40 }),
+  }));
+  const table = { querySelector: () => ({ querySelectorAll: () => cells }), querySelectorAll: () => [] };
+  const win = {
+    innerWidth: 200,
+    innerHeight: 800,
+    document: { querySelectorAll: () => [table], querySelector: () => null },
+    getComputedStyle: () => ({}),
+  } as unknown as Window;
+  const ready = sample(win);
+  const frames = Array(5).fill(ready);
+  expect(() => assertFrames(ready.tables, null, frames, 0)).not.toThrow();
+  hidden = true;
+  expect(() => assertFrames(ready.tables, null, [sample(win), ...frames], 1)).toThrow(/可见性/);
+});
+
+it('挂起前无布局帧可跳过，布局首帧的遮罩不能跳过', async () => {
+  const { assertFrames, sample } = await import('../e2e/factory-ui/refresh');
+  const pending = { tables: [], visible: false, clear: true };
+  const before = sample({ document: { querySelectorAll: () => [], querySelector: () => null } } as unknown as Window);
+  const ready = {
+    tables: [{ head: [{ key: 'title', width: 100, left: 0, right: 100, pinned: false, visible: true }], rows: [] }],
+    visible: true,
+    clear: false,
+  };
+  const check = (first: typeof before) =>
+    assertFrames(ready.tables, [before, first, pending, pending, pending], Array(5).fill(ready), 0);
+  expect(() => check(pending)).not.toThrow();
+  expect(() => check({ ...pending, clear: false })).toThrow(/遮挡/);
+});
+
+it('排序场景让普通任务与紧急排查的状态顺序和优先级顺序相反', async () => {
+  const statuses: Record<string, string> = { 普通: 'todo' };
+  const stop = Error('造数完成');
+  vi.doMock('../e2e/factory-ui/layout', () => ({
+    seedLayout: async () => ({ project: { id: 'p' }, key: 'cf:1', rows: [{ title: '普通', statusId: 'todo' }] }),
+    applyLayout: async () => {
+      throw stop;
+    },
+  }));
+  vi.doMock('../../src/server/work-items/commands', () => ({
+    editItem: async (...args: unknown[]) => {
+      statuses.普通 = (args[4] as { statusId?: string }).statusId ?? statuses.普通;
+    },
+    createItem: async (_actor: unknown, _project: unknown, item: { title: string; statusId: string }) => {
+      statuses[item.title] = item.statusId;
+      return item;
+    },
+  }));
+  try {
+    vi.resetModules();
+    const { interactionsScene } = await import('../e2e/factory-ui/interactions');
+    const ctx = { getStatuses: async () => [{ category: 'started', id: 'doing' }] };
+    await expect(interactionsScene(ctx as never, {} as never, 'sorted', async () => Buffer.alloc(0))).rejects.toBe(
+      stop,
+    );
+    expect(statuses).toEqual({ 普通: 'doing', 紧急排查: 'todo', 紧急复核: 'doing' });
+  } finally {
+    vi.doUnmock('../e2e/factory-ui/layout');
+    vi.doUnmock('../../src/server/work-items/commands');
+    vi.resetModules();
+  }
 });

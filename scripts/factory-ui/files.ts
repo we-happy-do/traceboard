@@ -162,6 +162,7 @@ export function publishCapture(out: number, data: Buffer, check: (temp: string) 
         });
         if (!owned(temp, artifact.stamp)) throw Error('临时文件变化');
         unlinkSync(temp);
+        check('capture.json');
         if (!owned(final, artifact.stamp) || lstatSync(final).nlink !== 1) throw Error('清单链接异常');
         fsyncSync(out);
       } catch (error) {

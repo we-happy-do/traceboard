@@ -138,8 +138,12 @@ export const interactionsScene: SceneHandler = async (ctx, page, id, shot) => {
     url,
   } = await seedLayout(ctx, page, id);
   const date = (days: number) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
-  await editItem(ctx.actor, project.id, normal.id, normal.version, { startDate: date(0), dueDate: date(1) });
   const doing = (await ctx.getStatuses(project.id)).find((s) => s.category === 'started')!;
+  await editItem(ctx.actor, project.id, normal.id, normal.version, {
+    ...(id === 'sorted' ? { statusId: doing.id } : {}),
+    startDate: date(0),
+    dueDate: date(1),
+  });
   const addUrgent = (title: string, statusId: string) =>
     createItem(ctx.actor, project.id, {
       title,

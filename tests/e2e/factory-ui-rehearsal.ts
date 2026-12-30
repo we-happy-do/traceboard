@@ -192,6 +192,11 @@ async function rehearse() {
       process.env.PLAYWRIGHT_BROWSERS_PATH ||
       join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'ms-playwright'),
   };
+  const controller = new AbortController();
+  const { signal } = controller;
+  const cancel = () => controller.abort();
+  process.on('SIGINT', cancel);
+  process.on('SIGTERM', cancel);
   const git = (cwd: string, ...args: string[]) =>
     execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: 'pipe', maxBuffer: 32 << 20 }).replace(/\n$/, '');
   let record = 0;
@@ -249,25 +254,45 @@ async function rehearse() {
       mode: '计划使用真实浏览器，模拟请求、补拍与异常。逐帧、水合、导航、存储和 CSV 由旧版 E2E 另验。仅以各步骤结果为准，人工审核未执行。',
     });
     const ci = ['ci', '--include=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline'];
-    function npm(cwd: string, args: string[], extra: Partial<NodeJS.ProcessEnv> = {}) {
+    async function npm(cwd: string, args: string[], extra: Partial<NodeJS.ProcessEnv> = {}) {
       step = (cwd === tool ? '工具' : '独立旧版') + ' npm ' + args.join(' ');
       const start = Date.now();
-      const result = spawnSync('npm', args, { cwd, env: { ...env, ...extra }, encoding: 'utf8', maxBuffer: 32 << 20 });
-      const log = diagnostics([result.stdout, result.stderr, result.error?.message].join('\n'));
+      signal.throwIfAborted();
+      const child = spawn('npm', args, { cwd, env: { ...env, ...extra }, detached: true });
+      const stop = () => {
+        if (child.pid)
+          try {
+            process.kill(-child.pid, 'SIGTERM');
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error;
+          }
+      };
+      signal.addEventListener('abort', stop);
+      let output = '';
+      const collect = (data: string) => {
+        if (output.length <= 32 << 20) output += data;
+        if (output.length > 32 << 20) stop();
+      };
+      child.stdout.setEncoding('utf8').on('data', collect);
+      child.stderr.setEncoding('utf8').on('data', collect);
+      const [status, exitSignal] = await once(child, 'close').finally(() => signal.removeEventListener('abort', stop));
+      signal.throwIfAborted();
+      assert(output.length <= 32 << 20);
+      const log = diagnostics(output);
       const logFile = args[1] === 'test:e2e' ? 'table-layout.log.json' : undefined;
       if (logFile) writeFileSync(join(out, logFile), JSON.stringify(log, null, 2), { flag: 'wx' });
       report({
         step,
         command: ['npm', ...args],
-        code: result.status,
-        signal: result.signal,
+        code: status,
+        signal: exitSignal,
         ms: Date.now() - start,
         logFile,
         log,
       });
-      assert.equal(result.status, 0);
+      assert.equal(status, 0);
     }
-    npm(tool, ci);
+    await npm(tool, ci);
     const run_id = randomUUID();
     let cycle = 0;
     function request(scopeItems: typeof items, previous?: Plan, gap = false): RequestV1 {
@@ -302,6 +327,7 @@ async function rehearse() {
       };
     }
     async function execute(r: RequestV1, mode: 'capture' | 'wait' | 'interrupt' | 'unknown' | 'invalid') {
+      signal.throwIfAborted();
       step = '定向采集 ' + mode + ' cycle-' + r.cycle + '-a' + r.attempt;
       const file = join(dirname(r.output_dir), 'request.json');
       writeFileSync(file, JSON.stringify(r), { flag: 'wx' });
@@ -312,6 +338,8 @@ async function rehearse() {
         cwd: target,
         env: { ...env, FACTORY_UI_REQUEST: file },
       });
+      const stop = () => child.kill('SIGTERM');
+      signal.addEventListener('abort', stop);
       let stdout = '',
         stderr = '',
         changed = false,
@@ -333,10 +361,12 @@ async function rehearse() {
               if (!interrupted && existsSync(join(r.output_dir, 'plan.json'))) interrupted = child.kill('SIGTERM');
             }, 20)
           : undefined;
-      const [code, signal] = await once(child, 'close').finally(() => {
+      const [code, childSignal] = await once(child, 'close').finally(() => {
+        signal.removeEventListener('abort', stop);
         clearInterval(poll);
         if (fd !== undefined && !changed) closeSync(fd);
       });
+      signal.throwIfAborted();
       const evidence = 'cycle-' + r.cycle + '-a' + r.attempt;
       mkdirSync(join(out, evidence));
       for (const name of readdirSync(r.output_dir)) {
@@ -369,7 +399,7 @@ async function rehearse() {
         command: 'bash <tool>/scripts/factory-ui.sh',
         mode,
         code,
-        signal,
+        signal: childSignal,
         ms: Date.now() - start,
         evidence,
         criteria: r.criteria,
@@ -460,13 +490,13 @@ async function rehearse() {
     }
     step = '检出独立旧版测试副本';
     git(repo, 'worktree', 'add', '--detach', legacy, head);
-    npm(legacy, ci);
-    npm(legacy, ['run', 'build']);
+    await npm(legacy, ci);
+    await npm(legacy, ['run', 'build']);
     const db = /^TEST_DATABASE_URL=([^\r\n]+)$/m.exec(readFileSync(join(legacy, '.env.example'), 'utf8'))?.[1];
     assert(db && /^postgres(?:ql)?:\/\/kanban_test(?::[^@/?#\s]*)?@127\.0\.0\.1:55433\/kanban_test$/.test(db));
     const test = { NODE_ENV: 'test' as const, TEST_WEB_MODE: 'prod', TEST_DATABASE_URL: db };
-    npm(legacy, ['run', 'test:e2e', '--', 'tests/e2e/table-layout.spec.ts'], test);
-    npm(legacy, ['run', 'verify:evidence', '--', '--screenshots-only', '--routes', '03-project-table'], test);
+    await npm(legacy, ['run', 'test:e2e', '--', 'tests/e2e/table-layout.spec.ts'], test);
+    await npm(legacy, ['run', 'verify:evidence', '--', '--screenshots-only', '--routes', '03-project-table'], test);
     step = '核对手动路由、双视口、axe 与溢出';
     const summary = readFileSync(join(manual, 'summary.md'), 'utf8');
     assert(summary.includes('# 验证摘要（通过）'));
@@ -507,6 +537,8 @@ async function rehearse() {
     });
     throw error;
   } finally {
+    process.off('SIGINT', cancel);
+    process.off('SIGTERM', cancel);
     rmSync(temp, { recursive: true, force: true });
   }
 }

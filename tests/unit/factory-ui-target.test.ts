@@ -1,5 +1,15 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, symlinkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  readdirSync,
+  symlinkSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -196,7 +206,7 @@ it('副本 worker 仅收到槽位，返回 Buffer 后异常退出仍中止并清
   expect(existsSync(copy)).toBe(false);
 });
 
-it('入口收到 TERM 后关闭独立进程组服务并清理副本与公共锁', async () => {
+it.each(['TERM', 'KILL', '卡死'])('入口 %s 后关闭独立进程组服务并清理副本与公共锁', async (mode) => {
   const { a, tool } = setup();
   const {
     targetRoot,
@@ -254,7 +264,7 @@ it('入口收到 TERM 后关闭独立进程组服务并清理副本与公共锁'
  import {once} from 'node:events'
  import {writeFileSync} from 'node:fs'
  export async function createE2eContext(){
- const server=spawn('sleep',['4'],{detached:true,stdio:'ignore'})
+ const server=spawn('sleep',['12'],{detached:true,stdio:'ignore',cwd:'.next/standalone'})
  const stopped=once(server,'exit')
  process.once('SIGTERM',()=>writeFileSync(${JSON.stringify(ready + '.term')},'TERM'))
  writeFileSync(${JSON.stringify(ready)},JSON.stringify([server.pid,process.pid,process.cwd()]))
@@ -262,7 +272,7 @@ it('入口收到 TERM 后关闭独立进程组服务并清理副本与公共锁'
  return {close:async()=>{server.kill();const [,signal]=await stopped;writeFileSync(${JSON.stringify(ready + '.closed')},String(signal))}}
  }
 MOCK
- echo 'exports.chromium={launch:async()=>{await new Promise(r=>setTimeout(r,400));return {close:async()=>{}}}}' > node_modules/@playwright/test/index.js
+ echo 'exports.chromium={launch:async()=>{await new Promise(r=>setTimeout(r,${mode === '卡死' ? 10000 : 400}));return {close:async()=>{}}}}' > node_modules/@playwright/test/index.js
  `,
   );
   writeFileSync(
@@ -284,10 +294,11 @@ MOCK
     }
     expect(existsSync(ready), logs).toBe(true);
     const [server, worker, copy] = JSON.parse(readFileSync(ready, 'utf8'));
-    entry.kill('SIGTERM');
+    if (mode === 'KILL') process.kill(worker, 'SIGKILL');
+    else entry.kill('SIGTERM');
     expect(await done).not.toBe(0);
-    expect(existsSync(ready + '.term')).toBe(true);
-    expect(readFileSync(ready + '.closed', 'utf8')).toBe('SIGTERM');
+    if (mode === 'TERM') expect(existsSync(ready + '.term')).toBe(true);
+    if (mode === 'TERM') expect(readFileSync(ready + '.closed', 'utf8')).toBe('SIGTERM');
     for (const pid of [worker, server]) expect(() => process.kill(pid, 0)).toThrow();
     expect(existsSync(copy)).toBe(false);
     expect(existsSync(join(commonDir, 'test-runtime.lock.holder'))).toBe(false);
@@ -296,4 +307,88 @@ MOCK
     if (entry.exitCode === null) entry.kill('SIGTERM');
     await done;
   }
+});
+
+it.each([false, true])('取消数据库等待后不重建 schema（取锁结果 %s）', async (acquired) => {
+  const { a, tool, binary } = setup();
+  const setupDb = readFileSync('tests/support/setup-db.ts', 'utf8');
+  const data = Buffer.from('TEST_DATABASE_URL=' + db);
+  const blob = Buffer.from(setupDb);
+  binary(
+    'git',
+    `if [[ "$1" == ls-tree ]]; then printf '100644 blob %s\\t.env.example\\000100644 blob %s\\ttests/support/setup-db.ts\\0' '${a.tree}' '${a.tree}';else
+ printf '%s blob %s\\n' '${a.tree}' '${data.length}'
+ echo '${data.toString('base64')}'|base64 -d
+ printf '\\n%s blob %s\\n' '${a.tree}' '${blob.length}'
+ echo '${blob.toString('base64')}'|base64 -d
+ echo
+ fi`,
+  );
+  const { targetProducer } = await import('../../scripts/factory-ui/target');
+  await targetProducer(a, tool, async (cwd) => {
+    const source = readFileSync(join(cwd, 'tests/support/setup-db.ts'), 'utf8');
+    const queries: string[] = [];
+    const state = { env: {}, exitCode: 0 };
+    class Client {
+      async connect() {}
+      async query(sql: string) {
+        queries.push(sql);
+        if (sql.includes('current_database')) return { rows: [{ db: 'kanban_test', role: 'kanban_test' }] };
+        state.exitCode = 1;
+        return { rows: [{ acquired }] };
+      }
+      async end() {
+        queries.push('end');
+      }
+    }
+    const { stripTypeScriptTypes } = await import('node:module');
+    const fn = new Function(
+      'Client',
+      'process',
+      'testDatabaseUrl',
+      stripTypeScriptTypes(
+        source.slice(source.indexOf('export async function withTestDatabase')).replace('export ', ''),
+      ) + ';return withTestDatabase',
+    );
+    await expect(fn(Client, state, () => db)()).rejects.toThrow();
+    expect(queries.some((q) => q.includes('drop schema'))).toBe(false);
+    expect(queries.at(-1)).toBe('end');
+  })([slot], vi.fn());
+});
+
+it('中止整场演练会等待子进程退出并清理临时克隆', async () => {
+  const { a, binary } = setup();
+  const root = a.targetRoot;
+  const out = join(root, 'results');
+  mkdirSync(out);
+  writeFileSync(join(a.commonDir, 'test-runtime.lock'), '');
+  binary('flock', 'exit 1');
+  binary(
+    'git',
+    `case "$1" in
+ rev-parse) if [[ "$*" == *common-dir* ]]; then echo "${a.commonDir}";elif [[ "$PWD" == *"/target" ]];then echo '${a.request.head_sha}';else echo '${a.tree}';fi;;
+ clone) mkdir "$6";;
+ worktree) mkdir "$4"; echo '{"scripts":{}}' > "$4/package.json";;
+ esac`,
+  );
+  binary(
+    'npm',
+    `trap 'touch "${root}/stopped"; exit 1' TERM
+ touch "${root}/ready"
+ for ((i=0;i<60;i++)); do sleep 0.05;done
+ exit 1`,
+  );
+  const child = spawn(
+    process.execPath,
+    ['--import', 'tsx', 'tests/e2e/factory-ui-rehearsal.ts', '--target-sha', a.request.head_sha, '--out', out],
+    { env: { ...process.env, TMPDIR: root, TEAM_KANBAN_TEST_LOCK_HELD: '1' } },
+  );
+  const done = new Promise((resolve) => child.once('close', resolve));
+  for (let i = 0; i < 100 && !existsSync(join(root, 'ready')) && child.exitCode === null; i++)
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  child.kill('SIGTERM');
+  expect(await done).not.toBe(0);
+  expect(existsSync(join(root, 'ready'))).toBe(true);
+  expect(existsSync(join(root, 'stopped'))).toBe(true);
+  expect(readdirSync(root).filter((name) => name.startsWith('traceboard-rehearsal-'))).toEqual([]);
 });
