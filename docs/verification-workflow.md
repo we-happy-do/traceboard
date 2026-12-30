@@ -102,3 +102,58 @@
 | **状态机模糊测试**    | `FUZZ_RUNS=12 npm run test:integration -- tests/integration/stateful-model.property.test.ts` | 有状态随机命令序列检验，失败输出 `FUZZ_SEED` 复现命令                                                                                                                                       |
 | **原生变异测试**      | `npm run test:mutate -- -m <file>`                                                           | 对高危纯逻辑文件按需运行原生 StrykerJS（默认仅跑 `tests/unit`；若遇顶层静态变异体误报可按需加 `--ignoreStatic`）                                                                            |
 | **汇总与双视口截图**  | `npm run verify:evidence -- [--skip-screenshots] [--screenshots-only] [--routes <slugs>]`    | 产出简明 `test-results/evidence/summary.md` 与 `1920×1080` / `1280×800` 双桌面视口截图（覆盖业务页面、批量选中态和新建工作项弹窗，涉 UI 必跑，`--routes` 不可与 `--skip-screenshots` 共用） |
+
+## 6. 工厂定向 UI 取证 v1
+
+### 独立验收
+
+只在已批准的隔离环境执行。需要 Linux、可用的 `/proc/self/fd`、GNU `/usr/bin/ln -L -T`、支持硬链接的本地输出文件系统、Git、Bash、flock、fnm、Node 24、中文字体和与各锁文件匹配的 Playwright Chromium。预热工具和目标版本的 npm 缓存，停止开发服务，确认没有活跃的 `.next/dev/lock`，留足多轮生产构建和 PNG 的磁盘空间。仅选择已核对、可信、仍在本仓对象库的旧提交，须含原布局测试且无新入口。先同步 `origin/main`，从已装依赖的工具仓根目录执行。历史对象缺失时按阻塞记录，禁止换用主干。
+
+```bash
+set -euo pipefail
+: "${TARGET_SHA:?请提供已核对的旧提交完整 SHA}"
+docker compose --env-file .env.example -f compose.dev.yaml up -d --wait postgres-test
+PROOF="$(mktemp -d)"
+printf '本地证据目录 %s\n' "$PROOF"
+(
+  unset TEAM_KANBAN_TEST_LOCK_HELD TEAM_KANBAN_TEST_LOCK_FILE
+  fnm exec --using=24 -- bash scripts/with-test-lock.sh node --import tsx \
+    tests/e2e/factory-ui-rehearsal.ts --target-sha "$TARGET_SHA" --out "$PROOF"
+)
+```
+
+每次使用新空目录。原仓公共锁覆盖整场，临时克隆中的生产入口另取该克隆的公共锁。子进程只取目标示例中的测试连接，以 `kanban_test` 角色串行使用 `127.0.0.1:55433/kanban_test` 和 `pg_advisory_lock(821445)`。不要在同一仓已持锁的测试里递归运行生产入口。演练只在临时克隆检出目标，另行复制工具，模拟请求、锁等待期间变更、中断、错误身份、未知要求、旧构建和 40 张无关截图。它不访问原任务现场，不写验证印章，不注册工厂检查点，不发布图片。
+
+检查 `proof-*/report-*.json`、`cycle-*-a*/` 和 `manual/summary.md`。全量 41 项应对应 40 场景、78 图。混合补拍首轮 6 图，仅补 pending 小屏并追加 delayed 双屏，保留 5 图后共 8 图。另验单槽、仅追加和大屏单项。逐张对照报告的预期、原生尺寸和摘要，检查遮挡、挂起与放行、列序和交互结果，单独记录每图结论。场景断言与图片解码不能代替人工巡检。另一个旧版副本执行生产模式 `tests/e2e/table-layout.spec.ts` 与手动 `--screenshots-only --routes 03-project-table`，核查逐帧、水合、导航、存储、CSV 内容和行序以及手动双视口、axe 和溢出结果。禁止从 E2E 附件提图。遇到失败须记录未验步骤与缺陷，不能用变造图片或放松断言消除失败。
+
+### 固定工具版本并接入旧工作树
+
+合入后从已同步的 TraceBoard 主仓固定经审核的版本，核对完整 SHA 后执行。使用全新的持久目录，保留旧版供回退。示例仅安装工具并打印命令参数，不修改工厂配置。
+
+```bash
+set -euo pipefail
+rev="$(git rev-parse 'origin/main^{commit}')"
+git show "$rev:package.json" | fnm exec --using=24 -- node -e \
+  'if (!JSON.parse(require("node:fs").readFileSync(0,"utf8")).scripts["evidence:factory"]) process.exit(1)'
+tool="$HOME/.local/share/traceboard-evidence/$rev"
+mkdir -p "$(dirname "$tool")"
+mkdir -m 700 "$tool"
+git archive "$rev" -- package.json package-lock.json tsconfig.json \
+  scripts/factory-ui.sh scripts/factory-ui scripts/with-test-lock.sh \
+  tests/e2e/evidence-routes.ts tests/e2e/factory-ui | tar -x -C "$tool"
+printf '%s\n' "$rev" > "$tool/TOOL_REVISION"
+(cd "$tool" && fnm exec --using=24 -- npm ci --include=dev --ignore-scripts --no-audit --no-fund)
+fnm exec --using=24 -- node -e \
+  'console.log(JSON.stringify(["fnm","exec","--using=24","--","bash",process.argv[1]]))' \
+  "$tool/scripts/factory-ui.sh"
+```
+
+工厂 PATH 须能找到 fnm。将打印的参数数组用于 `commands.ui_evidence`，运行时工作目录始终是待验的干净工作树根。隔离演练中的等效调用为 `FACTORY_UI_REQUEST="$request" fnm exec --using=24 -- bash "$tool/scripts/factory-ui.sh"`。已含入口的可信新树可用 `npm run evidence:factory`。工具提供场景，目标 HEAD 决定依赖、构建、迁移、测试数据和服务。执行前后核对 HEAD、tree、状态和验证印章。
+
+工厂提供绝对路径 `.factory/runs/<run>/ui/<head>/<cycle>/a0/request.json`（位于目标 Git 主仓），预建同轮空 `out`。核对协议版本、运行 ID、HEAD、周期和尝试号；先写 `plan.json`，仅采集要求的场景与视口，最后原子发布 `capture.json`。未知或语义变化的要求进入 `uncovered` 并停止。一次补拍使用独立 `a1`，核验旧计划摘要、保留原场景字段和顺序，只拍缺口及新增项。无有效清单不得认定成功。手动 `npm run verify:evidence` 独立使用自己的摘要和截图目录，禁止传入工厂目录或将手动命令声明为 v1。
+
+经授权后只合并命令和 `ui_evidence.protocol_version=1`，保留 `path_globs`、`embed_in_pr_body`、`upload_strategy=gist_git` 及其余配置。仅在独立实拍、补拍、隔离、手动兼容和逐图审核均通过后才可将 `ui_evidence.supports_retake` 设为真。接入不授予额外外发权限，只有工厂批准清单内的图可按既有流程发布。回退时恢复原命令与能力字段，或切回已验证的固定版本。
+
+### 故障和恢复
+
+遇到 `UI_CAPABILITY_MISSING`，先由前台复核工厂版本、命令、能力、目标工作树、HEAD/tree、基点、印章与检查点。旧审计若将 ac:2、ac:3、ac:4 同时列为可见和非视觉来源，现行范围校验会从 ac:2 起拒绝。出现 `INVALID_STAGE_OUTPUT / scope_audit` 时按提示用 `resume` 只读补审，保留可见项原文与分组，将重复来源的非视觉检查移入测试记录。禁止编辑原审计、state 或手工造请求恢复。版本或印章漂移、`reserved` 结果未知、补拍用尽时，按提示用 `resume --reverify` 开新周期；`captured` 交由工厂恢复登记，不重放命令。
