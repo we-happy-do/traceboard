@@ -1,7 +1,7 @@
 ---
 title: 分级验证、测试锁、CI 编排与 Wiki 门禁
 category: 工程与运维
-summary: 风险分级验证流、DB 不变量/状态机/SQL 预算/变异测试、跨 Worktree 测试排队锁、预构建 CI 分片、Git Hooks 及 LLM Wiki 零残留门禁
+summary: 风险分级验证流、DB 不变量/状态机/SQL 预算/变异测试、跨 Worktree 测试排队锁、工厂定向 UI 取证与补拍、预构建 CI 分片、Git Hooks 及 LLM Wiki 零残留门禁
 ---
 
 # 分级验证、测试锁、CI 编排与 Wiki 门禁
@@ -57,3 +57,11 @@ summary: 风险分级验证流、DB 不变量/状态机/SQL 预算/变异测试�
   - **临时规划与调研零残留**：`npm run check:pr-docs` 拦截残留的 `docs/superpowers/` 与 `docs/research/` 文件，要求合入前按 `ingest` 编译沉淀入 `docs/wiki/` 并删除源稿（`--wiki-only` 仅体检 `docs/wiki/`）；CI 监听 `pull_request.types: [opened, synchronize, reopened, ready_for_review]`，仅 Draft PR 与本地 `.husky/pre-push` 传入 `--allow-draft-rfc` 放行声明 `status: draft-rfc` 的 `docs/superpowers/specs/*.md` 且**严禁同时改动任何代码或配置**（`src/`、`scripts/`、`tests/`、`db/`、`package*.json`、`next.config.*`、`eslint.config.*`），Ready-for-Review PR 与 `push` 到 `main` 执行严格零残留校验，`plans/` 与 `research/` 在任何模式下均禁止残留。
 
 > 演进：[2026-12-29] 远端切换为仅允许 Squash and merge（`PR_TITLE` + `PR_BODY`）后，下线 `scripts/check-pr-commits.ts` 与本地/CI `check:pr-commits` 门禁，改由独立轻量 `.github/workflows/pr-title.yml` 上报 `PR Title Conventional Check`。
+
+## 工厂定向 UI 取证
+
+工厂 v1 以待验工作树为运行根。旧树可调用已合入并按完整提交固定的外置工具，工具只提供采集入口、场景和断言，构建、迁移和造数均来自目标 HEAD 的临时源码副本。入口在等待目标 Git 公共锁前后复核身份，并保留隔离测试库的事务外会话锁 `pg_advisory_lock(821445)`。跨树演练全程持有原仓公共锁，独立克隆另取自己的锁。
+
+仅当轮计划、指定槽位的真实双桌面视口图片和原子发布的清单可进入工厂审核。补拍保留已通过槽位，只有批准清单可用于后续交付。旧版布局 E2E、人工逐图检查与手动摘要各自独立，不能相互替代。详见[独立验收、接入与回退](../verification-workflow.md#6-工厂定向-ui-取证-v1)。
+
+多列排序场景先聚焦优先级列的调宽手柄，按 `Shift+ArrowRight` 后再排序。双视口均检查表头文字完整、排序序号无遮挡和数据行顺序。截图只证明调宽后的状态，默认 68px 下仍有截字和手柄遮挡问题 [2026-12-30]。见[采集交互](../../tests/e2e/factory-ui/interactions.ts)与[双视口回归](../../tests/e2e/factory-ui.spec.ts)。
