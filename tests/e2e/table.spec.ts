@@ -1202,3 +1202,78 @@ test('table column header click and Shift+click multi-column sorting sync with t
   await expect(page.locator('.work-table-body .work-table-row').nth(0)).toContainText('紧急早截止');
   await expect(page.locator('.work-table-body .work-table-row').nth(1)).toContainText('紧急晚截止');
 });
+
+test('persists default table column order across project navigation, board switch, reload, and CSV export', async ({
+  page,
+}) => {
+  const p = await e2e.makeProject({ code: 'COLP', name: '列顺序持久化' });
+  await saveCustomField(actor, p.id, {
+    name: '模块',
+    fieldType: 'single_select',
+    showInTable: true,
+    showInBoard: false,
+    options: [{ label: '核心', color: 'blue' }],
+  });
+  await createItem(actor, p.id, { title: '列序验证任务', scope: { kind: 'backlog' } });
+
+  await page.goto(`${e2e.url}/projects/${p.id}`);
+
+  const readHeaders = () =>
+    page
+      .locator('.work-table .work-table-head [role="columnheader"]')
+      .allTextContents()
+      .then((texts) => texts.map((t) => t.trim()).filter(Boolean));
+
+  const initialHeaders = await readHeaders();
+  expect(initialHeaders.indexOf('模块')).toBeGreaterThan(initialHeaders.indexOf('标题') + 1);
+
+  // Open 更多 -> 列设置, move 模块 before 状态 (right after 标题), hide 预估人天, and apply
+  await page.getByRole('button', { name: '更多', exact: true }).click();
+  const moduleHandle = page.getByRole('button', { name: '拖动排序 模块列', exact: true });
+  const statusHandle = page.getByRole('button', { name: '拖动排序 状态列', exact: true });
+  await pointerDrag(page, moduleHandle, statusHandle);
+  const estimateRow = page.locator('[data-slot="popover-content"] li').filter({ hasText: '预估人天' });
+  await estimateRow.getByRole('button', { name: '隐藏', exact: true }).click();
+  await page.getByRole('button', { name: '应用', exact: true }).click();
+
+  const expectPersistedHeaders = async () => {
+    await expect
+      .poll(async () => {
+        const headers = await readHeaders();
+        const titleIdx = headers.indexOf('标题');
+        const moduleIdx = headers.indexOf('模块');
+        return {
+          moduleRightAfterTitle: titleIdx >= 0 && moduleIdx === titleIdx + 1,
+          hasEstimate: headers.includes('人天'),
+        };
+      })
+      .toEqual({ moduleRightAfterTitle: true, hasEstimate: false });
+  };
+  await expectPersistedHeaders();
+
+  // Switch to board and back to table
+  await page.getByRole('link', { name: '看板', exact: true }).click();
+  await expect(page).toHaveURL(/tab=board/);
+  await page.getByRole('link', { name: '表格', exact: true }).click();
+  await expectPersistedHeaders();
+
+  // Navigate to project library and back to bare project URL (no config query param)
+  await page.goto(`${e2e.url}/projects`);
+  await page.goto(`${e2e.url}/projects/${p.id}`);
+  await expect(page).not.toHaveURL(/config=/);
+  await expectPersistedHeaders();
+
+  // Reload page on bare project URL
+  await page.reload();
+  await expectPersistedHeaders();
+
+  // Verify CSV export matches persisted visible column order
+  await page.getByRole('button', { name: '更多', exact: true }).click();
+  const exportHref = await page.getByRole('link', { name: '导出 CSV', exact: true }).getAttribute('href');
+  expect(exportHref).toBeTruthy();
+  const csvRes = await page.request.get(`${e2e.url}${exportHref}`);
+  expect(csvRes.ok()).toBe(true);
+  const csvHeaderLine = (await csvRes.text()).split('\n')[0] ?? '';
+  expect(csvHeaderLine).toContain('"编号","标题","模块","状态"');
+  expect(csvHeaderLine).not.toContain('预估人天');
+});

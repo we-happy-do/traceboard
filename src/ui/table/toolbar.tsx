@@ -73,6 +73,7 @@ export type TableToolbarProps = {
   parentCollapse?: ParentCollapseToggleProps;
   hasCustomColumnWidths?: boolean;
   onResetColumnWidths?: () => void;
+  onSaveDefaultColumns?: (draft: { columns: ColumnKey[]; titlePinned: boolean }) => void;
   selectedParent?: SelectedParentRef | null;
   /** Whether contextual bulk actions replace the regular toolbar in place. */
   bulkSelectionActive?: boolean;
@@ -169,6 +170,7 @@ export function TableToolbar({
   parentCollapse,
   hasCustomColumnWidths = false,
   onResetColumnWidths,
+  onSaveDefaultColumns,
   selectedParent = null,
   bulkSelectionActive = false,
   bulkSlotRef,
@@ -560,6 +562,12 @@ export function TableToolbar({
                           type="button"
                           className={smallPrimaryBtnClass}
                           onClick={() => {
+                            if (!selectedView) {
+                              onSaveDefaultColumns?.({
+                                columns: columnsDraft.columns,
+                                titlePinned: columnsDraft.titlePinned,
+                              });
+                            }
                             applyConfig({
                               ...config,
                               columns: columnsDraft.columns,

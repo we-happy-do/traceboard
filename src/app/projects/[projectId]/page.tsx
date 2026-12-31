@@ -344,6 +344,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
             />
           ) : (
             <TableWorkspaceShell
+              hasExplicitConfig={Boolean(custom && !unavailable)}
               toolbarProps={{
                 project,
                 path,
