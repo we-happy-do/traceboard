@@ -26,7 +26,7 @@
 
 - [分层架构、机器守卫与棘轮基线](./architecture-and-guards.md)：信任倒金字塔治理原则、6 层单向依赖 DAG 与零运行时环、受控写事务与 Action 鉴权边界、以及全仓静态守卫与棘轮基线清单
 - [CLI、TUI 与远程 tb 执行](./cli-and-tb.md)：运维 CLI/TUI 与业务 tb 分工、内网私有 HTTP 安全开关、测试/业务库隔离、进程探测自愈、双令牌 POST /api/tb 策略、幂等导入及独立客户端
-- [分级验证、测试锁、CI 编排与 Wiki 门禁](./verification-and-ci.md)：风险分级验证流、DB 不变量/状态机/SQL 预算/变异测试、跨 Worktree 测试排队锁、工厂定向 UI 取证与补拍、预构建 CI 分片、Git Hooks 及 LLM Wiki 零残留门禁
+- [分级验证、测试锁、CI 编排与 Wiki 门禁](./verification-and-ci.md)：风险分级验证流、DB 不变量/状态机/SQL 预算/变异测试、跨 Worktree 测试排队锁、预构建 CI 分片、Git Hooks 及 LLM Wiki 零残留门禁
 
 ## 常青契约与操作手册
 
