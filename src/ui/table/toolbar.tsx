@@ -296,6 +296,7 @@ export function TableToolbar({
                   q={search}
                   views={views}
                   selected={selectedView}
+                  columnLayout={{ columns: config.columns, titlePinned: config.titlePinned }}
                   admin={admin}
                   readOnly={readOnly}
                   create={createView}

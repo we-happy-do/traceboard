@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { SavedView } from '@/server/views/preferences';
 import type { TableResult } from '@/server/views/queries';
@@ -24,6 +24,7 @@ vi.mock('nuqs', async (importOriginal) => ({
   ],
 }));
 
+import { LocaleProvider } from '@/ui/i18n/locale-context';
 import {
   readStoredTableColumns,
   saveDefaultTableColumns,
@@ -54,11 +55,12 @@ const sampleResult: TableResult = {
   summary: { totalCount: 1, estimateDaysSum: 0, estimateDaysCount: 0, dedupedParentCount: 0 },
 };
 
-function renderShell(options?: {
+function buildShellElement(options?: {
   config?: ViewConfig;
   selectedView?: SavedView;
   hasExplicitConfig?: boolean;
   customFields?: CustomFieldDef[];
+  createView?: (form: FormData) => Promise<void>;
 }) {
   const project = makeProject();
   const statuses = [makeStatus()];
@@ -72,8 +74,7 @@ function renderShell(options?: {
   const href = `${path}?scope=${UI_IDS.iter}`;
   const exportHref = `${path}/export?scope=${UI_IDS.iter}`;
 
-  return renderWithLocale(
-    'zh-CN',
+  return (
     <TableWorkspaceShell
       hasExplicitConfig={options?.hasExplicitConfig}
       toolbarProps={{
@@ -92,7 +93,7 @@ function renderShell(options?: {
         statuses,
         members,
         customFields,
-        createView: vi.fn(async () => {}),
+        createView: options?.createView ?? vi.fn(async () => {}),
         updateView: vi.fn(async () => {}),
         removeView: vi.fn(async () => {}),
         createItem: vi.fn(async () => ({ ok: true as const, item: { id: UI_IDS.item, number: 1, title: '新建' } })),
@@ -112,8 +113,12 @@ function renderShell(options?: {
         mutate: vi.fn(async () => ({ ok: true as const })),
         createItem: vi.fn(async () => ({ ok: true as const, item: { id: UI_IDS.item, number: 1, title: '新建' } })),
       }}
-    />,
+    />
   );
+}
+
+function renderShell(options?: Parameters<typeof buildShellElement>[0]) {
+  return renderWithLocale('zh-CN', buildShellElement(options));
 }
 
 describe('TableWorkspaceShell default column persistence', () => {
@@ -211,5 +216,72 @@ describe('TableWorkspaceShell default column persistence', () => {
     fireEvent.click(screen.getByLabelText('冻结标题列'));
     fireEvent.click(screen.getByRole('button', { name: '应用' }));
     expect(window.localStorage.getItem(tableColumnsStorageKey(UI_IDS.project))).toBe(beforeRaw);
+  });
+
+  test('preserves quick-create draft on first header sort and cross-tab column update, while clearing on parent switch', () => {
+    saveDefaultTableColumns(UI_IDS.project, ['number', 'title', CF_MODULE_KEY, 'status'], true, [customFieldModule]);
+
+    const view = renderShell({ hasExplicitConfig: false });
+    const quickInput = screen.getByLabelText('快速新建工作项') as HTMLInputElement;
+    fireEvent.change(quickInput, { target: { value: '未提交草稿' } });
+    expect(quickInput.value).toBe('未提交草稿');
+
+    // Simulate nuqs synchronous client state update on first header sort before RSC returns
+    fireEvent.click(screen.getByRole('button', { name: '按状态排序' }));
+    const updater = mockSetWorkspaceQuery.mock.calls[0]?.[0] as (prev: { config: ViewConfig | null }) => {
+      config: ViewConfig;
+    };
+    const next = updater({ config: null });
+    mockWorkspaceQueryConfig = next.config;
+    view.rerender(
+      <LocaleProvider initialLocale="zh-CN">{buildShellElement({ hasExplicitConfig: false })}</LocaleProvider>,
+    );
+
+    expect((screen.getByLabelText('快速新建工作项') as HTMLInputElement).value).toBe('未提交草稿');
+    const headersAfterSort = screen.getAllByRole('columnheader').map((el) => el.textContent?.trim() ?? '');
+    expect(headersAfterSort).toContain('模块');
+    expect(headersAfterSort).not.toContain('负责人');
+
+    // Simulate cross-tab column update via storage event
+    mockWorkspaceQueryConfig = null;
+    act(() => {
+      window.localStorage.setItem(
+        tableColumnsStorageKey(UI_IDS.project),
+        JSON.stringify({
+          v: 1,
+          columns: ['title', 'status', CF_MODULE_KEY],
+          titlePinned: false,
+          knownCustomFieldIds: [CF_MODULE_ID],
+        }),
+      );
+      window.dispatchEvent(new StorageEvent('storage', { key: tableColumnsStorageKey(UI_IDS.project) }));
+    });
+    expect((screen.getByLabelText('快速新建工作项') as HTMLInputElement).value).toBe('未提交草稿');
+
+    // Selecting a parent row switches QuickCreateRow to subtask mode and clears the draft
+    fireEvent.click(screen.getByRole('checkbox', { name: /选中/ }));
+    const subtaskInput = screen.getByLabelText(/快速新建子任务/) as HTMLInputElement;
+    expect(subtaskInput.value).toBe('');
+  });
+
+  test('submits current local column layout when creating a new saved view in default view', async () => {
+    saveDefaultTableColumns(UI_IDS.project, ['number', 'title', CF_MODULE_KEY, 'status'], true, [customFieldModule]);
+    const createView = vi.fn<(form: FormData) => Promise<void>>(async () => {});
+
+    renderShell({ hasExplicitConfig: false, createView });
+
+    fireEvent.click(screen.getByRole('button', { name: '视图' }));
+    const nameInput = screen.getByLabelText('视图名称') as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: '我的自定义列视图' } });
+    fireEvent.submit(nameInput.closest('form')!);
+
+    expect(createView).toHaveBeenCalledTimes(1);
+    const submittedForm = createView.mock.calls[0]?.[0];
+    expect(submittedForm).toBeInstanceOf(FormData);
+    expect(submittedForm!.get('name')).toBe('我的自定义列视图');
+    expect(JSON.parse(String(submittedForm!.get('columnLayout')))).toEqual({
+      columns: ['number', 'title', CF_MODULE_KEY, 'status'],
+      titlePinned: true,
+    });
   });
 });

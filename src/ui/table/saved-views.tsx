@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, useTransition } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import type { SavedView } from '@/server/views/preferences';
+import type { ViewConfig } from '@/shared/view-config';
 import { useLocale } from '@/ui/i18n/locale-context';
 import { useDetailNavigation } from '@/ui/item-detail/detail-navigation';
 import { wsBtn } from '@/ui/workspace/styles';
@@ -14,6 +15,7 @@ type Props = {
   q: string;
   views: SavedView[];
   selected?: SavedView;
+  columnLayout?: Pick<ViewConfig, 'columns' | 'titlePinned'>;
   admin: boolean;
   readOnly?: boolean;
   create: (form: FormData) => Promise<void>;
@@ -37,6 +39,7 @@ export function SavedViews({
   q,
   views,
   selected,
+  columnLayout,
   admin,
   readOnly = false,
   create,
@@ -136,6 +139,7 @@ export function SavedViews({
       </form>
       {!readOnly && (
         <form action={wrapAction(create)} className={sectionDividerClass}>
+          {columnLayout && <input type="hidden" name="columnLayout" value={JSON.stringify(columnLayout)} />}
           <label className={labelClass}>
             {t('tbl.tb.sv.name')}
             <input name="name" required maxLength={100} className={inputClass} />

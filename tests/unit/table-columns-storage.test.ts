@@ -16,7 +16,7 @@ import {
   writeStoredTableColumns,
 } from '@/ui/table/table-columns-storage';
 
-const CF_A = '11111111-2222-3333-4444-555555555551';
+const CF_A = 'abcdef11-2222-4333-8444-555555555551';
 const CF_B = '11111111-2222-3333-4444-555555555552';
 const CF_C = '11111111-2222-3333-4444-555555555553';
 const CF_DELETED = '11111111-2222-3333-4444-555555555559';
@@ -47,7 +47,14 @@ describe('table-columns-storage', () => {
 
   it('round-trips valid v1 payloads and normalizes keys and deduplication', () => {
     const serialized = serializeStoredTableColumns({
-      columns: ['number', 'title', `cf:${CF_A.toUpperCase()}` as `cf:${string}`, 'title', 'status'],
+      columns: [
+        'number',
+        'title',
+        `cf:${CF_A.toUpperCase()}` as `cf:${string}`,
+        customFieldColumnKey(CF_A),
+        'title',
+        'status',
+      ],
       titlePinned: true,
       knownCustomFieldIds: [CF_A.toUpperCase(), CF_B, CF_A],
     });

@@ -173,8 +173,8 @@ export function TableWorkspaceShell({ hasExplicitConfig = false, toolbarProps, t
     [collapseKey, toolbarProps],
   );
   const bulkSelectionActive = !toolbarProps.readOnly && !toolbarProps.archived && selected.length > 0;
-  const [workspaceQuery, setWorkspaceQuery] = useQueryStates(workspaceQueryParsers, SERVER_QUERY_OPTIONS);
-  const useStoredColumns = !toolbarProps.selectedView && !hasExplicitConfig && !workspaceQuery.config;
+  const [, setWorkspaceQuery] = useQueryStates(workspaceQueryParsers, SERVER_QUERY_OPTIONS);
+  const useStoredColumns = !toolbarProps.selectedView && !hasExplicitConfig;
   const resolvedConfig = useMemo(
     () =>
       useStoredColumns
@@ -206,10 +206,10 @@ export function TableWorkspaceShell({ hasExplicitConfig = false, toolbarProps, t
     [setWorkspaceQuery, resolvedConfig],
   );
 
-  // 仅排序变化时保留滚动位置、焦点和普通快速创建草稿（切换或丢失父项时由 QuickCreateRow 清空草稿）。
+  // 仅排序或列布局变化时保留滚动位置、焦点和普通快速创建草稿（切换或丢失父项时由 QuickCreateRow 清空草稿）。
   const tableKey = JSON.stringify([
     withQueryParams(tableProps.href, { config: null }),
-    { ...resolvedConfig, sort: undefined },
+    { ...resolvedConfig, sort: undefined, columns: undefined, titlePinned: undefined },
   ]);
   const hasCustomColumnWidths = Object.keys(columnWidths).length > 0;
 
