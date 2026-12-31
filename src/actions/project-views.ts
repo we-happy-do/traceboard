@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { DomainError, type Id } from '@/shared/contracts';
 import { deleteView, rememberScope, saveView, urlScope, type SavedView } from '@/server/views/preferences';
-import type { ViewConfig } from '@/server/views/queries';
+import { viewConfigSchema, type ViewConfig } from '@/shared/view-config';
 import { resolveScopeRedirect, type WorkspaceTab } from '@/shared/workspace-model';
 import type { TimelineGroupBy, TimelineScale } from '@/shared/timeline-model';
 import { withProtectedForm } from './session';
@@ -26,6 +26,26 @@ type Location = {
   to?: string;
 };
 const text = (form: FormData, key: string) => String(form.get(key) ?? '');
+const columnLayoutSchema = viewConfigSchema.pick({ columns: true, titlePinned: true });
+
+function resolveCreateViewConfig(config: ViewConfig, form: FormData): ViewConfig {
+  const raw = form.get('columnLayout');
+  if (raw === null || raw === '') return config;
+  if (typeof raw !== 'string' || raw.length > 16_384) throw new DomainError('invalid');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new DomainError('invalid');
+  }
+  const checked = columnLayoutSchema.safeParse(parsed);
+  if (!checked.success) throw new DomainError('invalid');
+  return {
+    ...config,
+    columns: checked.data.columns,
+    titlePinned: checked.data.titlePinned,
+  };
+}
 function location(projectId: Id, at: Location, error?: string) {
   const tab = at.tab ?? 'table';
   if (tab === 'stats' || tab === 'changes') {
@@ -90,7 +110,7 @@ export async function changeSavedView(
           await saveView(actor, projectId, {
             kind: text(form, 'kind') as SavedView['kind'],
             name: text(form, 'name'),
-            config,
+            config: resolveCreateViewConfig(config, form),
           })
         ).id;
       else throw new DomainError('invalid');

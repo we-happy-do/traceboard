@@ -9,6 +9,13 @@ import type { BuiltinColumnKey, ColumnKey, TableRow } from '@/shared/view-config
 import type { SelectedParentRef } from '@/ui/workspace/create-item-dialog';
 import { SERVER_QUERY_OPTIONS, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
 import {
+  applyStoredTableColumns,
+  getServerTableColumnsSnapshot,
+  getTableColumnsSnapshot,
+  saveDefaultTableColumns,
+  subscribeTableColumns,
+} from './table-columns-storage';
+import {
   getColumnWidthsSnapshot,
   getServerColumnWidthsSnapshot,
   resetAllStoredColumnWidths,
@@ -30,9 +37,10 @@ import {
 import { WorkTable, type WorkTableProps } from './work-table';
 
 export type TableWorkspaceShellProps = {
+  hasExplicitConfig?: boolean;
   toolbarProps: Omit<
     TableToolbarProps,
-    'hasCustomColumnWidths' | 'onResetColumnWidths' | 'groupCollapse' | 'parentCollapse'
+    'hasCustomColumnWidths' | 'onResetColumnWidths' | 'onSaveDefaultColumns' | 'groupCollapse' | 'parentCollapse'
   >;
   tableProps: WorkTableProps;
 };
@@ -41,11 +49,22 @@ function flattenGroups(groups: readonly RowGroup<TableRow>[]): TableRow[] {
   return groups.flatMap((g) => (g.children.length ? flattenGroups(g.children) : g.rows));
 }
 
-export function TableWorkspaceShell({ toolbarProps, tableProps }: TableWorkspaceShellProps) {
+export function TableWorkspaceShell({ hasExplicitConfig = false, toolbarProps, tableProps }: TableWorkspaceShellProps) {
   const columnWidths = useSyncExternalStore(
     subscribeColumnWidths,
     getColumnWidthsSnapshot,
     getServerColumnWidthsSnapshot,
+  );
+  const projectId = tableProps.project.id;
+  const subscribeProjectColumns = useCallback(
+    (listener: () => void) => subscribeTableColumns(projectId, listener),
+    [projectId],
+  );
+  const getProjectColumnsSnap = useCallback(() => getTableColumnsSnapshot(projectId), [projectId]);
+  const storedColumns = useSyncExternalStore(
+    subscribeProjectColumns,
+    getProjectColumnsSnap,
+    getServerTableColumnsSnapshot,
   );
   const [bulkSlot, setBulkSlot] = useState<HTMLDivElement | null>(null);
   const [selectionState, setSelectionState] = useState<{ href: string; ids: Id[] }>({
@@ -155,21 +174,42 @@ export function TableWorkspaceShell({ toolbarProps, tableProps }: TableWorkspace
   );
   const bulkSelectionActive = !toolbarProps.readOnly && !toolbarProps.archived && selected.length > 0;
   const [, setWorkspaceQuery] = useQueryStates(workspaceQueryParsers, SERVER_QUERY_OPTIONS);
+  const useStoredColumns = !toolbarProps.selectedView && !hasExplicitConfig;
+  const resolvedConfig = useMemo(
+    () =>
+      useStoredColumns
+        ? applyStoredTableColumns(tableProps.config, storedColumns, tableProps.customFields ?? [])
+        : tableProps.config,
+    [useStoredColumns, tableProps.config, storedColumns, tableProps.customFields],
+  );
+  const resolvedExportHref = useMemo(
+    () =>
+      useStoredColumns && storedColumns
+        ? withQueryParams(toolbarProps.exportHref, { config: JSON.stringify(resolvedConfig) })
+        : toolbarProps.exportHref,
+    [useStoredColumns, storedColumns, toolbarProps.exportHref, resolvedConfig],
+  );
+  const handleSaveDefaultColumns = useCallback(
+    (draft: { columns: ColumnKey[]; titlePinned: boolean }) => {
+      saveDefaultTableColumns(projectId, draft.columns, draft.titlePinned, tableProps.customFields ?? []);
+    },
+    [projectId, tableProps.customFields],
+  );
   const handleSortChange = useCallback(
     (column: BuiltinColumnKey, multi: boolean) => {
       void setWorkspaceQuery(({ config }) => {
-        const current = config ?? tableProps.config;
+        const current = config ?? resolvedConfig;
         const sort = nextSortAfterHeaderClick(current.sort, column, { multi });
         return { config: { ...current, sort }, cursor: null };
       });
     },
-    [setWorkspaceQuery, tableProps.config],
+    [setWorkspaceQuery, resolvedConfig],
   );
 
-  // 仅排序变化时保留滚动位置、焦点和普通快速创建草稿（切换或丢失父项时由 QuickCreateRow 清空草稿）。
+  // 仅排序或列布局变化时保留滚动位置、焦点和普通快速创建草稿（切换或丢失父项时由 QuickCreateRow 清空草稿）。
   const tableKey = JSON.stringify([
     withQueryParams(tableProps.href, { config: null }),
-    { ...tableProps.config, sort: undefined },
+    { ...resolvedConfig, sort: undefined, columns: undefined, titlePinned: undefined },
   ]);
   const hasCustomColumnWidths = Object.keys(columnWidths).length > 0;
 
@@ -177,11 +217,14 @@ export function TableWorkspaceShell({ toolbarProps, tableProps }: TableWorkspace
     <div className="flex flex-col gap-2 md:min-h-0 md:flex-1">
       <TableToolbar
         {...toolbarProps}
+        config={resolvedConfig}
+        exportHref={resolvedExportHref}
         createItem={createItemWithExpand}
         groupCollapse={groupCollapse}
         parentCollapse={parentCollapse}
         hasCustomColumnWidths={hasCustomColumnWidths}
         onResetColumnWidths={resetAllStoredColumnWidths}
+        onSaveDefaultColumns={handleSaveDefaultColumns}
         selectedParent={selectedParent}
         bulkSelectionActive={bulkSelectionActive}
         bulkSlotRef={setBulkSlot}
@@ -189,6 +232,7 @@ export function TableWorkspaceShell({ toolbarProps, tableProps }: TableWorkspace
       <WorkTable
         key={tableKey}
         {...tableProps}
+        config={resolvedConfig}
         createItem={tableProps.createItem ? createItemWithExpand : undefined}
         selected={selected}
         onSelectedChange={handleSelectedChange}
