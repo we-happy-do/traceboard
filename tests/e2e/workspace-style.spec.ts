@@ -405,7 +405,7 @@ test.describe.serial('P1 workspace layout and desktop scrolling', () => {
     await e2e.addSessionCookie(context, adminSecret);
     await page.goto(`${projectUrl}?scope=${activeIterId}`);
 
-    // 1. Tabbing out, Escape, and outside click dismiss 筛选 and discard unapplied draft;
+    // 1. Tabbing out, Escape, and outside click dismiss 筛选 and preserve instant filters;
     //    open popover stays within [0, 1280] x [0, 800] even when scrolled
     const filterBtn = page.getByRole('button', { name: /^筛选/ });
     const groupBtn = page.getByRole('button', { name: /^分组/ });
@@ -419,8 +419,9 @@ test.describe.serial('P1 workspace layout and desktop scrolling', () => {
     expect(desktopFilterBox!.y).toBeGreaterThanOrEqual(0);
     expect(desktopFilterBox!.y + desktopFilterBox!.height).toBeLessThanOrEqual(800);
 
+    await filterDialog.getByRole('button', { name: '类型', exact: true }).click();
     await filterDialog.getByRole('checkbox', { name: '缺陷', exact: true }).check();
-    await filterDialog.getByRole('button', { name: '应用', exact: true }).focus();
+    await filterDialog.getByRole('checkbox').last().focus();
     await page.keyboard.press('Tab');
     await expect(filterBtn).toHaveAttribute('aria-expanded', 'false');
     await expect(groupBtn).toBeFocused();
@@ -429,21 +430,21 @@ test.describe.serial('P1 workspace layout and desktop scrolling', () => {
     await expect(page.getByRole('dialog')).toHaveCount(1);
     await page.keyboard.press('Escape');
 
-    // Reopen after Tab-out: draft discarded; toggle again and dismiss via Escape
+    // Reopen after Tab-out: selection preserved; dismiss via Escape
     await filterBtn.click();
-    await expect(page.getByRole('dialog').getByRole('checkbox', { name: '缺陷', exact: true })).not.toBeChecked();
-    await page.getByRole('dialog').getByRole('checkbox', { name: '缺陷', exact: true }).check();
+    await filterDialog.getByRole('button', { name: '类型', exact: true }).click();
+    await expect(page.getByRole('dialog').getByRole('checkbox', { name: '缺陷', exact: true })).toBeChecked();
     await page.keyboard.press('Escape');
     await expect(filterBtn).toHaveAttribute('aria-expanded', 'false');
 
-    // Reopen after Escape: draft discarded; toggle again and dismiss via outside click
+    // Reopen after Escape: selection preserved; dismiss via outside click
     await filterBtn.click();
-    await expect(page.getByRole('dialog').getByRole('checkbox', { name: '缺陷', exact: true })).not.toBeChecked();
-    await page.getByRole('dialog').getByRole('checkbox', { name: '缺陷', exact: true }).check();
+    await filterDialog.getByRole('button', { name: '类型', exact: true }).click();
+    await expect(page.getByRole('dialog').getByRole('checkbox', { name: '缺陷', exact: true })).toBeChecked();
     await page.locator('.ws-header').click({ position: { x: 10, y: 10 } });
     await expect(filterBtn).toHaveAttribute('aria-expanded', 'false');
 
-    // Reopen after outside click (and scrolled): draft discarded and bounding box stays in viewport
+    // Reopen after outside click (and scrolled): selection preserved and bounding box stays in viewport
     await page.evaluate(() => window.scrollTo(0, 120));
     await filterBtn.click();
     const scrolledDesktopBox = await page.getByRole('dialog').boundingBox();
@@ -452,8 +453,10 @@ test.describe.serial('P1 workspace layout and desktop scrolling', () => {
     expect(scrolledDesktopBox!.x + scrolledDesktopBox!.width).toBeLessThanOrEqual(1280);
     expect(scrolledDesktopBox!.y).toBeGreaterThanOrEqual(0);
     expect(scrolledDesktopBox!.y + scrolledDesktopBox!.height).toBeLessThanOrEqual(800);
-    await expect(page.getByRole('dialog').getByRole('checkbox', { name: '缺陷', exact: true })).not.toBeChecked();
+    await filterDialog.getByRole('button', { name: '类型', exact: true }).click();
+    await expect(page.getByRole('dialog').getByRole('checkbox', { name: '缺陷', exact: true })).toBeChecked();
     await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: '清空筛选', exact: true }).click();
     await page.evaluate(() => window.scrollTo(0, 0));
 
     // 2. Clicking 导出 CSV inside 更多 closes popover and discards unapplied columnsDraft

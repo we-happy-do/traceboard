@@ -280,3 +280,62 @@ test('hydrates_and_filters_custom_fields_on_board', async () => {
   expect(cards[0].id).toBe(a.id);
   expect(cards[0].customFields).toEqual({ [field.id]: optWeb.id });
 });
+
+test('日期、人天及数值字段在保存视图、表格、看板、时间线和导出中一致', async () => {
+  const { queryBoard } = await import('@/server/views/board');
+  const { queryTimeline } = await import('@/server/views/timeline');
+  const { saveView, listViews } = await import('@/server/views/preferences');
+  const { exportTableCsv } = await import('@/server/views/csv');
+  const { saveCustomField } = await import('@/server/work-items/custom-fields');
+  const { id } = await createProject(actor, { code: 'RANGE', name: '范围', adminUserId: actor.userId });
+  const field = await saveCustomField(actor, id, { name: '点数', fieldType: 'number' });
+  const {
+    rows: [{ today, yesterday }],
+  } = await db.query<{ today: string; yesterday: string }>(
+    'select current_date::text today,(current_date-1)::text yesterday',
+  );
+  const parent = await createItem(actor, id, {
+    scope: backlog,
+    title: '汇总',
+    startDate: today,
+    dueDate: today,
+    customFields: { [field.id]: 2.5 },
+  });
+  await createItem(actor, id, { scope: backlog, title: '子项', parentId: parent.id, estimateDays: 3 });
+  const done = (await listStatuses(actor, id)).find((s) => s.category === 'completed')!;
+  await createItem(actor, id, { scope: backlog, title: '完成', dueDate: yesterday, statusId: done.id });
+  await createItem(actor, id, { scope: backlog, title: '逾期', dueDate: yesterday });
+  async function titles(filters: import('@/shared/view-config').Filters) {
+    const result = await views.queryTable(actor, id, backlog, { config: { ...views.defaultView, filters } });
+    if (result.kind !== 'flat') throw new Error('expected flat');
+    return result.items.map((i) => i.title);
+  }
+  for (const preset of ['today', 'this_week', 'this_month', 'next_7_days'] as const)
+    expect(await titles({ startDate: { preset } })).toEqual(['汇总']);
+  expect(await titles({ dueDate: { preset: 'overdue', empty: true } })).toEqual(['子项', '逾期']);
+  expect(await titles({ startDate: { empty: true }, dueDate: { empty: true } })).toEqual(['子项']);
+  expect(await titles({ estimateDays: { empty: true } })).toEqual(['完成', '逾期']);
+  expect(await titles({ estimateDays: { min: 3, max: 3 } })).toEqual(['汇总', '子项']);
+  expect(await titles({ customFieldNumbers: { [field.id]: { empty: true } } })).toEqual(['子项', '完成', '逾期']);
+  const filters = {
+    dueDate: { from: today, to: today },
+    startDate: { to: today },
+    estimateDays: { min: 3 },
+    customFieldNumbers: { [field.id]: { min: 2.5, max: 2.5 } },
+  };
+  await saveView(actor, id, {
+    name: '范围',
+    kind: 'team',
+    config: { ...views.defaultView, filters, columns: ['title'] },
+  });
+  const [{ config }] = await listViews(actor, id);
+  expect(config.filters).toEqual(filters);
+  expect(await titles(config.filters)).toEqual(['汇总']);
+  const board = await queryBoard(actor, id, backlog, {
+    filters: { ...filters, statusIds: [done.id] },
+    swimlanes: false,
+  });
+  expect(board.lanes.flatMap((l) => l.columns.flatMap((c) => c.items.map((i) => i.id)))).toEqual([parent.id]);
+  expect((await queryTimeline(actor, id, backlog, { filters })).items.map((i) => i.id)).toEqual([parent.id]);
+  expect(await (await exportTableCsv(actor, id, backlog, { config })).text()).toEqual('"标题"\r\n"汇总"\r\n');
+});

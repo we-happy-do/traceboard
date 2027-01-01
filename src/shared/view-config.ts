@@ -49,7 +49,34 @@ const groupKeySchema: z.ZodType<GroupKey> = z.union([z.enum(groupKeys), customFi
 export const CUSTOM_FIELD_EMPTY_FILTER = '__empty__' as const;
 export type CustomFieldFilterValue = Id | typeof CUSTOM_FIELD_EMPTY_FILTER;
 
+const presets = ['today', 'this_week', 'next_7_days', 'this_month'] as const;
+const date = z.iso.date().refine((value) => !value.startsWith('0000'));
+const dueFilter = z
+  .strictObject({
+    empty: z.boolean().optional(),
+    preset: z.enum([...presets, 'overdue']).optional(),
+    from: date.optional(),
+    to: date.optional(),
+  })
+  .refine(
+    ({ preset, from, to, empty }) =>
+      Boolean(empty || preset || from || to) && !(preset && (from || to)) && (!from || !to || from <= to),
+  );
+export type DateFilterPreset = NonNullable<z.infer<typeof dueFilter>['preset']>;
+function numberFilter(bound: z.ZodNumber) {
+  return z
+    .strictObject({ empty: z.boolean().optional(), min: bound.optional(), max: bound.optional() })
+    .refine(
+      ({ empty, min, max }) =>
+        Boolean(empty || min !== undefined || max !== undefined) &&
+        (min === undefined || max === undefined || min <= max),
+    );
+}
 export const filtersSchema = z.object({
+  startDate: dueFilter.refine((value) => value.preset !== 'overdue').optional(),
+  dueDate: dueFilter.optional(),
+  estimateDays: numberFilter(z.number().nonnegative()).optional(),
+  customFieldNumbers: z.record(idSchema, numberFilter(z.number())).optional(),
   statusIds: z.array(idSchema).max(200).optional(),
   assignees: z
     .array(z.union([idSchema, z.literal('unassigned')]))
@@ -181,15 +208,26 @@ export function resolveEffectiveViewConfig(
     }
   }
 
-  const filters: Filters = {};
-  if (config.filters.statusIds !== undefined) filters.statusIds = config.filters.statusIds;
-  if (config.filters.assignees !== undefined) filters.assignees = config.filters.assignees;
-  if (config.filters.types !== undefined) filters.types = config.filters.types;
-  if (config.filters.priorities !== undefined) filters.priorities = config.filters.priorities;
+  const filters = resolveFilters(config.filters, enabledById);
+  return {
+    ...config,
+    filters,
+    columns,
+    groupBy,
+  };
+}
 
-  if (config.filters.customFields) {
+export function resolveFilters(input: Filters, enabledById: ReadonlyMap<Id, CustomFieldDef>): Filters {
+  const filters = { ...input };
+  delete filters.customFields;
+  delete filters.customFieldNumbers;
+  for (const [key, range] of Object.entries(input.customFieldNumbers ?? {})) {
+    const def = enabledById.get(key.toLowerCase());
+    if (def?.fieldType === 'number') (filters.customFieldNumbers ??= {})[def.id] = range;
+  }
+  if (input.customFields) {
     const cleanedCustom: Record<Id, CustomFieldFilterValue[]> = {};
-    for (const [rawFieldId, optionIds] of Object.entries(config.filters.customFields)) {
+    for (const [rawFieldId, optionIds] of Object.entries(input.customFields)) {
       const def = enabledById.get(rawFieldId.toLowerCase());
       if (!def || (def.fieldType !== 'single_select' && def.fieldType !== 'multi_select')) continue;
       const uniqueIds = [...new Set(optionIds)];
@@ -202,12 +240,7 @@ export function resolveEffectiveViewConfig(
     }
   }
 
-  return {
-    ...config,
-    filters,
-    columns,
-    groupBy,
-  };
+  return filters;
 }
 
 export function formatCustomFieldDisplay(
@@ -231,6 +264,11 @@ export function formatCustomFieldDisplay(
 }
 
 export function serializeFiltersKey(filters: Filters): string {
+  const rangeKey = (range?: Filters['dueDate'] | Filters['estimateDays']) =>
+    range &&
+    Object.entries(range)
+      .filter(([, v]) => v !== undefined && v !== false)
+      .sort(([a], [b]) => a.localeCompare(b));
   const customEntries = filters.customFields
     ? Object.entries(filters.customFields)
         .filter(([, values]) => values.length > 0)
@@ -243,6 +281,12 @@ export function serializeFiltersKey(filters: Filters): string {
     types: filters.types ?? [],
     priorities: filters.priorities ?? [],
     customFields: customEntries,
+    startDate: rangeKey(filters.startDate),
+    dueDate: rangeKey(filters.dueDate),
+    estimateDays: rangeKey(filters.estimateDays),
+    customFieldNumbers: Object.entries(filters.customFieldNumbers ?? {})
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, range]) => [id, rangeKey(range)]),
   });
 }
 

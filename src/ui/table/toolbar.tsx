@@ -1,7 +1,6 @@
 'use client';
 
-import { statusLabel } from '@/shared/i18n/status';
-import { Columns3, Download, SlidersHorizontal, MoreHorizontal, Search, X } from 'lucide-react';
+import { Columns3, Download, MoreHorizontal, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { useQueryStates } from 'nuqs';
 import { useState, useTransition } from 'react';
@@ -17,7 +16,6 @@ import {
   type BuiltinColumnKey,
   type BuiltinGroupKey,
   type ColumnKey,
-  type Filters,
   type GroupKey,
   type ViewConfig,
 } from '@/shared/view-config';
@@ -25,16 +23,16 @@ import type { ProjectItemTemplatesMap } from '@/shared/item-templates';
 import type { QuickFilterKey } from '@/shared/quick-filters';
 import type { CustomFieldDef, Status } from '@/shared/work-item-types';
 import type { ProjectWorkflowConfig } from '@/shared/workflow-helpers';
-import { ActiveFilterBar, CustomFieldFilterFieldsets } from '@/ui/workspace/active-filter-bar';
+import { FilterMenuPopover } from '@/ui/workspace/filter-menu-popover';
+import { ActiveFilterBar } from '@/ui/workspace/active-filter-bar';
 import { CreateItemDialog, type SelectedParentRef } from '@/ui/workspace/create-item-dialog';
 import { syncHrefSearchQuery, useWorkspaceSearchSync } from '@/ui/workspace/use-workspace-search-sync';
-import { countActiveFilters } from '@/shared/workspace-model';
 import { WorkspacePopover } from '@/ui/workspace/popover';
-import { SERVER_QUERY_OPTIONS, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
+import { SERVER_QUERY_OPTIONS, workspaceConfigPatch, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
 import { QuickFilterBar } from '@/ui/workspace/quick-filter-bar';
 import { SortableList, SortableRow } from '@/ui/workspace/sortable-list';
 import { wsBtn } from '@/ui/workspace/styles';
-import { columnLabels as baseColumnLabels, getColumnLabels, getPriorityLabelsT, getTypeLabelsT } from './config';
+import { columnLabels as baseColumnLabels, getColumnLabels } from './config';
 import {
   GroupCollapseToggle,
   ParentCollapseToggle,
@@ -43,13 +41,13 @@ import {
 } from './collapse-toggles';
 import { SavedViews } from './saved-views';
 import { GroupConfigPopover, SortConfigPopover } from './toolbar-config-popovers';
-import { cloneFilters, packFilters, toggleCustomFieldDraft, toggleValue, type FilterDraft } from './toolbar-filters';
 
 export type TableToolbarProps = {
   project: ProjectRef;
   path: string;
   scopeValue: string;
   config: ViewConfig;
+  viewUnavailable?: boolean;
   search: string;
   quickFilters?: QuickFilterKey[];
   href: string;
@@ -110,43 +108,12 @@ const bulkOverlayClass =
 const menuLinkClass =
   'flex items-center gap-1.5 rounded-sm px-2 py-1.5 text-[13px] text-foreground no-underline transition-colors hover:bg-muted';
 
-function FilterOptionFieldset({
-  legend,
-  options,
-  selected,
-  onToggle,
-}: {
-  legend: string;
-  options: readonly [string, string][];
-  selected: readonly string[];
-  onToggle: (value: string, checked: boolean) => void;
-}) {
-  return (
-    <fieldset className={fieldsetClass}>
-      <legend className={legendClass}>{legend}</legend>
-      <div className="mt-1 flex flex-col gap-1">
-        {options.map(([value, label]) => (
-          <label key={value} className={checkLabelClass}>
-            <input
-              type="checkbox"
-              checked={selected.includes(value)}
-              onChange={(event) => onToggle(value, event.target.checked)}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-const filterBodyClass =
-  'flex max-h-[calc(min(var(--available-height,100vh),100vh-1.5rem)-5.5rem)] flex-col gap-2.5 overflow-y-auto pr-0.5 pb-1';
-
 export function TableToolbar({
   project,
   path,
   scopeValue,
   config,
+  viewUnavailable = false,
   search,
   quickFilters = [],
   href,
@@ -177,8 +144,6 @@ export function TableToolbar({
 }: TableToolbarProps) {
   const { t } = useLocale();
   const columnLabels = getColumnLabels(t);
-  const typeLabels = getTypeLabelsT(t);
-  const priorityLabels = getPriorityLabelsT(t);
   const [isQueryPending, startQueryTransition] = useTransition();
   const [workspaceQuery, setWorkspaceQuery] = useQueryStates(workspaceQueryParsers, {
     ...SERVER_QUERY_OPTIONS,
@@ -186,9 +151,6 @@ export function TableToolbar({
   });
   const enabledCustomFields = customFields.filter((field) => field.enabled);
   const customFieldById = new Map(customFields.map((field) => [field.id, field]));
-  const filterableCustomFields = enabledCustomFields.filter(
-    (field) => field.fieldType === 'single_select' || field.fieldType === 'multi_select',
-  );
   const groupOptions: GroupKey[] = [
     ...builtinGroupOptions,
     ...enabledCustomFields
@@ -207,15 +169,15 @@ export function TableToolbar({
   const cloneColumns = (c: ViewConfig): ColumnsDraft => ({ columns: [...c.columns], titlePinned: c.titlePinned });
   const configKey = serializeViewConfigKey(config);
   const [prevConfigKey, setPrevConfigKey] = useState(configKey);
-  const [filterDraft, setFilterDraft] = useState<FilterDraft>(() => cloneFilters(config.filters));
   const [columnsDraft, setColumnsDraft] = useState<ColumnsDraft>(() => cloneColumns(config));
 
   if (prevConfigKey !== configKey) {
     setPrevConfigKey(configKey);
-    setFilterDraft(cloneFilters(config.filters));
     setColumnsDraft(cloneColumns(config));
   }
 
+  const currentFilters =
+    viewUnavailable && workspaceQuery.view ? config.filters : (workspaceQuery.config?.filters ?? config.filters);
   const { searchInput, handleSearchChange, handleCompositionStart, handleCompositionEnd, submitSearch, clearSearch } =
     useWorkspaceSearchSync({
       search,
@@ -224,27 +186,13 @@ export function TableToolbar({
     });
 
   function applyConfig(nextConfig: ViewConfig) {
-    void setWorkspaceQuery({ config: nextConfig, cursor: null }, SERVER_QUERY_OPTIONS);
+    void setWorkspaceQuery(workspaceConfigPatch(nextConfig, viewUnavailable), SERVER_QUERY_OPTIONS);
   }
 
-  const activeFilterCount = countActiveFilters(config.filters);
   const effectiveHref = syncHrefSearchQuery(href, workspaceQuery.q);
   const activeHref = withQuery(effectiveHref, { archived: null, cursor: null });
   const archivedHref = withQuery(effectiveHref, { archived: '1', cursor: null });
 
-  const knownStatusIds = new Set(statuses.map((s) => s.id));
-  const statusFilterOptions: [string, string][] = [
-    ...statuses.map((s): [string, string] => [s.id, statusLabel(s.name, t)]),
-    ...Array.from(new Set(filterDraft.statusIds))
-      .filter((id) => !knownStatusIds.has(id))
-      .map((id): [string, string] => [id, t('shl.wk.deletedStatus')]),
-  ];
-  const assigneeOptions: [string, string][] = [
-    ['unassigned', t('tbl.tb.unassigned')],
-    ...members
-      .filter((m) => m.assignable)
-      .map((m): [string, string] => [m.id, m.displayName + (m.active ? '' : t('tbl.tb.memberLeft'))]),
-  ];
   const createItemDialog = canCreate ? (
     <CreateItemDialog
       project={project}
@@ -352,105 +300,15 @@ export function TableToolbar({
             <QuickFilterBar active={quickFilters} href={effectiveHref} includeOpen={true} />
           </div>
           <div className="flex min-w-0 flex-auto flex-wrap items-center gap-1.5 @min-[1680px]:gap-2">
-            <WorkspacePopover
+            <FilterMenuPopover
               iconOnly
               label={t('tbl.tb.filter')}
-              icon={<SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />}
-              badge={activeFilterCount}
-              onDismiss={() => setFilterDraft(cloneFilters(config.filters))}
-            >
-              {(close) => (
-                <div className="flex min-w-[17rem] flex-col gap-2.5">
-                  <div className={filterBodyClass} tabIndex={0}>
-                    <CustomFieldFilterFieldsets
-                      fields={filterableCustomFields}
-                      selectedByField={filterDraft.customFields}
-                      onToggle={(fieldId, value, checked) =>
-                        setFilterDraft((draft) => ({
-                          ...draft,
-                          customFields: toggleCustomFieldDraft(draft.customFields, fieldId, value, checked),
-                        }))
-                      }
-                      classNames={{
-                        fieldset: fieldsetClass,
-                        legend: legendClass,
-                        label: `${checkLabelClass} min-w-0 max-w-full`,
-                      }}
-                    />
-
-                    <FilterOptionFieldset
-                      legend={t('tbl.tb.f.status')}
-                      options={statusFilterOptions}
-                      selected={filterDraft.statusIds}
-                      onToggle={(v, c) => setFilterDraft((d) => ({ ...d, statusIds: toggleValue(d.statusIds, v, c) }))}
-                    />
-                    <FilterOptionFieldset
-                      legend={t('tbl.tb.f.assignee')}
-                      options={assigneeOptions}
-                      selected={filterDraft.assignees}
-                      onToggle={(v, c) => setFilterDraft((d) => ({ ...d, assignees: toggleValue(d.assignees, v, c) }))}
-                    />
-                    <FilterOptionFieldset
-                      legend={t('tbl.tb.f.type')}
-                      options={Object.entries(typeLabels)}
-                      selected={filterDraft.types}
-                      onToggle={(v, c) =>
-                        setFilterDraft((d) => ({
-                          ...d,
-                          types: toggleValue(d.types, v as NonNullable<Filters['types']>[number], c),
-                        }))
-                      }
-                    />
-                    <FilterOptionFieldset
-                      legend={t('tbl.tb.f.priority')}
-                      options={Object.entries(priorityLabels)}
-                      selected={filterDraft.priorities}
-                      onToggle={(v, c) =>
-                        setFilterDraft((d) => ({
-                          ...d,
-                          priorities: toggleValue(d.priorities, v as NonNullable<Filters['priorities']>[number], c),
-                        }))
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-end gap-1.5 border-t border-border pt-2">
-                    <button
-                      type="button"
-                      className={smallBtnClass}
-                      disabled={activeFilterCount === 0 && countActiveFilters(packFilters(filterDraft)) === 0}
-                      onClick={() => {
-                        setFilterDraft({ statusIds: [], assignees: [], types: [], priorities: [], customFields: {} });
-                        if (activeFilterCount > 0) applyConfig({ ...config, filters: {} });
-                        close();
-                      }}
-                    >
-                      {t('tbl.tb.clear')}
-                    </button>
-                    <button
-                      type="button"
-                      className={smallBtnClass}
-                      onClick={() => {
-                        setFilterDraft(cloneFilters(config.filters));
-                        close();
-                      }}
-                    >
-                      {t('tbl.tb.cancel')}
-                    </button>
-                    <button
-                      type="button"
-                      className={smallPrimaryBtnClass}
-                      onClick={() => {
-                        applyConfig({ ...config, filters: packFilters(filterDraft) });
-                        close();
-                      }}
-                    >
-                      {t('tbl.tb.apply')}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </WorkspacePopover>
+              filters={currentFilters}
+              members={members}
+              statuses={statuses}
+              customFields={customFields}
+              onUpdateFilters={(filters) => applyConfig({ ...config, filters })}
+            />
 
             <GroupConfigPopover
               configKey={configKey}
@@ -631,7 +489,7 @@ export function TableToolbar({
 
       <ActiveFilterBar
         t={t}
-        filters={config.filters}
+        filters={currentFilters}
         statuses={statuses}
         members={members}
         customFields={customFields}

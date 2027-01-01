@@ -25,7 +25,9 @@ export function formatIterationRange(iteration: Pick<Iteration, 'startsOn' | 'en
 }
 
 export function countActiveFilters(filters: Filters): number {
-  let count = 0;
+  let count =
+    [filters.startDate, filters.dueDate, filters.estimateDays].filter(Boolean).length +
+    Object.keys(filters.customFieldNumbers ?? {}).length;
   if (filters.statusIds && filters.statusIds.length > 0) count += 1;
   if (filters.assignees && filters.assignees.length > 0) count += 1;
   if (filters.types && filters.types.length > 0) count += 1;

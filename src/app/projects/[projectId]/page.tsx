@@ -308,6 +308,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
               swimlanes={swimlanes}
               ignoredFilter={!!effectiveConfig.filters.statusIds?.length}
               config={effectiveConfig}
+              viewUnavailable={unavailable}
               search={search}
               quickFilters={quickFilters}
               href={tabHref(true, swimlanes, cursor)}
@@ -334,6 +335,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
               members={members}
               customFields={customFields}
               config={effectiveConfig}
+              viewUnavailable={unavailable}
               search={search}
               quickFilters={quickFilters}
               href={timelineHref}
@@ -350,6 +352,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
                 path,
                 scopeValue,
                 config: effectiveConfig,
+                viewUnavailable: unavailable,
                 search,
                 quickFilters,
                 href,

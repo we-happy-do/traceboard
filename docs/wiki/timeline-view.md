@@ -8,6 +8,8 @@ summary: 自研 React + SVG 时间轴、日/周刻度与自适应窗口、父子
 
 ## 路由、查询边界与数据预算
 
+工具栏使用与表格相同的二级筛选菜单。搜索字段后可直接选择状态、负责人、类型、优先级、日期预设或标签，也可输入日期、有效人天及数值自定义字段范围。数值回车或失焦生效，条件胶囊可单独移除。
+
 - **路由与参数共享**：挂载于 `/projects/[projectId]?tab=timeline`（位于 `表格 | 看板 | 时间线 | 成员统计 | 变更记录`），支持 `scale=day|week`（默认 `week`）与 `group=hierarchy|assignee`（默认 `hierarchy`）；与表格、看板共享 `scope`、搜索 `q`、快捷筛选 `qf`（含 `blocked`）、筛选条件与 `?item=<id>` 覆盖式详情抽屉，切范围时由 `resolveScopeRedirect` 完整透传（[2026-12-10 @1b2804a]、[2026-12-13 @34d1193]）。
 - **查询上限与并发聚合**（`src/server/views/timeline.ts`、`src/shared/timeline-model.ts`）：
   - 仅加载未归档工作项（切至时间线自动忽略 `archived=1`），按 `coalesce(start_date, due_date, '9999-12-31') ASC, number ASC, id ASC` 排序，单次上限 **`TIMELINE_MAX_ITEMS = 500`**，超限时返回 `truncated = true` 并提示通过筛选缩小范围（[2026-12-10 @1b2804a]）。
