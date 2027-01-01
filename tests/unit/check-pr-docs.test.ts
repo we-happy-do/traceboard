@@ -282,7 +282,9 @@ describe('check-pr-docs Wiki 健康与零残留门禁', () => {
     });
     expect(res.ok).toBe(false);
     if (!res.ok) {
-      expect(res.violations.some((v) => v.includes(specPath) && v.includes('ingest'))).toBe(true);
+      expect(res.violations.some((v) => v.includes(specPath) && v.includes('docs/wiki/') && v.includes('删除'))).toBe(
+        true,
+      );
     }
   });
 
@@ -312,6 +314,9 @@ describe('check-pr-docs Wiki 健康与零残留门禁', () => {
       }),
     );
     expect(planRes.ok).toBe(false);
+    if (!planRes.ok) {
+      expect(planRes.violations.some((v) => v.includes('docs/wiki/') && v.includes('删除'))).toBe(true);
+    }
 
     const researchRes = evaluatePrDocs(
       makeInput({
