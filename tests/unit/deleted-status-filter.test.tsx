@@ -124,12 +124,13 @@ describe('Deleted status filter preservation and one-click clear', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^筛选/ }));
 
+    fireEvent.click(screen.getByRole('button', { name: '状态' }));
+    expect(screen.queryByRole('button', { name: '应用' })).toBeNull();
     const deletedCheckbox = screen.getByRole('checkbox', { name: '已删除状态' }) as HTMLInputElement;
     expect(deletedCheckbox.checked).toBe(true);
     expect(document.body.textContent).not.toContain(DELETED_STATUS_ID);
 
     fireEvent.click(deletedCheckbox);
-    fireEvent.click(screen.getByRole('button', { name: '应用' }));
 
     expect(mockSetWorkspaceQuery).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -164,12 +165,13 @@ describe('Deleted status filter preservation and one-click clear', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^筛选/ }));
 
+    fireEvent.click(screen.getByRole('button', { name: '状态' }));
+    expect(screen.queryByRole('button', { name: '应用' })).toBeNull();
     const deletedCheckbox = screen.getByRole('checkbox', { name: '已删除状态' }) as HTMLInputElement;
     expect(deletedCheckbox.checked).toBe(true);
     expect(document.body.textContent).not.toContain(DELETED_STATUS_ID);
 
     fireEvent.click(deletedCheckbox);
-    fireEvent.click(screen.getByRole('button', { name: '应用' }));
 
     expect(mockSetWorkspaceQuery).toHaveBeenCalledWith(
       expect.objectContaining({

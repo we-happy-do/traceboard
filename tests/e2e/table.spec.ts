@@ -414,7 +414,7 @@ test('table layout stays vertically stable across toolbar and selection interact
         const trigger = toolbar.getByRole('button', { name: label });
         await trigger.click();
         if (label === '筛选' && viewport.height >= 864) {
-          const filterBody = page.locator('[data-slot="popover-content"] [tabindex="0"]');
+          const filterBody = page.locator('[data-slot=popover-content]');
           await expect(filterBody).toBeVisible();
           const overflows = await filterBody.evaluate((el) => el.scrollHeight > el.clientHeight);
           expect(overflows).toBe(false);
@@ -1056,17 +1056,19 @@ test('table default collapse, in-memory persistence across tabs, reload reset, g
 
   // 6. Filter popover Clear button immediately applies and closes
   await page.getByRole('button', { name: /^筛选/ }).click();
-  const clearFilterBtn = page.getByRole('button', { name: '清空', exact: true });
-  await expect(clearFilterBtn).toBeDisabled();
+  const clearFilterBtn = page.getByRole('button', { name: '清空全部筛选' });
+  await expect(clearFilterBtn).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: '状态', exact: true }).click();
   await page.getByRole('checkbox', { name: doing.name, exact: true }).check();
   await expect(clearFilterBtn).toBeEnabled();
-  await page.getByRole('button', { name: '应用', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('link', { name: '折叠父任务', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: '进行中独立任务', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^筛选/ }).click();
   await expect(clearFilterBtn).toBeEnabled();
   await clearFilterBtn.click();
   await expect(clearFilterBtn).toBeHidden();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('link', { name: '折叠父任务', exact: true })).toBeVisible();
 
   // 7. Sort popover Reset button immediately applies and closes -> restores default sort (编号 升序)
@@ -1184,16 +1186,15 @@ test('table column header click and Shift+click multi-column sorting sync with t
 
   // 应用筛选后不等服务端返回立即点击列头排序，应保留待提交筛选而非覆盖回旧配置。
   await page.getByRole('button', { name: /^筛选/ }).click();
-  await page.getByRole('checkbox', { name: '紧急', exact: true }).check();
-  await page.evaluate(() => {
-    const popover = document.querySelector('[data-slot="popover-content"]');
-    const applyBtn = Array.from(popover?.querySelectorAll('button') ?? []).find(
-      (btn) => btn.textContent?.trim() === '应用',
-    );
+  await page.getByRole('dialog').getByRole('button', { name: '优先级', exact: true }).click();
+  const urgent = page.getByRole('dialog').getByRole('checkbox', { name: '紧急', exact: true });
+  await urgent.evaluate((el) => {
+    (el as HTMLInputElement).click();
+
     const dueBtn = Array.from(document.querySelectorAll('.work-table .work-table-head .work-table-th'))
       .find((th) => th.textContent?.includes('截止日期'))
       ?.querySelector('button');
-    applyBtn?.click();
+
     dueBtn?.click();
   });
   await expect(dueDateTh).toHaveAttribute('aria-sort', 'ascending');

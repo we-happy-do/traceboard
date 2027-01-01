@@ -1,14 +1,6 @@
 import type { Id } from '@/shared/contracts';
 import type { CustomFieldFilterValue, Filters } from '@/shared/view-config';
 
-export type FilterDraft = {
-  statusIds: string[];
-  assignees: string[];
-  types: NonNullable<Filters['types']>;
-  priorities: NonNullable<Filters['priorities']>;
-  customFields: Record<Id, CustomFieldFilterValue[]>;
-};
-
 export function cloneCustomFieldFilters(
   customFields?: Record<Id, CustomFieldFilterValue[]>,
 ): Record<Id, CustomFieldFilterValue[]> {
@@ -29,27 +21,6 @@ export function packCustomFieldFilters(
     if (optionIds.length > 0) packed[fieldId] = optionIds;
   }
   return Object.keys(packed).length > 0 ? packed : undefined;
-}
-
-export function cloneFilters(filters: Filters): FilterDraft {
-  return {
-    statusIds: [...(filters.statusIds ?? [])],
-    assignees: [...(filters.assignees ?? [])],
-    types: [...(filters.types ?? [])],
-    priorities: [...(filters.priorities ?? [])],
-    customFields: cloneCustomFieldFilters(filters.customFields),
-  };
-}
-
-export function packFilters(draft: FilterDraft): Filters {
-  const next: Filters = {};
-  if (draft.statusIds.length > 0) next.statusIds = draft.statusIds;
-  if (draft.assignees.length > 0) next.assignees = draft.assignees;
-  if (draft.types.length > 0) next.types = draft.types;
-  if (draft.priorities.length > 0) next.priorities = draft.priorities;
-  const customFields = packCustomFieldFilters(draft.customFields);
-  if (customFields) next.customFields = customFields;
-  return next;
 }
 
 export function toggleValue<T extends string>(list: T[], value: T, checked: boolean): T[] {

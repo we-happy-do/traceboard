@@ -11,6 +11,10 @@ import {
 
 describe('verify-evidence', () => {
   it('parses_flags_and_validates_route_slugs', () => {
+    expect(parseVerifyEvidenceArgs(['--routes=03-filter-menu,05-active-filters']).routes).toEqual([
+      '03-filter-menu',
+      '05-active-filters',
+    ]);
     expect(parseVerifyEvidenceArgs([])).toEqual({
       skipScreenshots: false,
       screenshotsOnly: false,

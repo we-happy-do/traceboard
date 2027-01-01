@@ -6,12 +6,9 @@ export type Cell = { statusId: Id; laneId: string };
 export const canDrop = (source: Cell, target: Cell) =>
   source.laneId === target.laneId && source.statusId !== target.statusId;
 export function boardFilters(filters: Filters): Filters {
-  return {
-    assignees: filters.assignees,
-    types: filters.types,
-    priorities: filters.priorities,
-    ...(filters.customFields ? { customFields: filters.customFields } : {}),
-  };
+  const next = { ...filters };
+  delete next.statusIds;
+  return next;
 }
 export type BoardCard = Pick<
   TableRow,

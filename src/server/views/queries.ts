@@ -22,6 +22,7 @@ import {
   type BuiltinGroupKey,
   type ColumnKey,
   type CustomFieldFilterValue,
+  resolveFilters,
   type Filters,
   type GroupKey,
   type SortKey,
@@ -43,6 +44,7 @@ import {
   quickFilterSchema,
   type QuickFilterKey,
 } from './quick-filters';
+import { effectiveEstimate, appendRangeFilters } from './range-filter-sql';
 import { appendCustomFieldFilterClauses } from './custom-field-filter-sql';
 import { queryTableSummaryInScope } from './table-summary';
 
@@ -177,10 +179,8 @@ export function sortSql(key: BuiltinColumnKey, direction: 'asc' | 'desc'): { sql
     case 'dueDate':
       return { sql: `coalesce(w.due_date::text,'${direction === 'asc' ? '9999-12-31' : '0000-01-01'}')`, cast: 'text' };
     case 'estimateDays': {
-      const eff =
-        'case when exists (select 1 from work_items c where c.project_id=w.project_id and c.parent_id=w.id and c.archived_at is null) then (select sum(c.estimate_days) from work_items c where c.project_id=w.project_id and c.parent_id=w.id and c.archived_at is null) else w.estimate_days end';
       return {
-        sql: `coalesce(lpad(round((${eff})*100)::bigint::text,12,'0'),'${direction === 'asc' ? '999999999999' : ''}')`,
+        sql: `coalesce(lpad(round((${effectiveEstimate})*100)::bigint::text,12,'0'),'${direction === 'asc' ? '999999999999' : ''}')`,
         cast: 'text',
       };
     }
@@ -191,6 +191,9 @@ export const tableRowSelect = `${workItemSelect},s.name as "statusName",s.color 
 export const tableRowFrom = `${workItemFrom} join projects p on p.id=w.project_id
   left join project_members m on m.project_id=w.project_id and m.user_id=w.assignee_id left join accounts a on a.id=m.user_id`;
 
+function hasCustomFilters(filters: Filters) {
+  return Object.keys(filters.customFields ?? {}).length > 0 || Object.keys(filters.customFieldNumbers ?? {}).length > 0;
+}
 type MatchingInput = {
   filters: Filters;
   search?: string;
@@ -212,33 +215,13 @@ export async function matchingSql(actor: Actor, projectId: Id, scope: Scope, inp
 
 async function matchingSqlVerified(actor: Actor, projectId: Id, scope: Scope, input: MatchingInput) {
   const parsedFilters = parse(filtersSchema, input.filters);
-  const needsDefs = Boolean(parsedFilters.customFields && Object.keys(parsedFilters.customFields).length > 0);
+  const needsDefs = hasCustomFilters(parsedFilters);
   const [, defs] = await Promise.all([
     input.skipScopeCheck ? Promise.resolve() : requireScope(projectId, scope),
     input.defs ? Promise.resolve(input.defs) : needsDefs ? listCustomFieldsRaw(projectId) : Promise.resolve([]),
   ]);
-  const enabledSelectDefs = new Map(
-    defs
-      .filter((d) => d.enabled && (d.fieldType === 'single_select' || d.fieldType === 'multi_select'))
-      .map((d) => [d.id.toLowerCase(), d]),
-  );
-  const filters: Filters = {};
-  if (parsedFilters.statusIds !== undefined) filters.statusIds = parsedFilters.statusIds;
-  if (parsedFilters.assignees !== undefined) filters.assignees = parsedFilters.assignees;
-  if (parsedFilters.types !== undefined) filters.types = parsedFilters.types;
-  if (parsedFilters.priorities !== undefined) filters.priorities = parsedFilters.priorities;
-  if (parsedFilters.customFields) {
-    const cleanedCustom: Record<Id, CustomFieldFilterValue[]> = {};
-    for (const [rawFieldId, optionIds] of Object.entries(parsedFilters.customFields)) {
-      const def = enabledSelectDefs.get(rawFieldId.toLowerCase());
-      if (!def) continue;
-      const uniqueIds = [...new Set(optionIds)];
-      if (uniqueIds.length > 0) cleanedCustom[def.id] = uniqueIds;
-    }
-    if (Object.keys(cleanedCustom).length > 0) {
-      filters.customFields = cleanedCustom;
-    }
-  }
+  const enabledDefs = new Map(defs.filter((d) => d.enabled).map((d) => [d.id.toLowerCase(), d]));
+  const filters = resolveFilters(parsedFilters, enabledDefs);
   const search = parse(z.string().max(240).optional(), input.search)?.trim() ?? '';
   const quickFilters = normalizeQuickFilters(parse(quickFilterSchema, input.quickFilters ?? []));
   const params: unknown[] = [projectId];
@@ -257,7 +240,8 @@ async function matchingSqlVerified(actor: Actor, projectId: Id, scope: Scope, in
     ].filter(Boolean);
     where.push(`(${clauses.join(' or ')})`);
   }
-  appendCustomFieldFilterClauses(where, parameter, enabledSelectDefs, filters.customFields);
+  appendCustomFieldFilterClauses(where, parameter, enabledDefs, filters.customFields);
+  appendRangeFilters(where, parameter, filters);
   appendQuickFilterClauses(where, parameter, actor, quickFilters);
   if (search) {
     const term = parameter(`%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
@@ -318,8 +302,7 @@ type QueryInputBase = {
 async function prepareTableQuery(actor: Actor, projectId: Id, scope: Scope, input: QueryInputBase) {
   const rawConfig = parse(viewConfigSchema, input.config);
   const needsDefs =
-    Boolean(rawConfig.filters.customFields && Object.keys(rawConfig.filters.customFields).length > 0) ||
-    rawConfig.groupBy.some((k) => parseCustomFieldKey(k) !== null);
+    hasCustomFilters(rawConfig.filters) || rawConfig.groupBy.some((k) => parseCustomFieldKey(k) !== null);
   const [authRes, scopeRes, defsRes] = await Promise.allSettled([
     requireProject(actor, projectId, 'read'),
     requireScope(projectId, scope),

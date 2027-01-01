@@ -481,9 +481,10 @@ test.describe.serial('P3 Phase A comprehensive E2E & zero-overflow suite', () =>
 
       // Saved view filter + quick filter pill intersection
       await page.getByRole('button', { name: /^筛选/ }).click();
-      const filterPopover = page.locator('fieldset', { hasText: '类型' });
-      await filterPopover.getByRole('checkbox', { name: '任务', exact: true }).check();
-      await page.getByRole('button', { name: '应用', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: '类型', exact: true }).click();
+
+      await page.getByRole('dialog').getByRole('checkbox', { name: '任务', exact: true }).check();
+      await page.keyboard.press('Escape');
       await page.waitForURL(/config=/);
 
       await page.getByRole('button', { name: '视图' }).click();

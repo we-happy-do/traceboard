@@ -38,9 +38,11 @@ test('finishes_card_from_table_filtered_to_open_statuses', async ({ page }) => {
   await page.goto(`${e2e.url}/projects/${p.id}?scope=${i.id}`);
   await expect(page.getByRole('link', { name: '看板', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^筛选/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '状态', exact: true }).click();
   await page.getByRole('checkbox', { name: open.name, exact: true }).check();
+  await page.getByRole('dialog').getByRole('button', { name: '类型', exact: true }).click();
   await page.getByRole('checkbox', { name: '任务', exact: true }).check();
-  await page.getByRole('button', { name: '应用', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/config=/);
   await expect(page.getByRole('button', { name: /^筛选/ }).locator('.ws-popover-badge')).toHaveText('2');
   await page.getByRole('button', { name: '更多', exact: true }).click();
@@ -70,10 +72,11 @@ test('finishes_card_from_table_filtered_to_open_statuses', async ({ page }) => {
   await expect(page.getByRole('link', { name: /不匹配类型/ })).toHaveCount(0);
 
   const filter = page.getByRole('button', { name: /^筛选/ });
-  const clear = page.getByRole('button', { name: '清空', exact: true });
+  const clear = page.getByRole('button', { name: '清空全部筛选', exact: true });
   await filter.click();
   await clear.click();
   await expect(clear).toBeHidden();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('link', { name: /不匹配类型/ })).toBeVisible();
   await expect(page.getByText('表格的状态筛选不作用于看板')).toBeVisible();
 
@@ -197,10 +200,15 @@ test('pages a filtered board and returns to the first page', async ({ page }) =>
   expect(pagedUrl.searchParams.get('q')).toBe('分页卡片');
   expect(pagedUrl.searchParams.get('lanes')).toBe('1');
   await page.getByRole('button', { name: /^筛选/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '类型', exact: true }).click();
   await page.getByRole('checkbox', { name: '缺陷', exact: true }).check();
-  await page.getByRole('button', { name: '清空', exact: true }).click();
+  await expect(cards).toHaveCount(0);
+  await page.getByRole('button', { name: '清空全部筛选' }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page).toHaveURL(pagedUrl.href);
+  await expect.poll(() => new URL(page.url()).searchParams.has('cursor')).toBe(false);
+  await expect(cards).toHaveCount(100);
+  await board.getByRole('link', { name: '下一页' }).click();
   await expect(cards).toHaveCount(3);
   await board.getByRole('link', { name: '返回首页' }).click();
   await expect(cards).toHaveCount(100);
@@ -385,5 +393,75 @@ test('看板状态列可定位', async ({ page }) => {
     expect(statusBox).not.toBeNull();
     expect(metaBox!.y + metaBox!.height).toBeLessThanOrEqual(titleBox!.y + 2);
     expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(statusBox!.y + 2);
+  }
+});
+
+test('三视图搜索字段后即时筛选，移除范围胶囊恢复结果', async ({ page }) => {
+  const { saveCustomField } = await import('@/server/work-items/custom-fields');
+  const p = await e2e.makeProject({ code: 'FRNG', name: '范围菜单' });
+  const field = await saveCustomField(actor, p.id, { name: '故事点', fieldType: 'number' });
+  const scope = { kind: 'backlog' } as const;
+  await createItem(actor, p.id, {
+    scope,
+    title: '范围内任务',
+    dueDate: '2027-01-01',
+    estimateDays: 3,
+    customFields: { [field.id]: 5 },
+  });
+  await createItem(actor, p.id, {
+    scope,
+    title: '范围外任务',
+    dueDate: '2027-02-01',
+    estimateDays: 1,
+    customFields: { [field.id]: 1 },
+  });
+  for (const viewport of desktopViewports) {
+    await page.setViewportSize(viewport);
+    for (const tab of ['table', 'board', 'timeline']) {
+      await page.goto(`${e2e.url}/projects/${p.id}?scope=backlog&tab=${tab}`);
+      const trigger = page.getByRole('button', { name: /^筛选/ });
+      const menu = page.getByRole('dialog');
+      const bar = page.getByRole('region', { name: '当前筛选' });
+      const excluded = page.getByText('范围外任务', { exact: false }).first();
+      await expect(excluded).toBeVisible();
+      for (const label of ['截止日期', '人天', '故事点']) {
+        await trigger.click();
+        await expect(menu.getByRole('button', { name: '应用', exact: true })).toHaveCount(0);
+        if (tab === 'board') await expect(menu.getByRole('button', { name: '状态', exact: true })).toHaveCount(0);
+        await menu.getByPlaceholder('筛选字段...').fill(label);
+        const button = menu.getByRole('button', { name: label, exact: true });
+        if (label === '截止日期') await button.hover();
+        else await button.click();
+        const panel = menu.getByRole('group', { name: label, exact: true });
+        await expect(panel).toBeVisible();
+        await expect
+          .poll(() =>
+            panel.evaluate((el) => {
+              const r = el.getBoundingClientRect();
+              return (
+                r.left >= 0 &&
+                r.right <= innerWidth &&
+                r.top >= 0 &&
+                r.bottom <= innerHeight &&
+                el.scrollWidth <= el.clientWidth
+              );
+            }),
+          )
+          .toBe(true);
+        if (label === '截止日期') await panel.getByLabel('结束日期').fill('2027-01-01');
+        else {
+          const min = panel.getByLabel('最小值');
+          await min.fill('2');
+          await min.press('Enter');
+        }
+        await expect(bar).toContainText(label);
+        await expect(excluded).toHaveCount(0);
+        await expect(page.getByText('范围内任务', { exact: false }).first()).toBeVisible();
+        await page.keyboard.press('Escape');
+        await bar.getByRole('button', { name: new RegExp('移除筛选 ' + label) }).click();
+        await expect(bar).toHaveCount(0);
+        await expect(excluded).toBeVisible();
+      }
+    }
   }
 });

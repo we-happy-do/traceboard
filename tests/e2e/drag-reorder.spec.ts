@@ -263,13 +263,15 @@ test('board columns: multi-swimlane sync, keyboard/cancel/out-of-bounds, filtere
 
   // Single-type filter (task): hidden 仅需求态 & disabled 停用列 keep exact original slots
   await page.getByRole('button', { name: /^筛选/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '类型', exact: true }).click();
   await page.getByRole('checkbox', { name: '任务', exact: true }).check();
-  await btn(page, '应用').click();
+  await page.keyboard.press('Escape');
   await expect.poll(() => readLaneNames(flatLane)).toEqual(['未开始', '已完成', '进行中']);
   await pointerDrag(page, btn(flatLane, '拖动排序 进行中列'), btn(flatLane, '拖动排序 未开始列'), 'x');
   await expect.poll(() => readLaneNames(flatLane)).toEqual(['进行中', '未开始', '已完成']);
   await page.getByRole('button', { name: /^筛选/ }).click();
-  await btn(page, '清空').click();
+  await page.getByRole('dialog').getByRole('button', { name: '清空全部筛选', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect.poll(() => readLaneNames(flatLane)).toEqual(['进行中', '未开始', '仅需求态', '已完成']);
   expect((await listStatuses(actor, p.id)).map((s) => s.name)).toEqual([
     '进行中',

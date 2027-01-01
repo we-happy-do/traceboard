@@ -350,8 +350,9 @@ test('看板拦截非法流转，表格原子切换类型与状态', async ({ pa
   const workspace = `${ctx.url}/projects/${p.id}`;
   await page.goto(`${workspace}?tab=board`);
   await page.getByRole('button', { name: /^筛选/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '类型', exact: true }).click();
   await page.getByRole('checkbox', { name: '需求', exact: true }).check();
-  await page.getByRole('button', { name: '应用', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: '修复中', exact: true })).toHaveCount(0);
   const source = page.getByRole('region', { name: '待评估', exact: true });
   const handle = page.getByTestId(`drag-${requirement.id}`);
