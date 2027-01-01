@@ -82,6 +82,7 @@ function Menu({
   useEffect(() => () => clearTimeout(timer.current), []);
   function open(id: string) {
     clearTimeout(timer.current);
+    if (id !== selected) panel.current?.querySelector<HTMLInputElement>('input[type="number"]:focus')?.blur();
     setLeft((list.current?.getBoundingClientRect().right ?? 0) + 300 > window.innerWidth);
     setSelected(id);
   }

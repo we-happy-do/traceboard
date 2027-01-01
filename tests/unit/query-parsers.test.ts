@@ -57,6 +57,7 @@ describe('query-parsers', () => {
       'item',
       'q',
       'scale',
+      'view',
     ]);
     expect(workspaceQueryParsers.scale.parse('day')).toBe('day');
     expect(workspaceQueryParsers.scale.parse('invalid')).toBeNull();

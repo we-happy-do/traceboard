@@ -52,12 +52,17 @@ export const drawerQueryParsers = {
 export const workspaceQueryParsers = {
   q: parseAsString.withDefault(''),
   config: parseAsViewConfig,
+  view: parseAsString,
   cursor: parseAsString,
   item: parseAsString,
   drawerProject: parseAsString,
   scale: parseAsStringEnum<TimelineScale>(['day', 'week']),
   group: parseAsStringEnum<TimelineGroupBy>(['hierarchy', 'assignee']),
 };
+
+export function workspaceConfigPatch(config: ViewConfig, viewUnavailable: boolean) {
+  return { config, cursor: null, ...(viewUnavailable && { view: null }) };
+}
 
 export const statsQueryParsers = {
   order: parseAsString,

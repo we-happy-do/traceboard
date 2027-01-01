@@ -175,6 +175,7 @@ type Props = {
   members: ProjectMember[];
   customFields?: CustomFieldDef[];
   config: ViewConfig;
+  viewUnavailable?: boolean;
   search: string;
   quickFilters: QuickFilterKey[];
   href: string;
@@ -198,6 +199,7 @@ export function TimelineView({
   members,
   customFields = [],
   config,
+  viewUnavailable = false,
   search,
   quickFilters,
   href,
@@ -423,6 +425,7 @@ export function TimelineView({
         project={project}
         href={href}
         config={config}
+        viewUnavailable={viewUnavailable}
         search={search}
         quickFilters={quickFilters}
         scale={scale}

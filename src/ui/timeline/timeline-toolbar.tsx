@@ -18,7 +18,7 @@ import { withQueryParams } from '@/ui/table/toolbar-filters';
 import { FilterMenuPopover } from '@/ui/workspace/filter-menu-popover';
 import { ActiveFilterBar } from '@/ui/workspace/active-filter-bar';
 import { CreateItemDialog } from '@/ui/workspace/create-item-dialog';
-import { SERVER_QUERY_OPTIONS, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
+import { SERVER_QUERY_OPTIONS, workspaceConfigPatch, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
 import { QuickFilterBar } from '@/ui/workspace/quick-filter-bar';
 import { syncHrefSearchQuery, useWorkspaceSearchSync } from '@/ui/workspace/use-workspace-search-sync';
 import { wsBtn } from '@/ui/workspace/styles';
@@ -27,6 +27,7 @@ type Props = {
   project: ProjectRef;
   href: string;
   config: ViewConfig;
+  viewUnavailable?: boolean;
   search: string;
   quickFilters: QuickFilterKey[];
   scale: TimelineScale;
@@ -61,6 +62,7 @@ export function TimelineToolbar({
   project,
   href,
   config,
+  viewUnavailable = false,
   search,
   quickFilters,
   scale,
@@ -84,7 +86,8 @@ export function TimelineToolbar({
     startTransition,
   });
 
-  const currentFilters = workspaceQuery.config?.filters ?? config.filters;
+  const currentFilters =
+    viewUnavailable && workspaceQuery.view ? config.filters : (workspaceQuery.config?.filters ?? config.filters);
   const { searchInput, handleSearchChange, handleCompositionStart, handleCompositionEnd, submitSearch, clearSearch } =
     useWorkspaceSearchSync({
       search,
@@ -101,7 +104,10 @@ export function TimelineToolbar({
   });
 
   function applyFilters(nextFilters: Filters) {
-    void setWorkspaceQuery({ config: { ...config, filters: nextFilters }, cursor: null }, SERVER_QUERY_OPTIONS);
+    void setWorkspaceQuery(
+      workspaceConfigPatch({ ...config, filters: nextFilters }, viewUnavailable),
+      SERVER_QUERY_OPTIONS,
+    );
   }
 
   return (

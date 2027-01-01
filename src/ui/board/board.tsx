@@ -55,7 +55,7 @@ import { isBlockedStatusTransition } from '@/shared/work-item-links';
 import { BlockedBadge } from '../workspace/blocked-badge';
 import { CreateItemDialog } from '../workspace/create-item-dialog';
 import { CustomFieldTag } from '../workspace/custom-field-tag';
-import { SERVER_QUERY_OPTIONS, workspaceQueryParsers } from '../workspace/query-parsers';
+import { SERVER_QUERY_OPTIONS, workspaceConfigPatch, workspaceQueryParsers } from '../workspace/query-parsers';
 import {
   buildQuickCreateFallbackPrefill,
   createQuickCreateDialogBinding,
@@ -123,6 +123,7 @@ type Props = {
   swimlanes: boolean;
   ignoredFilter: boolean;
   config?: ViewConfig;
+  viewUnavailable?: boolean;
   search?: string;
   quickFilters?: QuickFilterKey[];
   href?: string;
@@ -150,6 +151,7 @@ export function Board({
   swimlanes,
   ignoredFilter,
   config = emptyConfig,
+  viewUnavailable = false,
   search = '',
   quickFilters = [],
   href,
@@ -299,7 +301,10 @@ export function Board({
 
   function toggleTagFilter(fieldId: Id, optionId: Id) {
     const nextFilters = toggleCustomFieldFilterValue(config.filters, fieldId, optionId);
-    void setWorkspaceQuery({ config: { ...config, filters: nextFilters }, cursor: null }, SERVER_QUERY_OPTIONS);
+    void setWorkspaceQuery(
+      workspaceConfigPatch({ ...config, filters: nextFilters }, viewUnavailable),
+      SERVER_QUERY_OPTIONS,
+    );
   }
 
   function move(item: BoardCard, source: Cell, target: Cell) {
@@ -551,7 +556,10 @@ export function Board({
       router.push(`${url.pathname}${url.search}`);
       return;
     }
-    void setWorkspaceQuery({ q: null, config: { ...config, filters: {} }, cursor: null }, SERVER_QUERY_OPTIONS);
+    void setWorkspaceQuery(
+      { q: null, ...workspaceConfigPatch({ ...config, filters: {} }, viewUnavailable) },
+      SERVER_QUERY_OPTIONS,
+    );
   }
 
   return (
@@ -559,6 +567,7 @@ export function Board({
       <BoardToolbar
         href={href ?? toggleHref}
         config={config}
+        viewUnavailable={viewUnavailable}
         search={search}
         quickFilters={quickFilters}
         members={members}

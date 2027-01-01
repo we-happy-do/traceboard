@@ -28,7 +28,7 @@ import { ActiveFilterBar } from '@/ui/workspace/active-filter-bar';
 import { CreateItemDialog, type SelectedParentRef } from '@/ui/workspace/create-item-dialog';
 import { syncHrefSearchQuery, useWorkspaceSearchSync } from '@/ui/workspace/use-workspace-search-sync';
 import { WorkspacePopover } from '@/ui/workspace/popover';
-import { SERVER_QUERY_OPTIONS, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
+import { SERVER_QUERY_OPTIONS, workspaceConfigPatch, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
 import { QuickFilterBar } from '@/ui/workspace/quick-filter-bar';
 import { SortableList, SortableRow } from '@/ui/workspace/sortable-list';
 import { wsBtn } from '@/ui/workspace/styles';
@@ -47,6 +47,7 @@ export type TableToolbarProps = {
   path: string;
   scopeValue: string;
   config: ViewConfig;
+  viewUnavailable?: boolean;
   search: string;
   quickFilters?: QuickFilterKey[];
   href: string;
@@ -112,6 +113,7 @@ export function TableToolbar({
   path,
   scopeValue,
   config,
+  viewUnavailable = false,
   search,
   quickFilters = [],
   href,
@@ -174,7 +176,8 @@ export function TableToolbar({
     setColumnsDraft(cloneColumns(config));
   }
 
-  const currentFilters = workspaceQuery.config?.filters ?? config.filters;
+  const currentFilters =
+    viewUnavailable && workspaceQuery.view ? config.filters : (workspaceQuery.config?.filters ?? config.filters);
   const { searchInput, handleSearchChange, handleCompositionStart, handleCompositionEnd, submitSearch, clearSearch } =
     useWorkspaceSearchSync({
       search,
@@ -183,7 +186,7 @@ export function TableToolbar({
     });
 
   function applyConfig(nextConfig: ViewConfig) {
-    void setWorkspaceQuery({ config: nextConfig, cursor: null }, SERVER_QUERY_OPTIONS);
+    void setWorkspaceQuery(workspaceConfigPatch(nextConfig, viewUnavailable), SERVER_QUERY_OPTIONS);
   }
 
   const effectiveHref = syncHrefSearchQuery(href, workspaceQuery.q);

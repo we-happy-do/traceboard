@@ -16,7 +16,7 @@ import { FilterMenuPopover } from '@/ui/workspace/filter-menu-popover';
 import { ActiveFilterBar } from '@/ui/workspace/active-filter-bar';
 import { CreateItemDialog } from '@/ui/workspace/create-item-dialog';
 import { WorkspacePopover } from '@/ui/workspace/popover';
-import { SERVER_QUERY_OPTIONS, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
+import { SERVER_QUERY_OPTIONS, workspaceConfigPatch, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
 import { QuickFilterBar } from '@/ui/workspace/quick-filter-bar';
 import { syncHrefSearchQuery, useWorkspaceSearchSync } from '@/ui/workspace/use-workspace-search-sync';
 import { cn } from '@/lib/utils';
@@ -27,6 +27,7 @@ import * as bs from './styles';
 export type BoardToolbarProps = {
   href: string;
   config: ViewConfig;
+  viewUnavailable?: boolean;
   search: string;
   quickFilters: QuickFilterKey[];
   members: ProjectMember[];
@@ -63,6 +64,7 @@ const cardFieldOptions: readonly { key: BuiltinCardFieldKey; label: MessageKey }
 export function BoardToolbar({
   href,
   config,
+  viewUnavailable = false,
   search,
   quickFilters,
   members,
@@ -85,7 +87,8 @@ export function BoardToolbar({
 }: BoardToolbarProps) {
   const { t } = useLocale();
   const [workspaceQuery, setWorkspaceQuery] = useQueryStates(workspaceQueryParsers, SERVER_QUERY_OPTIONS);
-  const currentFilters = workspaceQuery.config?.filters ?? config.filters;
+  const currentFilters =
+    viewUnavailable && workspaceQuery.view ? config.filters : (workspaceQuery.config?.filters ?? config.filters);
   const { searchInput, handleSearchChange, handleCompositionStart, handleCompositionEnd, submitSearch, clearSearch } =
     useWorkspaceSearchSync({
       search,
@@ -94,7 +97,10 @@ export function BoardToolbar({
     });
 
   function updateBoardFilters(nextFilters: Filters) {
-    void setWorkspaceQuery({ config: { ...config, filters: nextFilters }, cursor: null }, SERVER_QUERY_OPTIONS);
+    void setWorkspaceQuery(
+      workspaceConfigPatch({ ...config, filters: nextFilters }, viewUnavailable),
+      SERVER_QUERY_OPTIONS,
+    );
   }
 
   const boardCustomFields = customFields.filter((f) => f.enabled && f.showInBoard);
