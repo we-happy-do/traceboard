@@ -31,7 +31,7 @@ summary: 状态列与负责人泳道规则、表格状态筛选隔离、卡片�
 
 - **已选筛选胶囊与点击标签一键过滤**：
   - 工具栏下方通过 `ActiveFilterBar`（`src/ui/workspace/active-filter-bar.tsx`）展示当前生效筛选胶囊（跳过被忽略的 `statusIds`），支持单项 `×` 移除与一键清空（[2026-12-10 @943ae39]）。
-  - 看板卡片上的 8 色自定义标签胶囊为独立 `<button type="button">`（阻止事件冒泡与拖拽触发），点击即一键切换（toggle）对应 `customFields[fieldId]` 筛选条件并高亮激活态（[2026-12-10 @943ae39]）。
+  - 看板卡片上的 12 色无圆点自定义标签为独立 `<button type="button">`（阻止事件冒泡与拖拽触发），点击即一键切换（toggle）对应 `customFields[fieldId]` 筛选条件并高亮激活态（[2026-12-10 @943ae39]）。
 
 ## 拖拽流转与状态兜底
 

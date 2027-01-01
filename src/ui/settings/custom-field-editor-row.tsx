@@ -13,10 +13,10 @@ import { useLocale } from '@/ui/i18n/locale-context';
 import { cn } from '@/lib/utils';
 import * as ms from '@/ui/management/styles';
 import { SortableHandle, SortableRow } from '@/ui/workspace/sortable-list';
-import { statusColorOptions } from '@/ui/workspace/status-colors';
+import { StatusColorPicker } from '@/ui/workspace/status-color-picker';
 import * as ws from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
-import { builtinFieldLabelKeys, colorLabelKeys, fieldTypeLabelKeys } from './settings-labels';
+import { builtinFieldLabelKeys, fieldTypeLabelKeys } from './settings-labels';
 
 export type OptionDraft = {
   key: string;
@@ -317,23 +317,15 @@ export function CustomFieldEditorRow({ projectId, field, canEnable, disabled, on
                         setOptions((prev) => prev.map((row) => (row.key === opt.key ? { ...row, label: value } : row)));
                       }}
                     />
-                    <select
-                      className={cn(ws.appSelect, 'w-full sm:w-[140px] sm:flex-none')}
-                      aria-label={t('set.cf.optionColorAria', { field: field.name, n: index + 1 })}
+                    <StatusColorPicker
+                      className="w-16 shrink-0"
+                      ariaLabel={t('set.cf.optionColorAria', { field: field.name, n: index + 1 })}
                       value={opt.color}
                       disabled={disabled}
-                      onChange={(event) => {
-                        const value = event.currentTarget.value as StatusColor | '';
+                      onChange={(value) => {
                         setOptions((prev) => prev.map((row) => (row.key === opt.key ? { ...row, color: value } : row)));
                       }}
-                    >
-                      <option value="">{t('set.cf.defaultColor')}</option>
-                      {statusColorOptions.map((c) => (
-                        <option key={c.value} value={c.value}>
-                          {t(colorLabelKeys[c.value])}
-                        </option>
-                      ))}
-                    </select>
+                    />
                     <label className={ms.mgmtWorkflowCheck}>
                       <input
                         type="checkbox"

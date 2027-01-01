@@ -127,6 +127,34 @@
     --ws-status-dot: var(--ws-rose-dot);
   }
 
+  [data-status-color='teal'] {
+    --ws-status-bg: var(--ws-teal-bg);
+    --ws-status-fg: var(--ws-teal-fg);
+    --ws-status-border: var(--ws-teal-border);
+    --ws-status-dot: var(--ws-teal-dot);
+  }
+
+  [data-status-color='lime'] {
+    --ws-status-bg: var(--ws-lime-bg);
+    --ws-status-fg: var(--ws-lime-fg);
+    --ws-status-border: var(--ws-lime-border);
+    --ws-status-dot: var(--ws-lime-dot);
+  }
+
+  [data-status-color='pink'] {
+    --ws-status-bg: var(--ws-pink-bg);
+    --ws-status-fg: var(--ws-pink-fg);
+    --ws-status-border: var(--ws-pink-border);
+    --ws-status-dot: var(--ws-pink-dot);
+  }
+
+  [data-status-color='brown'] {
+    --ws-status-bg: var(--ws-brown-bg);
+    --ws-status-fg: var(--ws-brown-fg);
+    --ws-status-border: var(--ws-brown-border);
+    --ws-status-dot: var(--ws-brown-dot);
+  }
+
   body:has(.ws-page) {
     margin: 0;
     background: var(--ws-bg);
@@ -217,6 +245,11 @@
     background-color: var(--ws-surface);
     font-size: var(--ws-density-control-font);
     font-weight: 500;
+  }
+
+  .work-table [data-slot='select-trigger'][data-status-color]:not(:hover, :focus-visible, [aria-expanded='true']) {
+    border-color: transparent;
+    background-color: transparent;
   }
 
   .work-table [data-slot='multiselect-trigger'] {
@@ -414,22 +447,19 @@
     box-shadow: inset -1px 0 0 var(--ws-primary);
   }
 
-  .ws-status-pill[data-category='unstarted']:not([data-status-color]),
-  .work-status-badge[data-status-category='unstarted']:not([data-status-color]) {
+  .ws-status-pill[data-category='unstarted']:not([data-status-color]) {
     background: var(--ws-status-unstarted-bg);
     color: var(--ws-status-unstarted-fg);
     border-color: var(--ws-status-unstarted-border);
   }
 
-  .ws-status-pill[data-category='started']:not([data-status-color]),
-  .work-status-badge[data-status-category='started']:not([data-status-color]) {
+  .ws-status-pill[data-category='started']:not([data-status-color]) {
     background: var(--ws-status-started-bg);
     color: var(--ws-status-started-fg);
     border-color: var(--ws-status-started-border);
   }
 
-  .ws-status-pill[data-category='completed']:not([data-status-color]),
-  .work-status-badge[data-status-category='completed']:not([data-status-color]) {
+  .ws-status-pill[data-category='completed']:not([data-status-color]) {
     background: var(--ws-status-completed-bg);
     color: var(--ws-status-completed-fg);
     border-color: var(--ws-status-completed-border);

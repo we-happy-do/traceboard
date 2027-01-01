@@ -61,9 +61,6 @@ export const workCellEstimateText =
 export const workCfReadonly = 'work-cf-readonly text-[13px] text-[var(--ws-text-secondary)]';
 export const workCfChips = 'work-cf-chips inline-flex max-w-full flex-nowrap items-center gap-1 overflow-hidden';
 
-export const workStatusBadge =
-  'work-status-badge inline-flex items-center rounded-full border border-transparent px-[9px] py-0.5 text-xs leading-[1.4] font-medium whitespace-nowrap';
-
 export const workRowAction =
   'work-row-action h-[26px] cursor-pointer rounded-[var(--ws-radius-sm)] border border-border bg-card px-2 text-[12px] whitespace-nowrap text-[var(--ws-text-secondary)] hover:border-[var(--ws-border-strong)] hover:bg-[var(--ws-surface-subtle)] hover:text-foreground';
 export const workRowActionIcon =

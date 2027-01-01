@@ -53,6 +53,26 @@ const projectBannerTones: Record<ProjectColor, ProjectBannerTone> = {
     accentSoft: 'bg-[var(--ws-rose-border)]',
     accentStrong: 'bg-[var(--ws-rose-dot)]',
   },
+  teal: {
+    bg: 'bg-[var(--ws-teal-bg)]',
+    accentSoft: 'bg-[var(--ws-teal-border)]',
+    accentStrong: 'bg-[var(--ws-teal-dot)]',
+  },
+  lime: {
+    bg: 'bg-[var(--ws-lime-bg)]',
+    accentSoft: 'bg-[var(--ws-lime-border)]',
+    accentStrong: 'bg-[var(--ws-lime-dot)]',
+  },
+  pink: {
+    bg: 'bg-[var(--ws-pink-bg)]',
+    accentSoft: 'bg-[var(--ws-pink-border)]',
+    accentStrong: 'bg-[var(--ws-pink-dot)]',
+  },
+  brown: {
+    bg: 'bg-[var(--ws-brown-bg)]',
+    accentSoft: 'bg-[var(--ws-brown-border)]',
+    accentStrong: 'bg-[var(--ws-brown-dot)]',
+  },
 };
 
 export function resolveBannerTone(color: ProjectColor | null | undefined): ProjectBannerTone {

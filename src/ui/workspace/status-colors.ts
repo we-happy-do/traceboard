@@ -18,21 +18,21 @@ export const statusColorLabelKeys: Record<StatusColor, MessageKey> = {
   amber: 'shl.wk.colorAmber',
   orange: 'shl.wk.colorOrange',
   rose: 'shl.wk.colorRose',
+  teal: 'shl.wk.colorTeal',
+  lime: 'shl.wk.colorLime',
+  pink: 'shl.wk.colorPink',
+  brown: 'shl.wk.colorBrown',
 };
 
 const zhColorLabel = (color: StatusColor): string => translate('zh-CN', statusColorLabelKeys[color]);
 
 /** `label` is the zh-CN default; prefer `statusColorLabelKeys[value]` with `t()` in components. */
-export const statusColorOptions: readonly { value: StatusColor; label: string; swatch: AccentColor }[] = [
-  { value: 'slate', label: zhColorLabel('slate'), swatch: accents.slate.dot },
-  { value: 'blue', label: zhColorLabel('blue'), swatch: accents.blue.dot },
-  { value: 'indigo', label: zhColorLabel('indigo'), swatch: accents.indigo.dot },
-  { value: 'violet', label: zhColorLabel('violet'), swatch: accents.violet.dot },
-  { value: 'emerald', label: zhColorLabel('emerald'), swatch: accents.emerald.dot },
-  { value: 'amber', label: zhColorLabel('amber'), swatch: accents.amber.dot },
-  { value: 'orange', label: zhColorLabel('orange'), swatch: accents.orange.dot },
-  { value: 'rose', label: zhColorLabel('rose'), swatch: accents.rose.dot },
-];
+export const statusColorOptions: readonly { value: StatusColor; label: string; swatch: AccentColor }[] = Object.keys(
+  accents,
+).map((key) => {
+  const value = key as StatusColor;
+  return { value, label: zhColorLabel(value), swatch: accents[value].dot };
+});
 
 export function resolveStatusColor(color: StatusColor | null | undefined, category: StatusCategory): StatusColor {
   return color ?? categoryDefaultColors[category];

@@ -24,7 +24,7 @@ import { ItemTypeSelect } from '../workspace/item-type-select';
 import { PrioritySelect } from '../workspace/priority-select';
 import { commitInlineDateValue, commitInlineEstimateValue } from '../workspace/required-field-helpers';
 import { resolveStatusColor } from '../workspace/status-colors';
-import { StatusSelect } from '../workspace/status-select';
+import { StatusBadge, StatusSelect } from '../workspace/status-select';
 import { AssigneeCell, assigneeLabel } from './assignee-cell';
 import { getPriorityLabelsT, getTypeLabelsT } from './config';
 import { CustomFieldCell } from './custom-field-cell';
@@ -272,13 +272,11 @@ export function WorkTableCell({
       if (locked) {
         const enabled = statuses.find((s) => s.id === row.statusId)?.enabled;
         return (
-          <span
-            className={ts.workStatusBadge}
-            data-status-category={row.statusCategory}
-            data-status-color={resolveStatusColor(row.statusColor, row.statusCategory)}
-          >
-            {statusLabel(row.statusName, t) + (enabled ? '' : t('tbl.row.disabledSuffix'))}
-          </span>
+          <StatusBadge
+            category={row.statusCategory}
+            color={resolveStatusColor(row.statusColor, row.statusCategory)}
+            label={statusLabel(row.statusName, t) + (enabled ? '' : t('tbl.row.disabledSuffix'))}
+          />
         );
       }
       const allowed = allowedStatusOptions(statuses, workflow, row.type, row.statusId);

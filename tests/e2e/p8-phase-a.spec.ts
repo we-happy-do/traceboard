@@ -6,7 +6,7 @@ import { pickOption } from '../support/ui-helpers';
 
 const password = 'P8 Phase A browser password 2026!';
 
-test.describe.serial('P8 Phase A E2E: required fields, 8-color tags, board/table filters & active filter bar', () => {
+test.describe.serial('P8 Phase A E2E: required fields, 12-color tags, board/table filters & active filter bar', () => {
   let e2e: E2eContext;
   let projectId = '';
   let projectCode = '';
@@ -44,7 +44,7 @@ test.describe.serial('P8 Phase A E2E: required fields, 8-color tags, board/table
     await page.setViewportSize({ width: 1280, height: 800 });
   });
 
-  test('1. Admin configures required 负责人, hits empty-options deadlock error, and creates 8-color tag fields', async ({
+  test('1. Admin configures required 负责人, hits empty-options deadlock error, and creates 12-color tag fields', async ({
     page,
   }) => {
     await page.goto(`${e2e.url}/projects/${projectId}/settings`);
@@ -72,10 +72,12 @@ test.describe.serial('P8 Phase A E2E: required fields, 8-color tags, board/table
     await createForm.getByLabel('看板显示').check();
     await createForm.getByLabel('必填').check();
     await createForm.getByLabel('新选项 1 名称').fill('后端');
-    await createForm.getByLabel('新选项 1 颜色').selectOption('indigo');
+    await createForm.getByRole('button', { name: /新选项 1 颜色/ }).click();
+    await page.locator('[data-color-option="indigo"]').click();
     await createForm.getByRole('button', { name: '添加选项' }).click();
     await createForm.getByLabel('新选项 2 名称').fill('前端');
-    await createForm.getByLabel('新选项 2 颜色').selectOption('emerald');
+    await createForm.getByRole('button', { name: /新选项 2 颜色/ }).click();
+    await page.locator('[data-color-option="emerald"]').click();
     await createForm.getByRole('button', { name: '添加字段' }).click();
 
     await expect(page.getByRole('status').filter({ hasText: '已创建自定义字段' }).last()).toBeVisible();
@@ -91,10 +93,12 @@ test.describe.serial('P8 Phase A E2E: required fields, 8-color tags, board/table
     await createForm.getByLabel('看板显示').check();
     await createForm.getByLabel('必填').uncheck();
     await createForm.getByLabel('新选项 1 名称').fill('高风险');
-    await createForm.getByLabel('新选项 1 颜色').selectOption('rose');
+    await createForm.getByRole('button', { name: /新选项 1 颜色/ }).click();
+    await page.locator('[data-color-option="rose"]').click();
     await createForm.getByRole('button', { name: '添加选项' }).click();
     await createForm.getByLabel('新选项 2 名称').fill('阻塞');
-    await createForm.getByLabel('新选项 2 颜色').selectOption('amber');
+    await createForm.getByRole('button', { name: /新选项 2 颜色/ }).click();
+    await page.locator('[data-color-option="amber"]').click();
     await createForm.getByRole('button', { name: '添加字段' }).click();
 
     await expect(
@@ -161,10 +165,10 @@ test.describe.serial('P8 Phase A E2E: required fields, 8-color tags, board/table
     await expect(todoColumn.getByRole('link', { name: /看板快速新建回退/ })).toBeVisible();
   });
 
-  test('3. 8-color tags, top custom-field filter popover with 未填写, board card tag click & ActiveFilterBar', async ({
+  test('3. 12-color tags, top custom-field filter popover with 未填写, board card tag click & ActiveFilterBar', async ({
     page,
   }) => {
-    // Table: verify 8-color pills, filter popover order, and 未填写 filtering
+    // Table: verify 12-color pills, filter popover order, and 未填写 filtering
     await page.goto(`${e2e.url}/projects/${projectId}?scope=${iterId}`);
     const rowModal = page.getByRole('row', { name: /必填校验弹窗任务/ });
     const rowBoardQuick = page.getByRole('row', { name: /看板快速新建回退/ });

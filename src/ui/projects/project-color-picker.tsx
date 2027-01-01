@@ -14,6 +14,10 @@ const projectColorBgClasses: Record<ProjectColor, string> = {
   amber: 'bg-[var(--ws-amber-dot)]',
   orange: 'bg-[var(--ws-orange-dot)]',
   rose: 'bg-[var(--ws-rose-dot)]',
+  teal: 'bg-[var(--ws-teal-dot)]',
+  lime: 'bg-[var(--ws-lime-dot)]',
+  pink: 'bg-[var(--ws-pink-dot)]',
+  brown: 'bg-[var(--ws-brown-dot)]',
 };
 
 export function resolveProjectColorBgClass(color: ProjectColor | null | undefined): string {

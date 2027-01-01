@@ -8,7 +8,7 @@ import { translate, type MessageKey } from '@/shared/i18n';
 import { useLocale } from '../i18n/locale-context';
 import type { Id } from '@/shared/contracts';
 import type { CustomFieldDef, CustomFieldOption } from '@/shared/work-item-types';
-import { CustomFieldDot, CustomFieldTag } from '../workspace/custom-field-tag';
+import { CustomFieldTag } from '../workspace/custom-field-tag';
 import { wsBtn } from '../workspace/styles';
 
 type Translate = (key: MessageKey, params?: Record<string, string | number>) => string;
@@ -309,8 +309,7 @@ export function MultiSelectCell({ def, selectedIds, ariaLabel, disabled = false,
                       setDraftIds((prev) => toggleMultiSelectDraftOption(prev, opt, nextChecked));
                     }}
                   />
-                  <CustomFieldDot color={opt.color} />
-                  <span className="min-w-0 truncate">{opt.displayLabel}</span>
+                  <CustomFieldTag label={opt.displayLabel} color={opt.color} />
                 </label>
               ))
             )}

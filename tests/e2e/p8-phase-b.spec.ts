@@ -61,13 +61,16 @@ test.describe.serial('P8 Phase B E2E: multi_select inline edit, bulk custom tags
     await createForm.getByLabel('表格显示').check();
     await createForm.getByLabel('必填').check();
     await createForm.getByLabel('新选项 1 名称').fill('高风险');
-    await createForm.getByLabel('新选项 1 颜色').selectOption('rose');
+    await createForm.getByRole('button', { name: /新选项 1 颜色/ }).click();
+    await page.locator('[data-color-option="rose"]').click();
     await createForm.getByRole('button', { name: '添加选项' }).click();
     await createForm.getByLabel('新选项 2 名称').fill('加速');
-    await createForm.getByLabel('新选项 2 颜色').selectOption('emerald');
+    await createForm.getByRole('button', { name: /新选项 2 颜色/ }).click();
+    await page.locator('[data-color-option="emerald"]').click();
     await createForm.getByRole('button', { name: '添加选项' }).click();
     await createForm.getByLabel('新选项 3 名称').fill('联调');
-    await createForm.getByLabel('新选项 3 颜色').selectOption('indigo');
+    await createForm.getByRole('button', { name: /新选项 3 颜色/ }).click();
+    await page.locator('[data-color-option="teal"]').click();
     await createForm.getByRole('button', { name: '添加字段' }).click();
 
     await expect(page.getByRole('status').filter({ hasText: '已创建自定义字段' }).last()).toBeVisible();
@@ -76,16 +79,33 @@ test.describe.serial('P8 Phase B E2E: multi_select inline edit, bulk custom tags
       .filter({ has: page.locator('.mgmt-row-title', { hasText: '特性标签' }) });
     await expect(multiRow).toContainText('* 必填');
 
+    await multiRow.locator('summary').click();
+    const thirdColor = multiRow.getByRole('button', { name: /特性标签 选项 3 颜色/ });
+    await expect(thirdColor).toHaveAttribute('data-color', 'teal');
+    await thirdColor.click();
+    await expect(page.locator('[data-color-option]')).toHaveCount(12);
+    await page.getByRole('button', { name: '默认颜色', exact: true }).click();
+    await multiRow.getByRole('button', { name: /特性标签 选项 2 颜色/ }).click();
+    await page.locator('[data-color-option="brown"]').click();
+    await multiRow.getByRole('button', { name: '保存字段' }).click();
+    await expect(page.getByRole('status').filter({ hasText: '已保存自定义字段「特性标签」' }).last()).toBeVisible();
+    await page.reload();
+    await multiRow.locator('summary').click();
+    await expect(thirdColor).toHaveAttribute('data-color', '');
+    await expect(multiRow.getByRole('button', { name: /特性标签 选项 2 颜色/ })).toHaveAttribute('data-color', 'brown');
+
     // Create optional single_select tag field
     await createForm.getByLabel('字段名称').fill('所属模块');
     await createForm.getByLabel('字段类型').selectOption('single_select');
     await createForm.getByLabel('表格显示').check();
     await createForm.getByLabel('必填').uncheck();
     await createForm.getByLabel('新选项 1 名称').fill('网关');
-    await createForm.getByLabel('新选项 1 颜色').selectOption('blue');
+    await createForm.getByRole('button', { name: /新选项 1 颜色/ }).click();
+    await page.locator('[data-color-option="blue"]').click();
     await createForm.getByRole('button', { name: '添加选项' }).click();
     await createForm.getByLabel('新选项 2 名称').fill('引擎');
-    await createForm.getByLabel('新选项 2 颜色').selectOption('violet');
+    await createForm.getByRole('button', { name: /新选项 2 颜色/ }).click();
+    await page.locator('[data-color-option="violet"]').click();
     await createForm.getByRole('button', { name: '添加字段' }).click();
 
     await expect(

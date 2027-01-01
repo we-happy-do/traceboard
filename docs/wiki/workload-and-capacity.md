@@ -50,7 +50,7 @@ summary: 三级容量优先级与折算公式、负载率分级与已退出/未�
 
 - **URL 状态契约**（`src/ui/workload/workload-dashboard.tsx`、`src/ui/workload/workload-filter-card.tsx`、`src/ui/workload/workload-kpi-section.tsx`）：支持 `view=overview|schedule|investment`（未指定时显示成员与排期，旧排期参数进入该页的排期明细）、`spikes=1`（仅月内周撞期）、`period=month|week`（默认 `month`）、`month`、`week`、`projects`（多选项目；单选即单项目全范围人力视图）、`type=all|task|requirement|defect`（默认 `all`）、`status=active|open`（含已完成 / 仅剩余未完成）、`onlyOverloaded=1`、下钻参数（`member`、`weekIdx`、`projectId`、`alert=unscheduled|unestimated`）与抽屉参数（`drawerProject`、`item`），统一由 `nuqs` 同步（[2026-12-06 @d9bbd20]、[2026-12-07 @a588fc8]）。
 - **核心可视化与交互**：
-  - **成员负载排行柱状图**（`src/ui/charts/workload-chart-options.ts`、`src/ui/charts/workload-chart-media.ts`）：按负载率降序排列（超标置顶、未分配沉底），按项目 8 色调色板（`src/ui/charts/project-colors.ts`）堆叠，叠加公司标准月/周红色虚线警戒线，点击图例可临时剥离单项目观察负载，支持导出图片；
+  - **成员负载排行柱状图**（`src/ui/charts/workload-chart-options.ts`、`src/ui/charts/workload-chart-media.ts`）：按负载率降序排列（超标置顶、未分配沉底），按项目 12 色调色板（`src/ui/charts/project-colors.ts`）堆叠，叠加公司标准月/周红色虚线警戒线，点击图例可临时剥离单项目观察负载，支持导出图片；
   - **月内 W1–W5 周撞期热力矩阵**（`src/ui/workload/weekly-heatmap.tsx`，按月视图专属）：行对齐成员顺序、列显示当月各自然周区间与工作日数 + 末列「本月合计 / 负载率」；单周负载 `> 100%` 立即亮红标「撞期」（即使整月合计未超 21 天也能识别单周过载），悬浮 `Tooltip` 展示个人请假备注与周明细，点击周格精准过滤该成员该周重叠任务；
   - **排期明细**：右侧下钻面板（`src/ui/workload/workload-drilldown-panel.tsx`）同时展示每项任务的总人天与折算至当期人天，点击条目直接打开详情抽屉就地调整排期、人天或负责人；有权管理员通过 `src/ui/workload/capacity-modal.tsx` 维护三级容量配置（[2026-12-06 @d9bbd20]）。
 

@@ -8,7 +8,7 @@ summary: 项目基本信息与收藏、只读归档与物理删除、迭代收�
 
 ## 项目基本信息与收藏空间
 
-- **可维护属性与不可变代号**：活跃项目可维护 `name`（1–120 字符非空）、`description`（≤ 500 字符纯文本，不解析 Markdown/HTML）与 `color`（8 色或 `null` 回退主蓝 `--ws-primary`）；项目代号 `code` 永久不可修改，避免历史 `CODE-N` 短编号与外部书签语义漂移，见 `db/migrations/011_project_lifecycle.sql` 与 `src/server/projects/lifecycle.ts`（[2026-12-08 @2432878]）。
+- **可维护属性与不可变代号**：活跃项目可维护 `name`（1–120 字符非空）、`description`（≤ 500 字符纯文本，不解析 Markdown/HTML）与 `color`（12 色或 `null` 回退主蓝 `--ws-primary`）；项目代号 `code` 永久不可修改，避免历史 `CODE-N` 短编号与外部书签语义漂移，见 `db/migrations/018_expand_color_palette.sql` 与 `src/server/projects/lifecycle.ts`（[2026-12-08 @2432878]）。
 - **双授权编辑入口**：项目管理员通过 `/projects/[projectId]/settings`（`src/ui/settings/project-general-panel.tsx`）修改；工作区管理员即使非项目成员也可通过 `/admin`（`src/ui/projects/edit-project-dialog.tsx`）编辑活跃项目（已归档项目须先恢复再编辑）（[2026-12-08 @2432878]）。
 - **「我的项目」空间首页**（`src/server/projects/favorites.ts`、`src/ui/projects/projects-home.tsx`）：
   - 个人收藏存 `project_favorites`（个人偏好不受项目归档冻结限制），列表默认按「活跃在前 → 收藏置顶 → 代号升序」排序，支持 `全部活跃 / 仅收藏 / 已归档` 分段筛选与名称/代号/简介即时搜索，卡片视图与列表视图共享同一筛选与排序（[2026-12-08 @2432878]、[2026-12-13 @34d1193]）。

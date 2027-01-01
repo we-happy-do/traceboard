@@ -10,6 +10,8 @@ import { resolveStatusColor, statusColorLabelKeys, statusColorOptions } from './
 
 export type StatusColorPickerProps = {
   name?: string;
+  value?: StatusColor | '';
+  onChange?: (color: StatusColor | '') => void;
   defaultValue?: StatusColor | '';
   category?: StatusCategory;
   ariaLabel: string;
@@ -19,11 +21,13 @@ export type StatusColorPickerProps = {
 
 /**
  * Compact swatch-based status color picker for forms.
- * Renders only a color dot + chevron when closed so layout width is locale-independent,
+ * Renders only a swatch + chevron when closed so layout width is locale-independent,
  * and submits the selected color (or empty string for category default) via a hidden input.
  */
 export function StatusColorPicker({
   name = 'color',
+  value: controlledValue,
+  onChange,
   defaultValue = '',
   category,
   ariaLabel,
@@ -32,7 +36,9 @@ export function StatusColorPicker({
 }: StatusColorPickerProps) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState<StatusColor | ''>(defaultValue);
+  const [localValue, setValue] = useState<StatusColor | ''>(defaultValue);
+  const value = controlledValue ?? localValue;
+  const defaultLabel = t(controlledValue === undefined ? 'set.page.colorDefault' : 'set.cf.defaultColor');
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -48,21 +54,22 @@ export function StatusColorPicker({
     ? t(statusColorLabelKeys[value])
     : category
       ? t('shl.bd.sm.defaultByCategory', { color: t(statusColorLabelKeys[resolveStatusColor(null, category)]) })
-      : t('set.page.colorDefault');
+      : defaultLabel;
 
   const pick = (next: StatusColor | '') => {
-    setValue(next);
+    if (controlledValue === undefined) setValue(next);
+    onChange?.(next);
     setOpen(false);
   };
 
   return (
     <>
-      <input ref={inputRef} type="hidden" name={name} value={value} />
+      {controlledValue === undefined && <input ref={inputRef} type="hidden" name={name} value={value} />}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           type="button"
           disabled={disabled}
-          aria-label={ariaLabel}
+          aria-label={`${ariaLabel} ${currentLabel}`}
           title={currentLabel}
           data-color={value}
           data-effective-color={effectiveColor ?? ''}
@@ -73,13 +80,13 @@ export function StatusColorPicker({
         >
           {effectiveColor ? (
             <span
-              className="inline-block size-3.5 shrink-0 rounded-full bg-[var(--ws-status-dot)]"
+              className="inline-block size-4 shrink-0 rounded-sm bg-[var(--ws-status-dot)]"
               data-status-color={effectiveColor}
               aria-hidden="true"
             />
           ) : (
             <span
-              className="inline-block size-3.5 shrink-0 rounded-full border-[1.5px] border-dashed border-[var(--ws-slate-dot)] bg-[var(--ws-surface-subtle)]"
+              className="inline-block size-4 shrink-0 rounded-sm border-[1.5px] border-dashed border-[var(--ws-slate-dot)] bg-[var(--ws-surface-subtle)]"
               aria-hidden="true"
             />
           )}
@@ -106,7 +113,7 @@ export function StatusColorPicker({
                   aria-hidden="true"
                 />
               )}
-              <span>{t('set.page.colorDefault')}</span>
+              <span>{defaultLabel}</span>
             </button>
             <div className="grid grid-cols-4 gap-1.5">
               {statusColorOptions.map((option) => {
@@ -122,10 +129,10 @@ export function StatusColorPicker({
                     aria-pressed={active}
                     title={label}
                     onClick={() => pick(option.value)}
-                    className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full border border-transparent bg-transparent p-0 transition-colors hover:bg-muted data-[active=true]:border-foreground data-[active=true]:bg-muted"
+                    className="inline-flex size-7 cursor-pointer items-center justify-center rounded-md border border-transparent bg-transparent p-0 transition-colors hover:bg-muted data-[active=true]:border-foreground data-[active=true]:bg-muted"
                   >
                     <span
-                      className="block size-4 rounded-full bg-[var(--ws-status-dot)]"
+                      className="block size-5 rounded-sm bg-[var(--ws-status-dot)]"
                       data-status-color={option.value}
                       aria-hidden="true"
                     />

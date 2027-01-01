@@ -96,7 +96,7 @@ test('rejects_same_column_and_cross_lane_drops', async () => {
 
 test('resolves_custom_status_color_and_category_defaults', async () => {
   const { resolveStatusColor, statusColorOptions } = await import('../../src/ui/workspace/status-colors');
-  expect(statusColorOptions).toHaveLength(8);
+  expect(new Set(statusColorOptions.map((option) => option.swatch)).size).toBe(12);
   expect(resolveStatusColor(null, 'unstarted')).toBe('slate');
   expect(resolveStatusColor(undefined, 'started')).toBe('blue');
   expect(resolveStatusColor(null, 'completed')).toBe('emerald');
