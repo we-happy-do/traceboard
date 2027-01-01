@@ -100,7 +100,7 @@ export function StatusBadge({
       data-status-color={color}
       className={cn(
         'inline-flex min-w-0 max-w-full items-center gap-1.5 align-middle',
-        compact && color && 'work-status-badge rounded-full border px-2 py-0.5 text-xs leading-4 font-medium',
+        compact && color && 'work-status-badge rounded-full border px-2 py-0.5 text-[12px] leading-4 font-medium',
       )}
     >
       {color && <span className="ws-status-dot shrink-0" data-status-color={color} aria-hidden="true" />}
