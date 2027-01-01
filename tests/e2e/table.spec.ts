@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { createE2eContext, type E2eActor, type E2eContext } from '../support/e2e-harness';
 import { pointerDrag } from '../support/drag-helpers';
 import { pickOption } from '../support/ui-helpers';
+import { saveView } from '../../src/server/views/preferences';
+import { defaultView, type ViewConfig } from '../../src/shared/view-config';
 import { createItem, editItem, getItem } from '../../src/server/work-items/commands';
 import { saveCustomField } from '../../src/server/work-items/custom-fields';
 import { listItemChildren } from '../../src/server/work-items/hierarchy';
@@ -1234,6 +1236,7 @@ test('persists default table column order across project navigation, board switc
   const statusHandle = page.getByRole('button', { name: '拖动排序 状态列', exact: true });
   await pointerDrag(page, moduleHandle, statusHandle);
   const estimateRow = page.locator('[data-slot="popover-content"] li').filter({ hasText: '预估人天' });
+  await page.getByLabel('冻结标题列').check();
   await estimateRow.getByRole('button', { name: '隐藏', exact: true }).click();
   await page.getByRole('button', { name: '应用', exact: true }).click();
 
@@ -1264,9 +1267,42 @@ test('persists default table column order across project navigation, board switc
   await expect(page).not.toHaveURL(/config=/);
   await expectPersistedHeaders();
 
-  // Reload page on bare project URL
-  await page.reload();
+  // 直接解析导航响应，以免水合后的 DOM 掩盖首帧布局错误。
+  const reloadLayout = async () => {
+    const response = await page.reload();
+    expect(response?.ok()).toBe(true);
+    return page.evaluate(
+      (html) => {
+        const layout = (doc: Document) => {
+          const headers = [...doc.querySelectorAll('.work-table-head [role="columnheader"]')];
+          const style = doc.querySelector<HTMLElement>('section[style*="--wt-grid-cols"]')!.style;
+          return {
+            headers: headers.map((h) => h.textContent?.trim()).filter(Boolean),
+            pinned: headers.find((h) => h.textContent?.trim() === '标题')?.classList.contains('work-table-pinned'),
+            width: style.getPropertyValue('--col-w-status'),
+            grid: style.getPropertyValue('--wt-grid-cols'),
+          };
+        };
+        return { first: layout(new DOMParser().parseFromString(html, 'text/html')), live: layout(document) };
+      },
+      await response!.text(),
+    );
+  };
+  const handle = page.getByRole('separator', { name: '调整状态列宽' });
+  await handle.press('ArrowRight');
+  const section = page.locator('section[style*="--wt-grid-cols"]');
+  await expect(section).toHaveAttribute('style', /--col-w-status:\s*\d+px/);
+  const width = await section.evaluate((el) => (el as HTMLElement).style.getPropertyValue('--col-w-status'));
+  const expectedHeaders = await readHeaders();
+  const resized = await reloadLayout();
+  expect(resized.first).toMatchObject({ headers: expectedHeaders, pinned: true, width });
+  expect(resized.live).toEqual(resized.first);
   await expectPersistedHeaders();
+  await handle.press('Home');
+  await expect(section).not.toHaveAttribute('style', /--col-w-status:/);
+  const reset = await reloadLayout();
+  expect(reset.first).toMatchObject({ headers: expectedHeaders, pinned: true, width: '' });
+  expect(reset.live).toEqual(reset.first);
 
   // Verify CSV export matches persisted visible column order
   await page.getByRole('button', { name: '更多', exact: true }).click();
@@ -1277,4 +1313,13 @@ test('persists default table column order across project navigation, board switc
   const csvHeaderLine = (await csvRes.text()).split('\n')[0] ?? '';
   expect(csvHeaderLine).toContain('"编号","标题","模块","状态"');
   expect(csvHeaderLine).not.toContain('预估人天');
+
+  const config: ViewConfig = { ...defaultView, columns: ['number', 'title', 'status'], titlePinned: false };
+  const saved = await saveView(actor, p.id, { kind: 'team', name: '固定列配置', config });
+  for (const query of [`view=${saved.id}`, `config=${encodeURIComponent(JSON.stringify(config))}`]) {
+    await page.goto(`${e2e.url}/projects/${p.id}?${query}`);
+    const override = await reloadLayout();
+    expect(override.first).toMatchObject({ headers: ['编号', '标题', '状态', '操作'], pinned: false });
+    expect(override.live).toEqual(override.first);
+  }
 });

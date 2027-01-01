@@ -5,7 +5,6 @@ import type { CustomFieldDef } from '@/shared/work-item-types';
 import {
   applyStoredTableColumns,
   collectKnownCustomFieldIds,
-  getServerTableColumnsSnapshot,
   getTableColumnsSnapshot,
   parseStoredTableColumns,
   readStoredTableColumns,
@@ -168,8 +167,6 @@ describe('table-columns-storage', () => {
         throwingStorage,
       ),
     ).not.toThrow();
-
-    expect(getServerTableColumnsSnapshot()).toBeNull();
 
     const listener1 = vi.fn();
     const listener2 = vi.fn();
