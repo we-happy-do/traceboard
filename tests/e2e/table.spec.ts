@@ -1230,7 +1230,7 @@ test('persists default table column order across project navigation, board switc
   const initialHeaders = await readHeaders();
   expect(initialHeaders.indexOf('模块')).toBeGreaterThan(initialHeaders.indexOf('标题') + 1);
 
-  // Open 更多 -> 列设置, move 模块 before 状态 (right after 标题), hide 预估人天, and apply
+  // 将模块移到状态前并隐藏预估人天。冻结后，标题会移到编号前，表格和 CSV 都按此顺序展示。
   await page.getByRole('button', { name: '更多', exact: true }).click();
   const moduleHandle = page.getByRole('button', { name: '拖动排序 模块列', exact: true });
   const statusHandle = page.getByRole('button', { name: '拖动排序 状态列', exact: true });
@@ -1244,14 +1244,9 @@ test('persists default table column order across project navigation, board switc
     await expect
       .poll(async () => {
         const headers = await readHeaders();
-        const titleIdx = headers.indexOf('标题');
-        const moduleIdx = headers.indexOf('模块');
-        return {
-          moduleRightAfterTitle: titleIdx >= 0 && moduleIdx === titleIdx + 1,
-          hasEstimate: headers.includes('人天'),
-        };
+        return { firstColumns: headers.slice(0, 4), hasEstimate: headers.includes('人天') };
       })
-      .toEqual({ moduleRightAfterTitle: true, hasEstimate: false });
+      .toEqual({ firstColumns: ['标题', '编号', '模块', '状态'], hasEstimate: false });
   };
   await expectPersistedHeaders();
 
@@ -1311,7 +1306,7 @@ test('persists default table column order across project navigation, board switc
   const csvRes = await page.request.get(`${e2e.url}${exportHref}`);
   expect(csvRes.ok()).toBe(true);
   const csvHeaderLine = (await csvRes.text()).split('\n')[0] ?? '';
-  expect(csvHeaderLine).toContain('"编号","标题","模块","状态"');
+  expect(csvHeaderLine).toContain('"标题","编号","模块","状态"');
   expect(csvHeaderLine).not.toContain('预估人天');
 
   const config: ViewConfig = { ...defaultView, columns: ['number', 'title', 'status'], titlePinned: false };

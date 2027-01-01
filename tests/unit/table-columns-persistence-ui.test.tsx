@@ -141,7 +141,7 @@ describe('TableWorkspaceShell default column persistence', () => {
 
   const pref: StoredTableColumnsPref = {
     v: 1,
-    columns: ['title', 'status'],
+    columns: ['number', 'title', CF_MODULE_KEY, 'status'],
     titlePinned: true,
     knownCustomFieldIds: [CF_MODULE_ID],
   };
@@ -161,7 +161,7 @@ describe('TableWorkspaceShell default column persistence', () => {
     root.innerHTML = html;
     const headers = [...root.querySelectorAll('[role="columnheader"]')].filter((h) => h.textContent?.trim());
     expect(headers.map((h) => h.textContent?.trim())).toEqual(
-      mode === 'default' ? ['标题', '状态', '操作'] : ['编号', '标题', '状态', '操作'],
+      mode === 'default' ? ['标题', '编号', '模块', '状态', '操作'] : ['编号', '标题', '状态', '操作'],
     );
     expect(headers.find((h) => h.textContent?.trim() === '标题')?.classList.contains('work-table-pinned')).toBe(
       mode === 'default',
