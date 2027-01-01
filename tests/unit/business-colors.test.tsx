@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { expect, it } from 'vitest';
 import { statusColorSchema, type StatusColor } from '@/shared/contracts';
 import { StatusColorPicker } from '@/ui/workspace/status-color-picker';
-import { StatusSelect } from '@/ui/workspace/status-select';
+import { StatusBadge, StatusSelect } from '@/ui/workspace/status-select';
 import { CustomFieldTag } from '@/ui/workspace/custom-field-tag';
 import { makeStatus } from '../support/ui-fixtures';
 
@@ -50,4 +50,27 @@ it('表格状态胶囊带色点，字段标签只显示文字和底色', () => {
   expect(container.querySelector('.work-status-badge[data-status-color="blue"] .ws-status-dot')).toBeVisible();
   expect(container.querySelector('[data-status-color="rose"]')).toHaveTextContent('前端');
   expect(container.querySelector('[data-status-color="rose"] .ws-status-dot')).toBeNull();
+});
+
+it('表格只读、编辑和下拉选项的状态胶囊均固定为 12px，不随根字号缩放', async () => {
+  const user = userEvent.setup();
+  const status = makeStatus({ name: '待验收', color: 'blue' });
+  render(
+    <>
+      <StatusBadge label="只读状态" color="blue" />
+      <StatusSelect compact lazy statuses={[status]} value={status.id} ariaLabel="状态" onValueChange={() => {}} />
+    </>,
+  );
+
+  function expectFixedSize(badge: Element | null) {
+    expect(badge).toHaveClass('text-[12px]');
+    expect(badge).not.toHaveClass('text-xs');
+  }
+
+  expectFixedSize(screen.getByTitle('只读状态'));
+  const trigger = screen.getByRole('combobox', { name: '状态' });
+  expectFixedSize(trigger.querySelector('.work-status-badge'));
+  await user.click(trigger);
+  const option = await screen.findByRole('option', { name: '待验收' });
+  expectFixedSize(option.querySelector('.work-status-badge'));
 });
