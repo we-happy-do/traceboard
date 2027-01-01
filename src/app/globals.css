@@ -247,11 +247,6 @@
     font-weight: 500;
   }
 
-  .work-table [data-slot='select-trigger'][data-status-color]:not(:hover, :focus-visible, [aria-expanded='true']) {
-    border-color: transparent;
-    background-color: transparent;
-  }
-
   .work-table [data-slot='multiselect-trigger'] {
     min-height: var(--ws-density-control-h);
     border: 1px solid var(--ws-border-strong);
