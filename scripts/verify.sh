@@ -107,7 +107,7 @@ TEAM_KANBAN_TEST_LOCK_LABEL="npm run verify" bash scripts/with-test-lock.sh bash
   skip_build="$1"
 
   echo "==> 准备测试数据库 (postgres-test)"
-  docker compose -f compose.dev.yaml up -d --wait --wait-timeout 60 postgres-test
+  [[ "${TEAM_KANBAN_SKIP_DOCKER_DB:-0}" == "1" ]] || docker compose -f compose.dev.yaml up -d --wait --wait-timeout 60 postgres-test
 
   if [[ "$skip_build" -eq 0 ]]; then
     echo "==> [3/4] 集成测试 (TEST_WEB_MODE=prod npm run test:integration)"

@@ -31,6 +31,7 @@
     "test:e2e": "bash scripts/with-test-lock.sh playwright test",
     "test:mutate": "stryker run",
     "verify": "bash scripts/verify.sh",
+    "verify:sandbox": "bash scripts/verify-sandbox.sh",
     "verify:evidence": "bash scripts/with-test-lock.sh tsx scripts/verify-evidence.ts",
     "wiki:index": "tsx scripts/wiki-index.ts"
   },

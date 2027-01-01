@@ -16,6 +16,20 @@ summary: 风险分级验证流、DB 不变量/状态机/SQL 预算/变异测试�
   - 默认顺序：无锁跑 `npm run check` → `npm run build` → 持跨 Worktree 锁启动 `postgres-test` 并以 `TEST_WEB_MODE=prod` 跑全量集成与 E2E → 在各 Worktree 独立路径写入 `verify-pass-tree` 印章；
   - `--skip-build` 跳过构建并以默认 `dev` 模式运行集成与 E2E（不写全量验证印章）（[2026-12-07 @d9f2e90]、[2026-12-09 @c7c3a1c]、[2026-12-17 @46f48ae]）。
 
+### 可选的 Linux 沙盒验证
+
+多工作树同时跑测试或需要隔离删改时，可使用 `npm run verify:sandbox`。需要非 root 用户、支持用户命名空间和 OverlayFS 的 Linux、支持 `--tmp-overlay` 的 bubblewrap、Node 24、已安装的项目依赖和本机 PostgreSQL 服务端工具（系统路径下的 `initdb`、`pg_ctl`、`postgres`、`createdb`）。无需启动常驻数据库或 Docker。截图和 E2E 还需预装 Playwright Chromium 和中文字体。
+
+```bash
+npm run verify:sandbox -- --dry-run
+npm run verify:sandbox
+npm run verify:sandbox -- --skip-build
+npm run verify:sandbox -- -- npm run test:integration -- tests/integration/permission-matrix.test.ts
+npm run verify:sandbox -- --export-evidence -- npm run verify:evidence -- --screenshots-only --routes 05-project-board
+```
+
+每次运行独享回环网络、临时 HOME 和内存测试库，外网不可用，可直接并行。工作区使用写时复制，退出后丢弃改动。仓库内普通文件仍可读取。仅在需要写回截图时开启 `--export-evidence`，该选项允许命令直接改写或删除宿主机 `test-results/evidence` 下的内容。只有默认完整验证成功且前后 Git 工作树一致才写入 `verify-pass-tree`。预览、跳过构建和自定义命令均不写印章。普通 `npm run verify` 和 CI 仍沿用原流程。
+
 ## 专项验证底座（不变量、状态机、预算、变异与视觉证据）
 
 - **全局 DB 不变量与脱敏深度扫描**（`tests/support/db-invariants.ts`）：`assertDatabaseInvariants` 巡检 7 组全库业务红线（工作区管理员底线、活跃项目管理员底线、分类型三语义状态完备性、工作项状态/范围一致性、两级父子无环、版本/日期/工时/序号与事件守恒）；`assertReadModelRedaction` 递归阻断禁用键名与隐私子串泄漏；配套 CLI 探针 `npm run cli -- test seed|check-invariants`（基于 `tests/support/seed-scenarios.ts`，硬锁定 `kanban_test`）（[2026-12-08 @d7d9ca4]）。
