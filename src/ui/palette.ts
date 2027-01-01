@@ -2,14 +2,18 @@ import type { StatusColor } from '@/shared/contracts';
 
 // 业务色只有标记、文字、底色、边框四种用途。颜色键与已保存的项目、状态和标签兼容。
 export const accents = {
-  slate: { dot: '#617c9b', fg: '#384e68', bg: '#edf2f7', border: '#9bafc4' },
-  blue: { dot: '#3374b8', fg: '#245688', bg: '#dfedfc', border: '#b0cbe7' },
-  indigo: { dot: '#227d9b', fg: '#206a83', bg: '#eaf5f8', border: '#b9dce7' },
-  violet: { dot: '#964ac0', fg: '#803fa5', bg: '#f4eff9', border: '#d9c8eb' },
-  emerald: { dot: '#1f845a', fg: '#216e4e', bg: '#e8f6ef', border: '#b5decb' },
-  amber: { dot: '#946f00', fg: '#7f5f01', bg: '#fff6db', border: '#e6cf87' },
-  orange: { dot: '#bd5b00', fg: '#9e4c00', bg: '#fff5db', border: '#fbd779' },
-  rose: { dot: '#c9372c', fg: '#ae2e24', bg: '#ffeceb', border: '#ffb8b2' },
+  slate: { dot: '#526882', fg: '#243447', bg: '#dce4ee', border: '#9bb0c7' },
+  blue: { dot: '#2063b0', fg: '#123e73', bg: '#cfe3fc', border: '#88b6ef' },
+  indigo: { dot: '#156f8a', fg: '#0d4a5e', bg: '#cbeaf4', border: '#7ec4db' },
+  teal: { dot: '#0f766e', fg: '#0b4f4a', bg: '#c9efe9', border: '#72ccc0' },
+  emerald: { dot: '#16794f', fg: '#0f4f34', bg: '#cbeee0', border: '#78cca9' },
+  lime: { dot: '#527a12', fg: '#36530a', bg: '#e1f2c2', border: '#a7cf67' },
+  amber: { dot: '#8f6500', fg: '#5c4100', bg: '#fce8ad', border: '#dfb853' },
+  orange: { dot: '#b54f00', fg: '#783400', bg: '#fddcc2', border: '#eda36b' },
+  rose: { dot: '#c22e25', fg: '#851b15', bg: '#fcd4d1', border: '#ee9089' },
+  pink: { dot: '#b32d73', fg: '#78194b', bg: '#fbd4e8', border: '#e88eb9' },
+  violet: { dot: '#803bb0', fg: '#532178', bg: '#e6d6f7', border: '#bc95e4' },
+  brown: { dot: '#855330', fg: '#57331b', bg: '#ecd9c9', border: '#cca587' },
 } as const satisfies Record<StatusColor, Record<'dot' | 'fg' | 'bg' | 'border', string>>;
 
 const ink = '#20334b';
@@ -32,7 +36,7 @@ export const palette = {
   'text-muted': '#52667d',
   primary: accents.blue.fg,
   'primary-hover': '#193f68',
-  'primary-soft': accents.blue.bg,
+  'primary-soft': '#dfedfc',
   'danger-bg': accents.rose.bg,
   'danger-fg': accents.rose.fg,
   'danger-border': accents.rose.border,

@@ -14,7 +14,20 @@ export const typeFilterSchema = z.enum(['all', ...itemTypeSchema.options]);
 export type TypeFilter = z.infer<typeof typeFilterSchema>;
 export const statusCategorySchema = z.enum(['unstarted', 'started', 'completed']);
 export type StatusCategory = z.infer<typeof statusCategorySchema>;
-export const statusColorSchema = z.enum(['slate', 'blue', 'indigo', 'violet', 'emerald', 'amber', 'orange', 'rose']);
+export const statusColorSchema = z.enum([
+  'slate',
+  'blue',
+  'indigo',
+  'violet',
+  'emerald',
+  'amber',
+  'orange',
+  'rose',
+  'teal',
+  'lime',
+  'pink',
+  'brown',
+]);
 export type StatusColor = z.infer<typeof statusColorSchema>;
 export const projectColorSchema = statusColorSchema;
 export type ProjectColor = StatusColor;

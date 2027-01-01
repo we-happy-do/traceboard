@@ -376,6 +376,8 @@ describe('P8 required-field UI helpers, components & lifecycle wiring', () => {
       />,
     );
     expect(r3.container.textContent).toContain('旧选项（已停用）');
+    expect(r3.container.querySelector('[data-status-color="slate"]')).toHaveTextContent('旧选项（已停用）');
+    expect(r3.container.querySelector('[data-status-color="blue"]')).toHaveTextContent('Web');
     expect(r3.container.querySelector('[aria-required="true"]')).not.toBeNull();
     expect(r3.container.querySelector('input[value="0"]')).not.toBeNull();
   });

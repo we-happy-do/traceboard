@@ -4,6 +4,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import type { Id } from '@/shared/contracts';
 import type { CustomFieldDef, CustomFieldValue } from '@/shared/work-item-types';
+import { CustomFieldTag } from '@/ui/workspace/custom-field-tag';
 import { RequiredMark } from '@/ui/workspace/required-field-helpers';
 import { useLocale } from '@/ui/i18n/locale-context';
 import * as ws from '@/ui/workspace/styles';
@@ -26,6 +27,9 @@ export function CustomFieldsSection({ baseId, fields, savedValues, drafts, disab
   const { t } = useLocale();
   if (fields.length === 0) return null;
 
+  const optionTag = (option: CustomFieldDef['options'][number]) => (
+    <CustomFieldTag color={option.color} label={`${option.label}${option.enabled ? '' : t('dtl.cf.disabledSuffix')}`} />
+  );
   return (
     <div className={ds.itemCfSection}>
       <h3 className={ds.itemCfHeading}>{t('dtl.cf.heading')}</h3>
@@ -69,16 +73,13 @@ export function CustomFieldsSection({ baseId, fields, savedValues, drafts, disab
                   aria-required={field.required || undefined}
                   className="h-9 w-full text-[13px]"
                 >
-                  {selectedOpt
-                    ? `${selectedOpt.label}${selectedOpt.enabled ? '' : t('dtl.cf.disabledSuffix')}`
-                    : t('dtl.cf.unset')}
+                  {selectedOpt ? optionTag(selectedOpt) : t('dtl.cf.unset')}
                 </SelectTrigger>
                 <SelectContent>
                   {(!field.required || !currentVal) && <SelectItem value="__empty__">{t('dtl.cf.unset')}</SelectItem>}
                   {visibleOptions.map((opt) => (
                     <SelectItem key={opt.id} value={opt.id} disabled={!opt.enabled}>
-                      {opt.label}
-                      {opt.enabled ? '' : t('dtl.cf.disabledSuffix')}
+                      {optionTag(opt)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -129,10 +130,7 @@ export function CustomFieldsSection({ baseId, fields, savedValues, drafts, disab
                             });
                           }}
                         />
-                        <span>
-                          {opt.label}
-                          {opt.enabled ? '' : t('dtl.cf.disabledSuffix')}
-                        </span>
+                        {optionTag(opt)}
                       </label>
                     );
                   })

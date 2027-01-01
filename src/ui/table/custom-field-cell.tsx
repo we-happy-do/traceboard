@@ -9,7 +9,7 @@ import type { Id } from '@/shared/contracts';
 import type { TableRow } from '@/server/views/queries';
 import { formatCustomFieldDisplay } from '@/shared/view-config';
 import type { CustomFieldDef, CustomFieldValue } from '@/shared/work-item-types';
-import { CustomFieldDot, CustomFieldTag } from '../workspace/custom-field-tag';
+import { CustomFieldTag } from '../workspace/custom-field-tag';
 import { commitInlineCustomNumberValue } from '../workspace/required-field-helpers';
 import { formatCustomFieldOptionLabel, MultiSelectCell, splitVisibleMultiSelectOptions } from './multi-select-cell';
 import * as ts from './styles';
@@ -79,11 +79,7 @@ function LazyCustomSingleSelect({
   const visibleOptions = def.options.filter((opt) => opt.enabled || opt.id === currentValue);
   const currentOption = visibleOptions.find((opt) => opt.id === currentValue);
   const triggerInner = currentOption ? (
-    <CustomFieldTag
-      label={formatCustomFieldOptionLabel(currentOption, t)}
-      color={currentOption.color}
-      className="py-0"
-    />
+    <CustomFieldTag label={formatCustomFieldOptionLabel(currentOption, t)} color={currentOption.color} />
   ) : (
     '—'
   );
@@ -160,10 +156,7 @@ function LazyCustomSingleSelect({
         {(!def.required || !currentValue) && <SelectItem value="__empty__">—</SelectItem>}
         {visibleOptions.map((opt) => (
           <SelectItem key={opt.id} value={opt.id} disabled={!opt.enabled}>
-            <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-              <CustomFieldDot color={opt.color} />
-              <span className="truncate">{formatCustomFieldOptionLabel(opt, t)}</span>
-            </span>
+            <CustomFieldTag label={formatCustomFieldOptionLabel(opt, t)} color={opt.color} />
           </SelectItem>
         ))}
       </SelectContent>

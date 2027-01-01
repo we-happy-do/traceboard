@@ -25,4 +25,8 @@ export const colorLabelKeys: Record<StatusColor, MessageKey> = {
   amber: 'set.color.amber',
   orange: 'set.color.orange',
   rose: 'set.color.rose',
+  teal: 'set.color.teal',
+  lime: 'set.color.lime',
+  pink: 'set.color.pink',
+  brown: 'set.color.brown',
 };

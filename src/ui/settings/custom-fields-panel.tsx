@@ -13,10 +13,10 @@ import { useLocale } from '@/ui/i18n/locale-context';
 import { cn } from '@/lib/utils';
 import * as ms from '@/ui/management/styles';
 import { SortableList } from '@/ui/workspace/sortable-list';
-import { statusColorOptions } from '@/ui/workspace/status-colors';
+import { StatusColorPicker } from '@/ui/workspace/status-color-picker';
 import * as ws from '@/ui/workspace/styles';
 import { notifySuccess } from '@/ui/workspace/toast';
-import { colorLabelKeys, fieldTypeLabelKeys } from './settings-labels';
+import { fieldTypeLabelKeys } from './settings-labels';
 import {
   CustomFieldEditorRow,
   RequiredBuiltinFieldsStrip,
@@ -239,25 +239,17 @@ export function CustomFieldsPanel({ projectId, fields, requiredBuiltinFields, re
                         );
                       }}
                     />
-                    <select
-                      className={cn(ws.appSelect, 'w-full sm:w-[140px] sm:flex-none')}
-                      aria-label={t('set.cfp.newOptColor', { n: index + 1 })}
+                    <StatusColorPicker
+                      className="w-16 shrink-0"
+                      ariaLabel={t('set.cfp.newOptColor', { n: index + 1 })}
                       value={opt.color}
                       disabled={isDisabled}
-                      onChange={(event) => {
-                        const value = event.currentTarget.value as StatusColor | '';
+                      onChange={(value) => {
                         setNewOptions((prev) =>
                           prev.map((row) => (row.key === opt.key ? { ...row, color: value } : row)),
                         );
                       }}
-                    >
-                      <option value="">{t('set.cf.defaultColor')}</option>
-                      {statusColorOptions.map((c) => (
-                        <option key={c.value} value={c.value}>
-                          {t(colorLabelKeys[c.value])}
-                        </option>
-                      ))}
-                    </select>
+                    />
                     <button
                       type="button"
                       className={ws.wsBtn({ size: 'inline' })}

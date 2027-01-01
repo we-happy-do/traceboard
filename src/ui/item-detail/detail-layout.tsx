@@ -151,6 +151,7 @@ export function DetailLayout({
               '[&_.app-field>[role=combobox]]:h-7 [&_.app-field>[role=combobox]]:min-w-0 [&_.app-field>[role=combobox]]:gap-1 [&_.app-field>[role=combobox]]:px-1.5',
               '[&_.app-field>:is(.item-readonly-value,.app-input,.item-cf-multi)]:min-h-7 [&_.app-field>:is(.item-readonly-value,.app-input,.item-cf-multi)]:px-1.5 [&_.app-field>:is(.item-readonly-value,.app-input,.item-cf-multi)]:py-0.5',
               '[&_.app-field>.app-input]:h-7 [&_.item-cf-section]:mt-1.5 [&_.item-cf-section]:grid [&_.item-cf-section]:grid-cols-3 [&_.item-cf-section]:gap-2 [&_.item-cf-section]:pt-1.5 [&_.item-cf-section>.app-field:has(.item-cf-check:nth-child(3))]:col-span-full [&_.item-cf-heading]:sr-only',
+              '[&_.item-cf-multi]:gap-x-1 [&_.item-cf-check]:gap-0.5 [&_.item-cf-check>[data-status-color]]:px-1',
               '[&_.item-cf-section_.app-label]:text-[11px] [&_.item-cf-section_.app-label]:font-medium [&_.item-cf-section_.app-label]:text-muted-foreground',
             )}
           >

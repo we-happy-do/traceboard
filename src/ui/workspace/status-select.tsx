@@ -82,6 +82,33 @@ export type StatusSelectProps = {
 const LAZY_TRIGGER_BASE =
   'inline-flex h-8 w-full min-w-[7rem] cursor-pointer items-center justify-between gap-2 rounded-sm border border-input bg-card px-2.5 text-[13px] text-foreground transition-colors outline-none select-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50';
 
+export function StatusBadge({
+  color,
+  category,
+  label,
+  compact = true,
+}: {
+  color?: StatusColor;
+  category?: StatusCategory;
+  label: string;
+  compact?: boolean;
+}) {
+  return (
+    <span
+      title={label}
+      data-status-category={category}
+      data-status-color={color}
+      className={cn(
+        'inline-flex min-w-0 max-w-full items-center gap-1.5 align-middle',
+        compact && color && 'work-status-badge rounded-full border px-2 py-0.5 text-xs leading-4 font-medium',
+      )}
+    >
+      {color && <span className="ws-status-dot shrink-0" data-status-color={color} aria-hidden="true" />}
+      <span className="truncate">{label}</span>
+    </span>
+  );
+}
+
 export function StatusSelect({
   statuses,
   value,
@@ -127,18 +154,13 @@ export function StatusSelect({
   }, [useLazyButton, options, statuses, value, allowEmpty, t]);
 
   const triggerClassName = cn(
-    compact ? 'h-7 w-full min-w-0 max-w-full px-1.5 text-xs' : 'h-9 w-full text-[13px]',
+    compact ? 'h-7 w-full min-w-0 max-w-full pl-0.5 pr-5 text-xs' : 'h-9 w-full text-[13px]',
     selected?.isDisabledCurrent && 'text-muted-foreground',
     className,
   );
 
   const triggerInner = selected ? (
-    <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-      {selected.color && (
-        <span className="ws-status-dot shrink-0" data-status-color={selected.color} aria-hidden="true" />
-      )}
-      <span className="truncate">{selected.label}</span>
-    </span>
+    <StatusBadge compact={compact} color={selected.color} label={selected.label} />
   ) : (
     <span className="truncate text-muted-foreground">{placeholder ?? t('shl.wk.selectStatus')}</span>
   );
@@ -229,12 +251,7 @@ export function StatusSelect({
         <SelectContent>
           {options.map((opt) => (
             <SelectItem key={opt.value || EMPTY_VALUE} value={opt.value || EMPTY_VALUE} disabled={opt.disabled}>
-              <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
-                {opt.color && (
-                  <span className="ws-status-dot shrink-0" data-status-color={opt.color} aria-hidden="true" />
-                )}
-                <span className="truncate">{opt.label}</span>
-              </span>
+              <StatusBadge compact={compact} color={opt.color} label={opt.label} />
             </SelectItem>
           ))}
         </SelectContent>

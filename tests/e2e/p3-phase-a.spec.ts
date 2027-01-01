@@ -128,7 +128,7 @@ test.describe.serial('P3 Phase A comprehensive E2E & zero-overflow suite', () =>
       await page.goto(`${e2e.url}/projects/${projectId}/settings`);
       await page.getByLabel('新状态名称').fill('待验收');
       await page.getByLabel('状态语义').selectOption('started');
-      await page.getByRole('button', { name: '状态颜色', exact: true }).click();
+      await page.getByRole('button', { name: /^状态颜色 / }).click();
       await page
         .locator('[data-slot="popover-content"]')
         .last()

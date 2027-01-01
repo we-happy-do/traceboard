@@ -166,9 +166,9 @@ function measureCellIntrinsicWidth(cell: HTMLElement): number {
     const leaves = getLeafTruncateNodes(first);
     if (leaves.length > 0) {
       const maxLeaf = Math.max(...leaves.map((el) => el.scrollWidth));
-      const hasLeadingVisual =
-        Boolean(first.querySelector('.ws-status-dot')) || Boolean(first.querySelector('[data-status-color]'));
-      const chromeAllowance = slot === 'combobox-trigger' ? 40 : hasLeadingVisual ? 34 : 20;
+      // 状态胶囊额外占用色点、间距、内边距与边框，触发器还要为箭头留位。
+      if (first.querySelector('.ws-status-dot')) return maxLeaf + 32 + 24;
+      const chromeAllowance = slot === 'combobox-trigger' ? 40 : first.querySelector('[data-status-color]') ? 34 : 20;
       return maxLeaf + chromeAllowance;
     }
   }

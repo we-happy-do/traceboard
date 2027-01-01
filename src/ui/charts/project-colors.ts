@@ -10,6 +10,10 @@ export const PROJECT_PALETTE = [
   accents.slate.dot,
   accents.orange.dot,
   accents.indigo.dot,
+  accents.teal.dot,
+  accents.lime.dot,
+  accents.pink.dot,
+  accents.brown.dot,
 ] as const;
 
 // 先预留显式选色，避免排在前面的默认项目占用后续项目的颜色。

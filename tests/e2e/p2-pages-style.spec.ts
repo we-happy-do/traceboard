@@ -608,7 +608,7 @@ test.describe.serial('P2 app pages style unification', () => {
       // Applying a workflow template that updates an existing status's color refreshes its color picker value
       await statusCard.scrollIntoViewIfNeeded();
       const doneRow = page.locator('#settings-statuses ol > li').filter({ has: page.locator('input[value="已完成"]') });
-      await doneRow.getByRole('button', { name: '颜色', exact: true }).click();
+      await doneRow.getByRole('button', { name: /^颜色 / }).click();
       await page
         .locator('[data-slot="popover-content"]')
         .last()
@@ -631,7 +631,7 @@ test.describe.serial('P2 app pages style unification', () => {
       await expect(page.getByRole('dialog')).toBeHidden();
       await expect(page.locator('#settings-statuses input[value="待开发"]')).toBeVisible();
       await expect(doneRow.locator('.ws-status-pill')).toHaveAttribute('data-status-color', 'emerald');
-      await expect(doneRow.getByRole('button', { name: '颜色', exact: true })).toHaveAttribute('data-color', 'emerald');
+      await expect(doneRow.getByRole('button', { name: /^颜色 / })).toHaveAttribute('data-color', 'emerald');
     } finally {
       await ctx.close();
     }

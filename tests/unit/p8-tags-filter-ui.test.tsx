@@ -34,7 +34,7 @@ const sampleFields: CustomFieldDef[] = [
 ];
 const sampleStatuses = [makeStatus()];
 
-describe('P8 8-color tags, board helpers, and active filter bar', () => {
+describe('P8 12-color tags, board helpers, and active filter bar', () => {
   test('CustomFieldTag renders span when static and button stopping propagation when interactive', async () => {
     const { CustomFieldTag } = await import('@/ui/workspace/custom-field-tag');
     const r1 = render(<CustomFieldTag label="静态标签" color={null} />);
@@ -148,7 +148,7 @@ describe('P8 8-color tags, board helpers, and active filter bar', () => {
     expect('customFields' in removed).toBe(false);
   });
 
-  test('CustomFieldCell renders 8-color CustomFieldTag on single_select and multi_select', async () => {
+  test('CustomFieldCell renders 12-color CustomFieldTag on single_select and multi_select', async () => {
     const { CustomFieldCell } = await import('@/ui/table/custom-field-cell');
     const row = makeTableRow({ customFields: { [fieldSingleId]: optIndigo, [fieldMultiId]: [optEmerald] } });
 

@@ -327,7 +327,8 @@ describe('Task 3: keyboard column resize and WorkTableHeader grid ARIA markup', 
     expect(shrunkWidth).toBeGreaterThanOrEqual(84);
 
     const expandedWidth = measureColumnFitWidth(makeStatusSection(84, 64, 54, 148), 'status');
-    expect(expandedWidth).toBeGreaterThanOrEqual(190);
+    // 148px 文字、24px 单元格留白、32px 胶囊装饰和 24px 触发器边框及箭头。
+    expect(expandedWidth).toBeGreaterThanOrEqual(228);
     expect(expandedWidth).toBeLessThanOrEqual(240);
 
     const dateShell = {
