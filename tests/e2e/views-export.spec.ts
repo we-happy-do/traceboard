@@ -137,13 +137,14 @@ test('isolates personal views, restricts team edits, falls back after deletion, 
         await expect(lastItem).toBeVisible();
         const urlBeforeDraft = memberPage.url();
         const filterTrigger = memberPage.getByRole('button', { name: /^筛选/ });
+        const filterDialog = memberPage.getByRole('dialog');
+        const typeField = filterDialog.getByRole('button', { name: '类型', exact: true });
+        const defect = filterDialog.getByRole('checkbox', { name: '缺陷', exact: true });
         await filterTrigger.click();
-        await memberPage.getByRole('checkbox', { name: '缺陷', exact: true }).check();
-        await expect(memberPage.getByRole('checkbox', { name: '缺陷', exact: true })).toBeChecked();
+        await typeField.click();
+        await expect(defect).not.toBeChecked();
         await memberPage.keyboard.press('Escape');
-        expect(memberPage.url()).toBe(urlBeforeDraft);
-        await expect(filterTrigger).toHaveAccessibleName('筛选');
-        await expect(filterTrigger.locator('.ws-popover-badge')).toHaveCount(0);
+        await expect(filterDialog).toBeHidden();
         const closePopover = async (name: string) => {
           const dialog = memberPage.getByRole('dialog');
           const firstFrame = await dialog.evaluateHandle((popup) => ({
@@ -178,13 +179,6 @@ test('isolates personal views, restricts team edits, falls back after deletion, 
           }
           await expect(dialog).toBeHidden();
         };
-        await filterTrigger.click();
-        await expect(memberPage.getByRole('checkbox', { name: '缺陷', exact: true })).not.toBeChecked();
-        await memberPage.keyboard.press('Escape');
-        await expect(memberPage.getByRole('dialog')).toBeHidden();
-        await filterTrigger.click();
-        await memberPage.getByRole('checkbox', { name: '缺陷', exact: true }).check();
-        await closePopover('清空');
         await memberPage.getByRole('button', { name: /^分组/ }).click();
         await memberPage.getByLabel('第 1 级分组').selectOption('status');
         await closePopover('清空');
@@ -193,6 +187,25 @@ test('isolates personal views, restricts team edits, falls back after deletion, 
         await closePopover('重置');
         await expect(memberPage).toHaveURL(urlBeforeDraft);
         await expect(lastItem).toBeVisible();
+        await filterTrigger.click();
+        await typeField.click();
+        await defect.check();
+        await expect(defect).toBeChecked();
+        await memberPage.keyboard.press('Escape');
+        await expect(filterDialog).toBeHidden();
+        await expect(filterTrigger.locator('.ws-popover-badge')).toHaveText('1');
+        await expect(lastItem).toHaveCount(0);
+        await expect(memberPage).toHaveURL(
+          (url) => !url.searchParams.has('cursor') && url.searchParams.get('q') === '目标',
+        );
+        await filterTrigger.click();
+        await typeField.click();
+        await expect(defect).toBeChecked();
+        await filterDialog.getByRole('button', { name: '清空全部筛选', exact: true }).click();
+        await memberPage.keyboard.press('Escape');
+        await expect(filterTrigger).toHaveAccessibleName('筛选');
+        await expect(filterTrigger.locator('.ws-popover-badge')).toHaveCount(0);
+        await expect(memberPage.getByRole('link', { name: '下一页' })).toBeVisible();
         await memberPage.goto(firstPage);
         await memberPage.getByRole('button', { name: '视图', exact: true }).click();
         await memberPage.getByLabel('视图名称', { exact: true }).fill('成员搜索视图');
