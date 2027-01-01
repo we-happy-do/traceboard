@@ -1,3 +1,7 @@
+import { cookies } from 'next/headers';
+import { parseStoredColumnWidths } from '@/ui/table/column-sizing';
+import { TABLE_COLUMNS_COOKIE, parseStoredTableColumns } from '@/ui/table/table-columns-storage';
+import { TABLE_WIDTHS_COOKIE } from '@/ui/table/table-storage';
 import { WorkspaceFrame } from '@/app/workspace-frame';
 import { getRequestLocale } from '@/app/locale';
 import { translate } from '@/shared/i18n';
@@ -193,6 +197,8 @@ export default async function ProjectPage({ params, searchParams }: Props) {
       drawerDynamic: resolvedDrawerDynamic,
     };
   }).catch(notVisible);
+  // Next.js 已对请求 Cookie 做 URI 解码，损坏或缺失的值由解析器兜底。
+  const tableCookies = activeTab === 'table' ? await cookies() : null;
   const effectiveConfig = resolveEffectiveViewConfig(config, customFields, isDefaultView);
   const selected = scope.kind === 'iteration' ? iterations.find((i) => i.id === scope.iterationId) : undefined;
   const path = `/projects/${projectId}`;
@@ -346,6 +352,8 @@ export default async function ProjectPage({ params, searchParams }: Props) {
             />
           ) : (
             <TableWorkspaceShell
+              initialStoredColumns={parseStoredTableColumns(tableCookies?.get(TABLE_COLUMNS_COOKIE)?.value ?? null)}
+              initialColumnWidths={parseStoredColumnWidths(tableCookies?.get(TABLE_WIDTHS_COOKIE)?.value ?? null)}
               hasExplicitConfig={Boolean(custom && !unavailable)}
               toolbarProps={{
                 project,

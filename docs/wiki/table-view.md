@@ -25,6 +25,7 @@ summary: CSS Grid 行网格与手调列宽持久化、筛选/分组/排序/保�
 | `startDate` / `dueDate`        | `112` / `112`     | `96` / `180`        | 表内静止隐藏边框、`×` 与日历图标防文字碰撞                               |
 | `cf:<uuid>`（数值/单选/多选）  | `104 / 132 / 156` | `72–96` / `220–320` | 12 色无圆点圆角标签；多选支持点击弹层就地编辑（`multi-select-cell.tsx`） |
 
+- **刷新时的首帧布局**：手调列宽同步到 `/projects` 下的 `tb_table_widths` Cookie，重置最后一列或全部列宽时清除。服务端直接输出列宽和布局，水合时沿用同一快照。两类偏好仍以 `localStorage` 为准，旧用户首次打开表格后自动补写镜像。Cookie 有效期一年，禁用 Cookie 或单项编码后超过 3500 字节时仅在客户端恢复对应偏好。
 - **拖拽、双击与键盘调宽**：`pointermove` 期间仅直写容器 CSS 变量（零 React 重渲染），`data-resizing-col` 点亮整表通高主蓝参考线，松手 1:1 零回弹写入 `localStorage`（键 `kanban:table-column-widths`，`{ v: 1, widths }`，内置列跨项目复用、`cf:<uuid>` 按项目隔离）；非标题列双击智能贴合内容/再双击回默认；`role="separator"` 支持 `ArrowLeft/Right`（16px / Shift 48px）与 `Home/Delete` 重置，列设置面板提供一键「重置列宽」（[2026-12-17 @08b9687]）。
 - **工具栏纯图标化**：`TableToolbar` 的「筛选 / 分组 / 排序 / 更多」采用 `WorkspacePopover` 的 `iconOnly` 紧凑图标按钮（带计数角标与无障碍名），保留「视图」、快捷筛选胶囊与 `+ 新建工作项` 文字锚点（[2026-12-17 @08b9687]）。
 
@@ -38,7 +39,7 @@ summary: CSS Grid 行网格与手调列宽持久化、筛选/分组/排序/保�
 - **分组、排序、分页与冻结**：
   - 支持按内置列与启用 `single_select` 自定义字段做最多 **3 级分组**；隐藏空组、组计数不受折叠影响；超 1,000 项安全上限提示收窄筛选或切平铺，不静默截断；仅在**同一叶子分组内**缩进嵌套子任务，跨组子项留在自身分组并标 `↳ CODE-N`（[2026-12-01 @f5c33e3]、[2026-12-05 @cb15ad5]）。
   - 平铺模式按**顶层行**（根项 + 孤立子项）每页 50 条游标分页并单次批查挂接子项；`config.sort` 仅限内置列（按 `estimateDays` 排序使用含子任务汇总的有效值表达式）；支持冻结标题列（`titlePinned`，`position: sticky; left: 0` + 不透明背景防穿透）与 `@dnd-kit/sortable` 列序拖拽（[2026-12-05 @cb15ad5]、[2026-12-07 @a588fc8]、[2026-12-10 @cfe73ac]）。
-  - **默认视图列布局按项目持久化**（`src/ui/table/table-columns-storage.ts`、`src/ui/table/table-workspace-shell.tsx`）：在默认视图（未选已保存视图）下应用列设置时，同步将 `{ v: 1, columns, titlePinned, knownCustomFieldIds }` 写入 `localStorage`（键 `kanban:table-columns:${projectId}`）；无 `view` 且无显式 `config` 参数重进项目或刷新时经 `useSyncExternalStore`（服务端快照 `null` 防 hydration 失配）自动恢复列序、列显隐与冻结态，并同步驱动表头排序、工具栏配置与 CSV 导出链接；若 URL 指定已保存视图或显式 `config`，优先遵循视图/URL 且在已保存视图下改列不覆盖默认偏好；停用/删除自定义字段静默清洗，后续新增且 `showInTable=true` 的未知自定义字段自动追加至末尾，已主动隐藏的已知字段不会复活（[2026-12-31]）。
+  - **默认视图列布局按项目持久化**（`src/ui/table/table-columns-storage.ts`、`src/ui/table/table-workspace-shell.tsx`）：在默认视图（未选已保存视图）下应用列设置时，同步将 `{ v: 1, columns, titlePinned, knownCustomFieldIds }` 写入 `localStorage`（键 `kanban:table-columns:${projectId}`）；无 `view` 且无显式 `config` 参数重进项目或刷新时经 `useSyncExternalStore`（服务端从项目路径下的 `tb_table_cols` Cookie 读取首帧快照）自动恢复列序、列显隐与冻结态，并同步驱动表头排序、工具栏配置与 CSV 导出链接；若 URL 指定已保存视图或显式 `config`，优先遵循视图/URL 且在已保存视图下改列不覆盖默认偏好；停用/删除自定义字段静默清洗，后续新增且 `showInTable=true` 的未知自定义字段自动追加至末尾，已主动隐藏的已知字段不会复活（[2026-12-31]）。
 - **分组与表尾汇总**（`src/shared/table-summary.ts`、`src/server/views/table-summary.ts`、`src/ui/table/table-summary-row.tsx`）：分组标题行与分组底部总计条零额外 SQL 计算；平铺模式经单条 CTE SQL 聚合翻页前的全量命中集（维持 `queryCountMax.queryTable <= 9`）；人天合计按 **Leaf-First 父子去重口径**计算（[2026-12-10 @943ae39]）。
 - **保存视图、行内快建与 CSV 导出**：项目管理员管理团队共享视图（`owner_id IS NULL`），成员仅可维护个人视图，视图被删时提示回退默认视图；可写范围下平铺表底与顶层状态分组尾提供回车快建（有必填字段时自动拉起预填 `CreateItemDialog`）；CSV 导出（`src/server/views/csv.ts`、`src/app/projects/[projectId]/export/route.ts`）按可见列导出全量命中行并做公式注入安全转义（[2026-12-01 @f5c33e3]、[2026-12-10 @943ae39]）。
 

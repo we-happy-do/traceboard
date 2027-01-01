@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useQueryStates } from 'nuqs';
 import type { RowGroup } from '@/server/views/queries';
 import type { Id } from '@/shared/contracts';
@@ -10,18 +10,21 @@ import type { SelectedParentRef } from '@/ui/workspace/create-item-dialog';
 import { SERVER_QUERY_OPTIONS, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
 import {
   applyStoredTableColumns,
-  getServerTableColumnsSnapshot,
+  type StoredTableColumnsPref,
+  syncTableColumnsCookieFromStorage,
   getTableColumnsSnapshot,
   saveDefaultTableColumns,
   subscribeTableColumns,
 } from './table-columns-storage';
 import {
+  syncColumnWidthsCookieFromStorage,
   getColumnWidthsSnapshot,
   getServerColumnWidthsSnapshot,
   resetAllStoredColumnWidths,
   subscribeColumnWidths,
   updateStoredColumnWidth,
 } from './table-storage';
+import type { ColumnWidthsMap } from './column-sizing';
 import { TableToolbar, type TableToolbarProps } from './toolbar';
 import { withQueryParams } from './toolbar-filters';
 import {
@@ -37,6 +40,8 @@ import {
 import { WorkTable, type WorkTableProps } from './work-table';
 
 export type TableWorkspaceShellProps = {
+  initialStoredColumns?: StoredTableColumnsPref | null;
+  initialColumnWidths?: ColumnWidthsMap;
   hasExplicitConfig?: boolean;
   toolbarProps: Omit<
     TableToolbarProps,
@@ -49,13 +54,19 @@ function flattenGroups(groups: readonly RowGroup<TableRow>[]): TableRow[] {
   return groups.flatMap((g) => (g.children.length ? flattenGroups(g.children) : g.rows));
 }
 
-export function TableWorkspaceShell({ hasExplicitConfig = false, toolbarProps, tableProps }: TableWorkspaceShellProps) {
-  const columnWidths = useSyncExternalStore(
-    subscribeColumnWidths,
-    getColumnWidthsSnapshot,
-    getServerColumnWidthsSnapshot,
-  );
+export function TableWorkspaceShell({
+  initialStoredColumns = null,
+  initialColumnWidths = getServerColumnWidthsSnapshot(),
+  hasExplicitConfig = false,
+  toolbarProps,
+  tableProps,
+}: TableWorkspaceShellProps) {
+  const columnWidths = useSyncExternalStore(subscribeColumnWidths, getColumnWidthsSnapshot, () => initialColumnWidths);
   const projectId = tableProps.project.id;
+  useEffect(() => {
+    syncTableColumnsCookieFromStorage(projectId);
+    syncColumnWidthsCookieFromStorage();
+  }, [projectId]);
   const subscribeProjectColumns = useCallback(
     (listener: () => void) => subscribeTableColumns(projectId, listener),
     [projectId],
@@ -64,7 +75,7 @@ export function TableWorkspaceShell({ hasExplicitConfig = false, toolbarProps, t
   const storedColumns = useSyncExternalStore(
     subscribeProjectColumns,
     getProjectColumnsSnap,
-    getServerTableColumnsSnapshot,
+    () => initialStoredColumns,
   );
   const [bulkSlot, setBulkSlot] = useState<HTMLDivElement | null>(null);
   const [selectionState, setSelectionState] = useState<{ href: string; ids: Id[] }>({

@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { renderToString } from 'react-dom/server';
+import { resetAllStoredColumnWidths, updateStoredColumnWidth } from '@/ui/table/table-storage';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { SavedView } from '@/server/views/preferences';
@@ -26,6 +28,7 @@ vi.mock('nuqs', async (importOriginal) => ({
 
 import { LocaleProvider } from '@/ui/i18n/locale-context';
 import {
+  type StoredTableColumnsPref,
   readStoredTableColumns,
   saveDefaultTableColumns,
   tableColumnsStorageKey,
@@ -56,6 +59,8 @@ const sampleResult: TableResult = {
 };
 
 function buildShellElement(options?: {
+  initialStoredColumns?: StoredTableColumnsPref;
+  initialColumnWidths?: { status: number };
   config?: ViewConfig;
   selectedView?: SavedView;
   hasExplicitConfig?: boolean;
@@ -76,6 +81,8 @@ function buildShellElement(options?: {
 
   return (
     <TableWorkspaceShell
+      initialStoredColumns={options?.initialStoredColumns}
+      initialColumnWidths={options?.initialColumnWidths}
       hasExplicitConfig={options?.hasExplicitConfig}
       toolbarProps={{
         project,
@@ -131,6 +138,71 @@ describe('TableWorkspaceShell default column persistence', () => {
   afterEach(() => {
     cleanup();
   });
+
+  const pref: StoredTableColumnsPref = {
+    v: 1,
+    columns: ['number', 'title', CF_MODULE_KEY, 'status'],
+    titlePinned: true,
+    knownCustomFieldIds: [CF_MODULE_ID],
+  };
+  const path = `/projects/${UI_IDS.project}`;
+
+  test.each(['default', 'saved', 'explicit'])('SSR uses manual widths and respects %s layout', (mode) => {
+    const config: ViewConfig = { ...defaultView, columns: ['number', 'title', 'status'], titlePinned: false };
+    const shell = buildShellElement({
+      config,
+      initialStoredColumns: pref,
+      initialColumnWidths: { status: 180 },
+      selectedView: mode === 'saved' ? { id: UI_IDS.project, kind: 'team', name: '团队', config } : undefined,
+      hasExplicitConfig: mode === 'explicit',
+    });
+    const html = renderToString(<LocaleProvider initialLocale="zh-CN">{shell}</LocaleProvider>);
+    const root = document.createElement('div');
+    root.innerHTML = html;
+    const headers = [...root.querySelectorAll('[role="columnheader"]')].filter((h) => h.textContent?.trim());
+    expect(headers.map((h) => h.textContent?.trim())).toEqual(
+      mode === 'default' ? ['标题', '编号', '模块', '状态', '操作'] : ['编号', '标题', '状态', '操作'],
+    );
+    expect(headers.find((h) => h.textContent?.trim() === '标题')?.classList.contains('work-table-pinned')).toBe(
+      mode === 'default',
+    );
+    expect(html).toContain('--col-w-status:180px');
+    expect(renderToString(<LocaleProvider initialLocale="zh-CN">{buildShellElement()}</LocaleProvider>)).not.toContain(
+      '--col-w-status:180px',
+    );
+  });
+
+  test.each(['legacy', 'edit'])(
+    'mirrors %s preferences with project isolation and clears reset widths',
+    async (mode) => {
+      window.history.replaceState(null, '', path);
+      const widths = JSON.stringify({ v: 1, widths: { status: 180 } });
+      try {
+        if (mode === 'legacy') {
+          localStorage.setItem(tableColumnsStorageKey(UI_IDS.project), JSON.stringify(pref));
+          localStorage.setItem('kanban:table-column-widths', widths);
+          renderShell();
+        } else {
+          saveDefaultTableColumns(UI_IDS.project, pref.columns, true, [customFieldModule]);
+          updateStoredColumnWidth('status', 180);
+        }
+        expect(document.cookie).toContain('tb_table_cols=' + encodeURIComponent(JSON.stringify(pref)));
+        expect(document.cookie).toContain('tb_table_widths=' + encodeURIComponent(widths));
+        window.history.replaceState(null, '', '/projects/other');
+        expect(document.cookie).not.toContain('tb_table_cols=');
+        expect(document.cookie).toContain('tb_table_widths=');
+        act(() => updateStoredColumnWidth('status', null));
+        await expect.poll(() => document.cookie).not.toContain('tb_table_widths=');
+        act(() => updateStoredColumnWidth('status', 180));
+        act(() => resetAllStoredColumnWidths());
+        await expect.poll(() => document.cookie).not.toContain('tb_table_widths=');
+      } finally {
+        document.cookie = 'tb_table_cols=; Max-Age=0; Path=' + path;
+        document.cookie = 'tb_table_widths=; Max-Age=0; Path=/projects';
+        window.history.replaceState(null, '', '/');
+      }
+    },
+  );
 
   test('restores persisted column order, titlePinned, exportHref, and preserves columns on header sort in default view', () => {
     saveDefaultTableColumns(UI_IDS.project, ['number', 'title', CF_MODULE_KEY, 'status'], false, [customFieldModule]);

@@ -8,8 +8,9 @@ import {
   type ViewConfig,
 } from '@/shared/view-config';
 import type { CustomFieldDef } from '@/shared/work-item-types';
-import { getSafeLocalStorage } from './table-storage';
+import { getSafeLocalStorage, syncTableCookie } from './table-storage';
 
+export const TABLE_COLUMNS_COOKIE = 'tb_table_cols';
 export const TABLE_COLUMNS_STORAGE_PREFIX = 'kanban:table-columns:';
 
 export type StoredTableColumnsPref = {
@@ -250,8 +251,15 @@ export function getTableColumnsSnapshot(projectId: Id): StoredTableColumnsPref |
   return snapshot;
 }
 
-export function getServerTableColumnsSnapshot(): null {
-  return null;
+export function syncTableColumnsCookieFromStorage(projectId: Id): void {
+  const storage = getSafeLocalStorage();
+  if (!storage) return;
+  const pref = readStoredTableColumns(projectId, storage);
+  syncTableCookie(
+    TABLE_COLUMNS_COOKIE,
+    `/projects/${encodeURIComponent(projectId)}`,
+    pref ? serializeStoredTableColumns(pref) : null,
+  );
 }
 
 export function saveDefaultTableColumns(
@@ -271,5 +279,6 @@ export function saveDefaultTableColumns(
     },
     storage,
   );
+  syncTableColumnsCookieFromStorage(projectId);
   notifyTableColumnsListeners(projectId);
 }

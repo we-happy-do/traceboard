@@ -12,6 +12,28 @@ import {
 const ROW_CLICK_IGNORE_SELECTOR =
   'button, a, input, select, textarea, label, [role="button"], [role="combobox"], [role="listbox"], [role="option"], [role="menu"], [role="menuitem"], [role="menuitemradio"], [role="dialog"], [role="separator"], [data-slot="popover-content"], [data-slot="combobox-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-row-click-ignore]';
 
+export const TABLE_WIDTHS_COOKIE = 'tb_table_widths';
+
+export function syncTableCookie(name: string, path: string, raw: string | null): void {
+  if (typeof document === 'undefined') return;
+  try {
+    const encoded = raw ? encodeURIComponent(raw) : '';
+    // 超限时移除旧镜像，避免刷新时短暂显示过期偏好。
+    const value = encoded.length <= 3500 ? encoded : '';
+    const current = document.cookie.split('; ').find((pair) => pair.startsWith(name + '='));
+    if (current === (value ? name + '=' + value : undefined)) return;
+    document.cookie = `${name}=${value}; Path=${path}; Max-Age=${value ? 31536000 : 0}; SameSite=Lax`;
+  } catch {
+    // 禁用 Cookie 时仍保留本地偏好。
+  }
+}
+
+export function syncColumnWidthsCookieFromStorage(): void {
+  const storage = getSafeLocalStorage();
+  if (storage)
+    syncTableCookie(TABLE_WIDTHS_COOKIE, '/projects', serializeStoredColumnWidths(readStoredColumnWidths(storage)));
+}
+
 const EMPTY_WIDTHS: ColumnWidthsMap = {};
 const listeners = new Set<() => void>();
 
@@ -111,12 +133,14 @@ export function updateStoredColumnWidth(
     next[column] = clampColumnWidth(column, width, customFieldById);
   }
   writeStoredColumnWidths(next, storage);
+  syncColumnWidthsCookieFromStorage();
   notifyColumnWidthsListeners();
 }
 
 export function resetAllStoredColumnWidths(): void {
   const storage = getSafeLocalStorage();
   writeStoredColumnWidths({}, storage);
+  syncColumnWidthsCookieFromStorage();
   notifyColumnWidthsListeners();
 }
 
