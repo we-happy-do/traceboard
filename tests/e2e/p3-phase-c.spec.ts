@@ -256,8 +256,9 @@ test('C2 自定义字段：配置、表格与抽屉编辑、筛选分组保存�
 
   // 3. Filter & group by single_select, save team view, export CSV
   await page.getByRole('button', { name: /^筛选/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '所属模块', exact: true }).click();
   await page.getByRole('group', { name: '所属模块' }).getByRole('checkbox', { name: '=SUM(A1)' }).check();
-  await page.getByRole('button', { name: '应用', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(rowA).toBeVisible();
   await expect(rowB).toHaveCount(0);
 

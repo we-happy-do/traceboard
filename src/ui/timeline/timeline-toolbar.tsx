@@ -1,8 +1,8 @@
 'use client';
 
-import { Crosshair, ListTree, Search, SlidersHorizontal, Users, X } from 'lucide-react';
+import { Crosshair, ListTree, Search, Users, X } from 'lucide-react';
 import { useQueryStates } from 'nuqs';
-import { useState, useTransition } from 'react';
+import { useTransition } from 'react';
 import type { CreateItemInlineInput, CreateItemInlineResult } from '@/actions/project';
 import { cn } from '@/lib/utils';
 import type { ProjectMember, ProjectRef } from '@/server/projects/access';
@@ -10,17 +10,14 @@ import type { MessageKey } from '@/shared/i18n';
 import type { ProjectItemTemplatesMap } from '@/shared/item-templates';
 import type { QuickFilterKey } from '@/shared/quick-filters';
 import type { TimelineGroupBy, TimelineScale } from '@/shared/timeline-model';
-import { serializeFiltersKey, type Filters, type ViewConfig } from '@/shared/view-config';
+import { type Filters, type ViewConfig } from '@/shared/view-config';
 import type { CustomFieldDef, Status } from '@/shared/work-item-types';
 import type { ProjectWorkflowConfig } from '@/shared/workflow-helpers';
-import { countActiveFilters } from '@/shared/workspace-model';
-import { statusLabel } from '@/shared/i18n/status';
 import { useLocale } from '@/ui/i18n/locale-context';
-import { getPriorityLabelsT, getTypeLabelsT } from '@/ui/table/config';
-import { cloneFilters, packFilters, toggleValue, withQueryParams, type FilterDraft } from '@/ui/table/toolbar-filters';
+import { withQueryParams } from '@/ui/table/toolbar-filters';
+import { FilterMenuPopover } from '@/ui/workspace/filter-menu-popover';
 import { ActiveFilterBar } from '@/ui/workspace/active-filter-bar';
 import { CreateItemDialog } from '@/ui/workspace/create-item-dialog';
-import { WorkspacePopover } from '@/ui/workspace/popover';
 import { SERVER_QUERY_OPTIONS, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
 import { QuickFilterBar } from '@/ui/workspace/quick-filter-bar';
 import { syncHrefSearchQuery, useWorkspaceSearchSync } from '@/ui/workspace/use-workspace-search-sync';
@@ -57,12 +54,6 @@ const groupOptions: readonly { value: TimelineGroupBy; labelKey: MessageKey }[] 
   { value: 'assignee', labelKey: 'ins.tl.groupAssignee' },
 ];
 
-const smallBtnClass = wsBtn(undefined, 'h-6.5 px-2 text-xs');
-const smallPrimaryBtnClass = wsBtn({ variant: 'primary' }, 'h-6.5 px-2 text-xs');
-const fieldsetClass = 'm-0 rounded-sm border border-border px-2 py-1.5';
-const legendClass = 'px-1 text-xs font-semibold text-[var(--ws-text-secondary)]';
-const checkLabelClass = 'inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-foreground';
-
 /**
  * Toolbar for the project timeline tab: search, quick filters, filter popover, group/scale switchers, today scroll, and connector toggle.
  */
@@ -93,15 +84,7 @@ export function TimelineToolbar({
     startTransition,
   });
 
-  const filtersKey = serializeFiltersKey(config.filters);
-  const [prevFiltersKey, setPrevFiltersKey] = useState(filtersKey);
-  const [filterDraft, setFilterDraft] = useState<FilterDraft>(() => cloneFilters(config.filters));
-
-  if (prevFiltersKey !== filtersKey) {
-    setPrevFiltersKey(filtersKey);
-    setFilterDraft(cloneFilters(config.filters));
-  }
-
+  const currentFilters = workspaceQuery.config?.filters ?? config.filters;
   const { searchInput, handleSearchChange, handleCompositionStart, handleCompositionEnd, submitSearch, clearSearch } =
     useWorkspaceSearchSync({
       search,
@@ -116,24 +99,6 @@ export function TimelineToolbar({
     scale: activeScale === 'week' ? null : activeScale,
     group: activeGroup === 'hierarchy' ? null : activeGroup,
   });
-
-  const activeFilterCount = countActiveFilters(config.filters);
-  const filterableCustomFields = customFields.filter(
-    (field) => field.enabled && (field.fieldType === 'single_select' || field.fieldType === 'multi_select'),
-  );
-  const knownStatusIds = new Set(statuses.map((s) => s.id));
-  const statusFilterOptions: [string, string][] = [
-    ...statuses.map((status): [string, string] => [status.id, statusLabel(status.name, t)]),
-    ...Array.from(new Set(filterDraft.statusIds))
-      .filter((id) => !knownStatusIds.has(id))
-      .map((id): [string, string] => [id, t('shl.wk.deletedStatus')]),
-  ];
-  const assigneeOptions: [string, string][] = [
-    ['unassigned', t('ins.tl.unassigned')],
-    ...members
-      .filter((m) => m.assignable)
-      .map((m): [string, string] => [m.id, m.displayName + (m.active ? '' : t('ins.tl.inactiveSuffix'))]),
-  ];
 
   function applyFilters(nextFilters: Filters) {
     void setWorkspaceQuery({ config: { ...config, filters: nextFilters }, cursor: null }, SERVER_QUERY_OPTIONS);
@@ -185,177 +150,14 @@ export function TimelineToolbar({
 
           <QuickFilterBar active={quickFilters} href={effectiveHref} includeOpen />
 
-          <WorkspacePopover
+          <FilterMenuPopover
             label={t('ins.tl.filter')}
-            icon={<SlidersHorizontal size={16} strokeWidth={1.75} aria-hidden="true" />}
-            badge={activeFilterCount}
-            onDismiss={() => setFilterDraft(cloneFilters(config.filters))}
-          >
-            {(close) => (
-              <div className="flex min-w-[17rem] flex-col gap-2.5">
-                <div
-                  className="flex max-h-[calc(min(var(--available-height,100vh),100vh-1.5rem)-5.5rem)] flex-col gap-2.5 overflow-y-auto pr-0.5 pb-1"
-                  tabIndex={0}
-                >
-                  <fieldset className={fieldsetClass}>
-                    <legend className={legendClass}>{t('ins.tl.fStatus')}</legend>
-                    <div className="mt-1 flex flex-col gap-1">
-                      {statusFilterOptions.map(([statusId, label]) => (
-                        <label key={statusId} className={checkLabelClass}>
-                          <input
-                            type="checkbox"
-                            checked={filterDraft.statusIds.includes(statusId)}
-                            onChange={(event) =>
-                              setFilterDraft((draft) => ({
-                                ...draft,
-                                statusIds: toggleValue(draft.statusIds, statusId, event.target.checked),
-                              }))
-                            }
-                          />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-
-                  <fieldset className={fieldsetClass}>
-                    <legend className={legendClass}>{t('ins.tl.fAssignee')}</legend>
-                    <div className="mt-1 flex flex-col gap-1">
-                      {assigneeOptions.map(([value, label]) => (
-                        <label key={value} className={checkLabelClass}>
-                          <input
-                            type="checkbox"
-                            checked={filterDraft.assignees.includes(value)}
-                            onChange={(event) =>
-                              setFilterDraft((draft) => ({
-                                ...draft,
-                                assignees: toggleValue(draft.assignees, value, event.target.checked),
-                              }))
-                            }
-                          />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-
-                  <fieldset className={fieldsetClass}>
-                    <legend className={legendClass}>{t('ins.tl.fType')}</legend>
-                    <div className="mt-1 flex flex-col gap-1">
-                      {(Object.entries(getTypeLabelsT(t)) as [NonNullable<Filters['types']>[number], string][]).map(
-                        ([value, label]) => (
-                          <label key={value} className={checkLabelClass}>
-                            <input
-                              type="checkbox"
-                              checked={filterDraft.types.includes(value)}
-                              onChange={(event) =>
-                                setFilterDraft((draft) => ({
-                                  ...draft,
-                                  types: toggleValue(draft.types, value, event.target.checked),
-                                }))
-                              }
-                            />
-                            {label}
-                          </label>
-                        ),
-                      )}
-                    </div>
-                  </fieldset>
-
-                  <fieldset className={fieldsetClass}>
-                    <legend className={legendClass}>{t('ins.tl.fPriority')}</legend>
-                    <div className="mt-1 flex flex-col gap-1">
-                      {(
-                        Object.entries(getPriorityLabelsT(t)) as [NonNullable<Filters['priorities']>[number], string][]
-                      ).map(([value, label]) => (
-                        <label key={value} className={checkLabelClass}>
-                          <input
-                            type="checkbox"
-                            checked={filterDraft.priorities.includes(value)}
-                            onChange={(event) =>
-                              setFilterDraft((draft) => ({
-                                ...draft,
-                                priorities: toggleValue(draft.priorities, value, event.target.checked),
-                              }))
-                            }
-                          />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-
-                  {filterableCustomFields.map((field) => {
-                    const selectedIds = filterDraft.customFields[field.id] ?? [];
-                    const visibleOptions = field.options.filter((opt) => opt.enabled || selectedIds.includes(opt.id));
-                    if (visibleOptions.length === 0) return null;
-                    return (
-                      <fieldset key={field.id} className={fieldsetClass}>
-                        <legend className={legendClass}>{field.name}</legend>
-                        <div className="mt-1 flex flex-col gap-1">
-                          {visibleOptions.map((opt) => (
-                            <label key={opt.id} className={checkLabelClass}>
-                              <input
-                                type="checkbox"
-                                checked={selectedIds.includes(opt.id)}
-                                onChange={(event) =>
-                                  setFilterDraft((draft) => {
-                                    const current = draft.customFields[field.id] ?? [];
-                                    const updated = toggleValue(current, opt.id, event.target.checked);
-                                    const nextCustom = { ...draft.customFields };
-                                    if (updated.length > 0) nextCustom[field.id] = updated;
-                                    else delete nextCustom[field.id];
-                                    return { ...draft, customFields: nextCustom };
-                                  })
-                                }
-                              />
-                              {opt.label}
-                              {!opt.enabled ? t('ins.tl.disabledSuffix') : ''}
-                            </label>
-                          ))}
-                        </div>
-                      </fieldset>
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center justify-end gap-1.5 border-t border-border pt-2">
-                  <button
-                    type="button"
-                    className={smallBtnClass}
-                    disabled={activeFilterCount === 0 && countActiveFilters(packFilters(filterDraft)) === 0}
-                    onClick={() => {
-                      setFilterDraft({ statusIds: [], assignees: [], types: [], priorities: [], customFields: {} });
-                      if (activeFilterCount > 0) applyFilters({});
-                      close();
-                    }}
-                  >
-                    {t('ins.tl.clear')}
-                  </button>
-                  <button
-                    type="button"
-                    className={smallBtnClass}
-                    onClick={() => {
-                      setFilterDraft(cloneFilters(config.filters));
-                      close();
-                    }}
-                  >
-                    {t('ins.tl.cancel')}
-                  </button>
-                  <button
-                    type="button"
-                    className={smallPrimaryBtnClass}
-                    onClick={() => {
-                      applyFilters(packFilters(filterDraft));
-                      close();
-                    }}
-                  >
-                    {t('ins.tl.apply')}
-                  </button>
-                </div>
-              </div>
-            )}
-          </WorkspacePopover>
+            filters={currentFilters}
+            members={members}
+            statuses={statuses}
+            customFields={customFields}
+            onUpdateFilters={applyFilters}
+          />
         </div>
         <div className="flex min-w-0 flex-auto flex-wrap items-center gap-1.5">
           <div
@@ -452,7 +254,7 @@ export function TimelineToolbar({
       </div>
       <ActiveFilterBar
         t={t}
-        filters={config.filters}
+        filters={currentFilters}
         statuses={statuses}
         members={members}
         customFields={customFields}

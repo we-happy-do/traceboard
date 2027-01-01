@@ -187,6 +187,20 @@ export async function captureVisualEvidence(
         },
       },
       {
+        slug: '03-filter-menu',
+        route: `/projects/${seeded.projectId}?scope=${seeded.activeIterationId}`,
+        label: '表格截止日期二级菜单',
+        authenticated: true,
+        waitForReady: async (page) => {
+          await page.locator('.work-table-scroll').waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+        },
+        prepare: async (page) => {
+          await page.getByRole('button', { name: /^筛选/ }).click();
+          await page.getByRole('dialog').getByRole('button', { name: '截止日期', exact: true }).click();
+          await page.getByRole('radio', { name: '已逾期' }).waitFor({ state: 'visible' });
+        },
+      },
+      {
         slug: '03-project-table-bulk',
         route: `/projects/${seeded.projectId}?scope=${seeded.activeIterationId}`,
         label: '项目多维表格（批量选中态）',
@@ -220,6 +234,25 @@ export async function captureVisualEvidence(
         authenticated: true,
         waitForReady: async (page) => {
           await page.locator('.board-card').first().waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+        },
+      },
+      {
+        slug: '05-active-filters',
+        route: `/projects/${seeded.projectId}?scope=${seeded.activeIterationId}&tab=board`,
+        label: '看板人天筛选胶囊',
+        authenticated: true,
+        waitForReady: async (page) => {
+          await page.locator('.board-card').first().waitFor({ state: 'visible', timeout: READY_TIMEOUT_MS });
+        },
+        prepare: async (page) => {
+          await page.getByRole('button', { name: /^筛选/ }).click();
+          await page.getByRole('dialog').getByRole('button', { name: '人天', exact: true }).click();
+          const min = page.getByRole('dialog').getByLabel('最小值');
+          await min.fill('2');
+          await min.press('Enter');
+          await page.getByRole('region', { name: '当前筛选' }).waitFor({ state: 'visible' });
+          await page.keyboard.press('Escape');
+          await page.getByRole('dialog').waitFor({ state: 'hidden' });
         },
       },
       {

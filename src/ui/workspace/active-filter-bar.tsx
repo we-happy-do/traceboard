@@ -6,7 +6,7 @@ import type { Id, StatusColor } from '@/shared/contracts';
 import { CUSTOM_FIELD_EMPTY_FILTER, type CustomFieldFilterValue, type Filters } from '@/shared/view-config';
 import type { CustomFieldDef, Status } from '@/shared/work-item-types';
 import { statusLabel } from '@/shared/i18n/status';
-import { useLocale } from '@/ui/i18n/locale-context';
+import { rangeFields, changeRange, presetLabels, type RangeValue } from './filter-ranges';
 import { translate, type MessageKey } from '@/shared/i18n';
 import { getPriorityLabelsT, getTypeLabelsT } from '@/ui/table/config';
 import { CustomFieldDot } from './custom-field-tag';
@@ -153,6 +153,23 @@ export function ActiveFilterBar({
     });
   }
 
+  for (const field of rangeFields(filters, customFields, t)) {
+    const { empty, ...range } = field.value;
+    function add(suffix: string, valueLabel: string, remaining: RangeValue) {
+      pills.push({
+        key: field.id + suffix,
+        fieldLabel: field.label,
+        valueLabel,
+        onRemove: () => onUpdateFilters(changeRange(filters, field, remaining)),
+      });
+    }
+    if (empty) add('empty', t('shl.wk.unfilled'), range);
+    const low = range.from ?? range.min,
+      high = range.to ?? range.max;
+    if (range.preset) add('preset', t(presetLabels[range.preset]), { empty });
+    else if (low !== undefined || high !== undefined)
+      add('range', low === undefined ? `≤ ${high}` : high === undefined ? `≥ ${low}` : `${low} ~ ${high}`, { empty });
+  }
   if (pills.length === 0) return null;
 
   function handleClearAll() {
@@ -176,7 +193,7 @@ export function ActiveFilterBar({
         >
           <span className="min-w-0 max-w-[9rem] truncate text-[var(--ws-text-muted)]">{pill.fieldLabel}:</span>
           {pill.dotColor && <CustomFieldDot color={pill.dotColor} />}
-          <span className="max-w-[12rem] truncate font-medium">{pill.valueLabel}</span>
+          <span className="max-w-[15rem] truncate font-medium">{pill.valueLabel}</span>
           <button
             type="button"
             onClick={pill.onRemove}
@@ -195,71 +212,5 @@ export function ActiveFilterBar({
         {t('shl.wk.clearFilters')}
       </button>
     </div>
-  );
-}
-
-export type CustomFieldFilterFieldsetsProps = {
-  fields: readonly CustomFieldDef[];
-  selectedByField: Record<Id, CustomFieldFilterValue[]>;
-  onToggle: (fieldId: Id, value: CustomFieldFilterValue, checked: boolean) => void;
-  classNames?: {
-    fieldset?: string;
-    legend?: string;
-    list?: string;
-    label?: string;
-  };
-};
-
-/** Shared filter popover fieldsets for enabled select custom fields, including `未填写`. */
-export function CustomFieldFilterFieldsets({
-  fields,
-  selectedByField,
-  onToggle,
-  classNames,
-}: CustomFieldFilterFieldsetsProps) {
-  const { t } = useLocale();
-  const fieldsetClass = classNames?.fieldset ?? 'm-0 rounded-sm border border-border px-2 py-1.5';
-  const legendClass = classNames?.legend ?? 'px-1 text-xs font-semibold text-[var(--ws-text-secondary)]';
-  const listClass = classNames?.list ?? 'mt-1 flex flex-col gap-1';
-  const labelClass =
-    classNames?.label ??
-    'inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1.5 text-[13px] text-foreground';
-
-  return (
-    <>
-      {fields.map((field) => {
-        const selectedIds = selectedByField[field.id] ?? [];
-        const visibleOptions = field.options.filter((opt) => opt.enabled || selectedIds.includes(opt.id));
-        return (
-          <fieldset key={field.id} className={fieldsetClass}>
-            <legend className={legendClass}>{field.name}</legend>
-            <div className={listClass}>
-              <label className={labelClass}>
-                <input
-                  type="checkbox"
-                  checked={selectedIds.includes(CUSTOM_FIELD_EMPTY_FILTER)}
-                  onChange={(event) => onToggle(field.id, CUSTOM_FIELD_EMPTY_FILTER, event.target.checked)}
-                />
-                <span>{t('shl.wk.unfilled')}</span>
-              </label>
-              {visibleOptions.map((opt) => (
-                <label key={opt.id} className={labelClass}>
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.includes(opt.id)}
-                    onChange={(event) => onToggle(field.id, opt.id, event.target.checked)}
-                  />
-                  <CustomFieldDot color={opt.color} />
-                  <span className="min-w-0 truncate">
-                    {opt.label}
-                    {!opt.enabled ? t('shl.wk.disabledSuffix') : ''}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        );
-      })}
-    </>
   );
 }

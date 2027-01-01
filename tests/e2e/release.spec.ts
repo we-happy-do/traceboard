@@ -92,9 +92,11 @@ test('release: scheduling, filtering, board, member stats and attributable read-
   await expect(page.locator('[data-group-level="3"]').first()).toBeVisible();
   await page.getByRole('button', { name: /^筛选/ }).click();
   const filterDialog = page.getByRole('dialog');
+  await page.getByRole('dialog').getByRole('button', { name: '状态', exact: true }).click();
   await filterDialog.getByRole('checkbox', { name: open.name, exact: true }).check();
+  await page.getByRole('dialog').getByRole('button', { name: '类型', exact: true }).click();
   await filterDialog.getByRole('checkbox', { name: '任务', exact: true }).check();
-  await filterDialog.getByRole('button', { name: '应用', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: /^筛选/ }).locator('.ws-popover-badge')).toHaveText('2');
   await expect(page.locator('[data-group-level="3"]').first()).toBeVisible();
   await page.getByRole('button', { name: '更多', exact: true }).click();

@@ -65,6 +65,14 @@ export function remapClonedViewConfig(config: ViewConfig, maps: ClonedViewIdMaps
   if (!seenCols.has('title')) columns.unshift('title');
 
   const filters: Filters = {};
+  for (const key of ['startDate', 'dueDate', 'estimateDays'] as const) {
+    const range = config.filters[key];
+    if (range) filters[key] = { ...range };
+  }
+  for (const [id, range] of Object.entries(config.filters.customFieldNumbers ?? {})) {
+    const mapped = maps.customFieldIds.get(id.toLowerCase()) ?? maps.customFieldIds.get(id);
+    if (mapped) (filters.customFieldNumbers ??= {})[mapped] = { ...range };
+  }
   if (config.filters.statusIds?.length) {
     const mappedStatuses = config.filters.statusIds
       .map((id) => maps.statusIds.get(id.toLowerCase()) ?? maps.statusIds.get(id))

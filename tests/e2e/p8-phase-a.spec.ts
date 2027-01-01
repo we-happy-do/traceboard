@@ -177,16 +177,14 @@ test.describe.serial('P8 Phase A E2E: required fields, 8-color tags, board/table
 
     await page.getByRole('button', { name: /^筛选/ }).click();
     const tableFilterDialog = page.getByRole('dialog');
-    const tableLegends = await tableFilterDialog.locator('fieldset > legend').allInnerTexts();
-    expect(tableLegends.indexOf('所属领域')).toBeGreaterThanOrEqual(0);
-    expect(tableLegends.indexOf('所属领域')).toBeLessThan(tableLegends.indexOf('状态'));
-    expect(tableLegends.indexOf('特性标签')).toBeLessThan(tableLegends.indexOf('负责人'));
+    await expect(tableFilterDialog.getByRole('button', { name: '特性标签' })).toBeVisible();
 
+    await page.getByRole('dialog').getByRole('button', { name: '所属领域', exact: true }).click();
     const tableDomainGroup = tableFilterDialog.getByRole('group', { name: '所属领域' });
     await expect(tableDomainGroup.locator('label').first()).toContainText('未填写');
     await expect(tableDomainGroup.locator('.ws-status-dot[data-status-color="indigo"]')).toBeVisible();
     await tableDomainGroup.getByRole('checkbox', { name: '未填写', exact: true }).check();
-    await tableFilterDialog.getByRole('button', { name: '应用', exact: true }).click();
+    await page.keyboard.press('Escape');
 
     await expect(page.getByRole('row', { name: /历史未填项/ })).toBeVisible();
     await expect(page.getByRole('row', { name: /必填校验弹窗任务/ })).toHaveCount(0);
@@ -206,12 +204,12 @@ test.describe.serial('P8 Phase A E2E: required fields, 8-color tags, board/table
     // Filter by 未填写 in Board filter popover
     await page.getByRole('button', { name: /^筛选/ }).click();
     const boardFilterDialog = page.getByRole('dialog');
-    const boardLegends = await boardFilterDialog.locator('fieldset > legend').allInnerTexts();
-    expect(boardLegends.indexOf('所属领域')).toBeLessThan(boardLegends.indexOf('负责人'));
+    await expect(boardFilterDialog.getByRole('button', { name: '状态', exact: true })).toHaveCount(0);
+    await page.getByRole('dialog').getByRole('button', { name: '所属领域', exact: true }).click();
     const boardDomainGroup = boardFilterDialog.getByRole('group', { name: '所属领域' });
     await expect(boardDomainGroup.locator('label').first()).toContainText('未填写');
     await boardDomainGroup.getByRole('checkbox', { name: '未填写', exact: true }).check();
-    await boardFilterDialog.getByRole('button', { name: '应用', exact: true }).click();
+    await page.keyboard.press('Escape');
 
     await expect(page.locator('.board-card').filter({ hasText: '历史未填项' })).toBeVisible();
     await expect(page.locator('.board-card').filter({ hasText: '必填校验弹窗任务' })).toHaveCount(0);
@@ -224,12 +222,13 @@ test.describe.serial('P8 Phase A E2E: required fields, 8-color tags, board/table
 
     // Filter by tag in Board filter popover, then remove via ×
     await page.getByRole('button', { name: /^筛选/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: '所属领域', exact: true }).click();
     await page
       .getByRole('dialog')
       .getByRole('group', { name: '所属领域' })
       .getByRole('checkbox', { name: '前端', exact: true })
       .check();
-    await page.getByRole('dialog').getByRole('button', { name: '应用', exact: true }).click();
+    await page.keyboard.press('Escape');
     await expect(page.locator('.board-card').filter({ hasText: '表格快速新建回退' })).toBeVisible();
     await expect(page.locator('.board-card').filter({ hasText: '看板快速新建回退' })).toHaveCount(0);
     await expect(boardActiveBar.locator('.ws-status-dot[data-status-color="emerald"]')).toBeVisible();
