@@ -39,13 +39,13 @@ if (( !dry )); then
   done
 fi
 
-db=postgresql://kanban_test:local_test_only@127.0.0.1:55433/kanban_test
+cluster=postgresql://kanban_test:local_test_only@127.0.0.1:55433
 args=(bwrap --unshare-user --unshare-pid --unshare-ipc --unshare-uts --unshare-net
   --die-with-parent --new-session --clearenv
   --proc /proc --dev /dev --tmpfs /tmp --tmpfs /dev/shm --tmpfs /run
   --dir /tmp/sandbox-home --setenv HOME /tmp/sandbox-home --setenv LANG C.UTF-8
   --setenv PATH "/opt/node24/bin:$pg_bin:/usr/bin:/bin"
-  --setenv TEST_DATABASE_URL "$db" --setenv DATABASE_URL "$db"
+  --setenv TEST_DATABASE_URL "$cluster/kanban_test" --setenv DATABASE_URL "$cluster/postgres"
   --setenv APP_BASE_URL http://127.0.0.1:3000
   --setenv TEAM_KANBAN_TEST_LOCK_HELD 1 --setenv TEAM_KANBAN_SKIP_DOCKER_DB 1)
 

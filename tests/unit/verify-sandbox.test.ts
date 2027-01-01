@@ -68,6 +68,18 @@ it('预览独立网络、进程、内存库和工作区，默认没有宿主可�
   expect(sandbox('--dry-run', '--skip-build').stdout.trim()).toMatch(/verify\.sh --skip-build$/);
 });
 
+it('自定义命令使用同一临时集群中的不同库名，保留专用测试库', () => {
+  const { status, stdout } = sandbox('--dry-run', '--', 'npm', 'run', 'test:integration');
+  expect(status).toBe(0);
+  const test = new URL(stdout.match(/--setenv TEST_DATABASE_URL (\S+)/)![1]);
+  const app = new URL(stdout.match(/--setenv DATABASE_URL (\S+)/)![1]);
+  expect(test.host).toBe('127.0.0.1:55433');
+  expect(test.username).toBe('kanban_test');
+  expect(test.pathname).toBe('/kanban_test');
+  expect(app.host).toBe(test.host);
+  expect(decodeURIComponent(app.pathname)).not.toBe(test.pathname);
+});
+
 it('仅导出证据目录并保留自定义命令参数边界', () => {
   const { stdout } = sandbox('--dry-run', '--export-evidence', '--', 'echo', 'a b');
   expect(stdout.match(/ --bind /g)).toHaveLength(1);
