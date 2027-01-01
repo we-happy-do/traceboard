@@ -220,9 +220,7 @@ export function evaluatePrDocs(
 
   if (!input.allowDraftRfc) {
     for (const filePath of residueFiles) {
-      violations.push(
-        `残留临时规划/调研文档 \`${filePath}\`：主干仅允许沉淀在 \`docs/wiki/*.md\`。请按 \`skills/project-wiki/SKILL.md\` 执行 \`ingest\` 将结论合入 Wiki 后删除临时文档。`,
-      );
+      violations.push(`残留临时规划/调研文档 \`${filePath}\`：请将结论写入 \`docs/wiki/*.md\` 后删除临时文档。`);
     }
     return { ok: false, violations };
   }
@@ -231,7 +229,7 @@ export function evaluatePrDocs(
   for (const filePath of residueFiles) {
     if (!DRAFT_RFC_SPEC_PATH_PATTERN.test(filePath)) {
       violations.push(
-        `Draft RFC 模式禁止残留非 Spec 文档 \`${filePath}\`：plans 与 research 必须按 \`skills/project-wiki/SKILL.md\` 执行 \`ingest\` 后删除。`,
+        `Draft RFC 模式禁止残留非 Spec 文档 \`${filePath}\`：请将结论写入 \`docs/wiki/*.md\` 后删除临时文档。`,
       );
       continue;
     }
@@ -239,7 +237,7 @@ export function evaluatePrDocs(
     const content = input.specContents.get(filePath);
     if (content === undefined || !hasDraftRfcStatus(content)) {
       violations.push(
-        `Spec 文档 \`${filePath}\` 未在 Frontmatter 中声明 \`status: draft-rfc\`：已进入实现阶段请按 \`skills/project-wiki/SKILL.md\` 执行 \`ingest\` 后删除，纯方案讨论请添加 \`status: draft-rfc\`。`,
+        `Spec 文档 \`${filePath}\` 未在 Frontmatter 中声明 \`status: draft-rfc\`：已进入实现阶段请将结论写入 \`docs/wiki/*.md\` 后删除临时文档，纯方案讨论请添加 \`status: draft-rfc\`。`,
       );
       continue;
     }
@@ -249,7 +247,7 @@ export function evaluatePrDocs(
   const codeChanges = input.changedFiles.filter((filePath) => CODE_PATH_PATTERN.test(filePath));
   if (codeChanges.length > 0) {
     violations.push(
-      `Draft RFC 模式禁止同时包含代码或配置改动（命中：${codeChanges.slice(0, 10).join('、')}）：存在代码变更时必须先完成 \`ingest\` 并删除 \`docs/superpowers/specs/*.md\`。`,
+      `Draft RFC 模式禁止同时包含代码或配置改动（命中：${codeChanges.slice(0, 10).join('、')}）：存在代码变更时必须先将结论写入 \`docs/wiki/*.md\` 并删除 \`docs/superpowers/specs/*.md\`。`,
     );
   }
 

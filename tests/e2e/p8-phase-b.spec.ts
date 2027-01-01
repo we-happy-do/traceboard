@@ -1,6 +1,7 @@
 import { desktopViewports } from './evidence-routes';
 import { expect, test } from '@playwright/test';
 import { listChanges } from '../../src/server/reporting/changes';
+import { recentRange } from '../../src/server/reporting/queries';
 import { createItem } from '../../src/server/work-items/commands';
 import { listCustomFields } from '../../src/server/work-items/custom-fields';
 import { listStatuses } from '../../src/server/work-items/settings';
@@ -170,7 +171,7 @@ test.describe.serial('P8 Phase B E2E: multi_select inline edit, bulk custom tags
       actor,
       projectId,
       { kind: 'iteration', iterationId: iterTagId },
-      { type: 'all', from: '2026-01-01T00:00:00Z', to: '2027-01-01T00:00:00Z' },
+      { type: 'all', ...recentRange() },
     );
     expect(baselineEvents.items).toHaveLength(2);
 
@@ -233,7 +234,7 @@ test.describe.serial('P8 Phase B E2E: multi_select inline edit, bulk custom tags
       actor,
       projectId,
       { kind: 'iteration', iterationId: iterTagId },
-      { type: 'all', from: '2026-01-01T00:00:00Z', to: '2027-01-01T00:00:00Z' },
+      { type: 'all', ...recentRange() },
     );
     expect(afterEvents.items).toHaveLength(2);
     await page.goto(`${e2e.url}/projects/${projectId}/changes?scope=${iterTagId}&type=all`);

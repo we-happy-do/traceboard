@@ -50,7 +50,7 @@
 
 - [网页配色规范](DESIGN.md) 规定全站可选颜色及用途。
 - `docs/wiki/index.md`：项目常青主题 Wiki 目录（含全部历史决策溯源、领域权限、视图交互、工程与 CLI 口径）
-- `skills/project-wiki/SKILL.md`：PR 前文档编译压缩（`ingest`）、知识查询（`query`）与 Wiki 体检（`lint`）契约
+- 合入前将规划与调研结论写入 `docs/wiki/*.md` 并删除临时文档。运行 `npm run wiki:index` 生成索引，用 `npm run wiki:index -- --check` 校验索引，再运行 `npm run check:pr-docs` 检查 Wiki 健康度与临时文档零残留。
 - `docs/api/openapi.yaml`：`/api/v1/*` 只读契约与白名单
 - `docs/ai-integration.md`：OpenCode 全局令牌（`tb.mjs` / `POST /api/tb`）与 `/api/v1/*` 只读 JSON API 说明
 - `docs/deployment.md`：Docker Compose + Caddy HTTPS 部署与恢复演练
