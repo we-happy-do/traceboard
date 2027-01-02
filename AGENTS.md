@@ -27,7 +27,7 @@
 - **全量门禁**：`npm run verify`（含 `--skip-build`，校验 Node 24 与 `.next/dev/lock`，启库并跑 `check`→`build`→ 集成 →E2E）。
 - **Hook 与演练**：`npm run build`（`output: 'standalone'`）、`npm run db:migrate`；`.husky/pre-commit` 自动跑 `lint-staged` 与 `architecture-guards.test.ts` / `css-layers.test.ts`；`.husky/pre-push` 自动跑 `npm run check:pr-docs` 并核对高风险改动的 `verify-pass-tree` 印章；独立 `.github/workflows/pr-title.yml`（`PR Title Conventional Check`）校验约定式 PR 标题；CI `pull_request`（`.github/workflows/ci.yml`）与 `.github/workflows/pr-ui-evidence.yml` 同步跑 `npm run check:pr-ui-evidence`（拦截涉 UI 缺截图 PR）与 `npm run check:pr-docs`（拦截未编译沉淀的 `docs/superpowers/` / `docs/research/` 残留并校验 `docs/wiki/` 健康度），`.github/workflows/ci.yml` 跑全套门禁；部署/备份/鉴权改动演练 `tests/ops/restore-credentials.sh kanban-restore-test-source-<id> kanban-restore-test-target-<id>`。
 - **界面支持范围**：仅支持桌面浏览器，UI 设计、实现、E2E 和截图验收以 `1280×800` 与 `1920×1080` 为准。无需适配或验收手机视口。历史设计和计划中的手机要求不再适用。
-- **按需工具与涉 UI 必验**：`npm run cli -- test seed|check-invariants`（硬隔离 `kanban_test`）；`npm run verify:evidence`（关键门禁汇总与双视口截图，支持 `--skip-screenshots` / `--screenshots-only` / `--routes`；**凡改动 `src/ui/`、`src/components/ui/` 或页面布局/样式，提 PR 前必须产出双视口截图、逐张视觉巡检并经 Gist 嵌入 PR 正文**）；高危纯逻辑按需跑原生变异 `npm run test:mutate -- -m <file>`。
+- **按需工具与涉 UI 必验**：`npm run cli -- test seed|check-invariants`（硬隔离 `kanban_test`）；`npm run verify:evidence`（关键门禁汇总与双视口截图，支持 `--skip-screenshots` / `--screenshots-only` / `--routes`；**凡改动 `src/ui/`、`src/components/ui/` 或页面布局/样式，提 PR 前必须产出双视口截图、逐张视觉巡检并通过 `gh pr create / edit --attach` 原生附件嵌入 PR 正文**）；高危纯逻辑按需跑原生变异 `npm run test:mutate -- -m <file>`。
 
 ## 测试命令（单文件 / 单用例）
 

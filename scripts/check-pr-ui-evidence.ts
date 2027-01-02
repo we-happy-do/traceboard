@@ -24,7 +24,7 @@ export function evaluatePrUiEvidence(
     ok: false,
     uiFiles,
     reason:
-      '本次 PR 改动了 UI / 样式文件，但 PR 正文未附双视口验证截图。请在 Node 24（fnm use 24）下运行 `npm run verify:evidence -- --screenshots-only` 采集并逐张视觉巡检截图，经 `gh gist create` 上传后以 `<img>` 嵌入 PR 正文。',
+      '本次 PR 改动了 UI / 样式文件，但 PR 正文未附双视口验证截图。请在 Node 24（fnm use 24）下运行 `npm run verify:evidence -- --screenshots-only` 采集并逐张视觉巡检截图，通过 `gh pr create / edit --attach`（或网页端拖拽上传）以 Markdown 图片或 `<img>` 嵌入 PR 正文。',
   };
 }
 
