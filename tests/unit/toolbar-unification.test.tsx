@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import fs from 'node:fs';
+import path from 'node:path';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -102,7 +104,14 @@ describe('三视图工具栏风格统一与图标去重', () => {
 
     const activeFilter = screen.getByRole('button', { name: /^Filter/ });
     expect(activeFilter).toHaveAttribute('data-icon-only', 'true');
-    expect(activeFilter).toHaveClass('h-8', 'bg-[var(--ws-primary-soft)]', 'text-primary');
+    expect(activeFilter).toHaveAttribute('data-active', 'true');
+    expect(activeFilter).toHaveClass(
+      'h-8',
+      'border-primary',
+      'bg-[var(--ws-primary-soft)]',
+      'text-primary',
+      'hover:border-primary',
+    );
     expect(activeFilter.querySelector('.ws-popover-badge')).toHaveTextContent('1');
 
     expect(screen.getByRole('button', { name: 'Card fields' })).toHaveAttribute('title', 'Card fields');
@@ -155,7 +164,7 @@ describe('三视图工具栏风格统一与图标去重', () => {
         <TimelineToolbar
           project={makeProject()}
           href="/projects/test?tab=timeline"
-          config={defaultView}
+          config={{ ...defaultView, filters: { types: ['task'] } }}
           search=""
           quickFilters={[]}
           scale="week"
@@ -170,6 +179,18 @@ describe('三视图工具栏风格统一与图标去重', () => {
         />
       </NuqsTestingAdapter>,
     );
+
+    const activeTimelineFilter = screen.getByRole('button', { name: /^Filter/ });
+    expect(activeTimelineFilter).toHaveAttribute('data-icon-only', 'true');
+    expect(activeTimelineFilter).toHaveAttribute('data-active', 'true');
+    expect(activeTimelineFilter).toHaveClass(
+      'h-8',
+      'border-primary',
+      'bg-[var(--ws-primary-soft)]',
+      'text-primary',
+      'hover:border-primary',
+    );
+    expect(activeTimelineFilter.querySelector('.ws-popover-badge')).toHaveTextContent('1');
 
     const disabledToday = screen.getByRole('button', { name: 'Today' });
     expect(disabledToday).toBeDisabled();
@@ -217,7 +238,14 @@ describe('三视图工具栏风格统一与图标去重', () => {
 
     const groupBtn = screen.getByRole('button', { name: '分组' });
     expect(groupBtn).toHaveAttribute('data-icon-only', 'true');
+    expect(groupBtn).not.toHaveAttribute('data-active');
     expect(groupBtn.querySelector('svg.lucide-layers')).not.toBeNull();
+
+    const sortBtn = screen.getByRole('button', { name: /^排序/ });
+    expect(sortBtn).toHaveAttribute('data-icon-only', 'true');
+    expect(sortBtn).toHaveAttribute('data-active', 'true');
+    expect(sortBtn).toHaveClass('h-8', 'border-primary', 'bg-[var(--ws-primary-soft)]', 'text-primary');
+    expect(sortBtn.querySelector('.ws-popover-badge')).toHaveTextContent('1');
 
     const expandGroups = screen.getByRole('button', { name: '展开全部分组' });
     expect(expandGroups).toHaveClass('h-8', 'w-8', 'border-transparent', 'bg-transparent');
@@ -264,5 +292,12 @@ describe('三视图工具栏风格统一与图标去重', () => {
     const typeFieldBtn = screen.getByRole('button', { name: '类型' });
     expect(typeFieldBtn.querySelector('svg.lucide-shapes')).not.toBeNull();
     expect(typeFieldBtn.querySelector('svg.lucide-layers')).toBeNull();
+  });
+
+  it('globals.css 工具栏透明边框规则排除激活态 [data-active="true"]，避免覆盖带角标按钮的主色边框', () => {
+    const css = fs.readFileSync(path.resolve(import.meta.dirname, '../../src/app/globals.css'), 'utf8');
+    expect(css).toContain(
+      ".ws-main [role='toolbar'] .ws-popover-trigger:not(:hover, [aria-expanded='true'], [data-active='true'])",
+    );
   });
 });

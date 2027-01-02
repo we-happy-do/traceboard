@@ -368,7 +368,7 @@
     height: var(--ws-density-toggle-size);
   }
 
-  .ws-main [role='toolbar'] .ws-popover-trigger:not(:hover, [aria-expanded='true']),
+  .ws-main [role='toolbar'] .ws-popover-trigger:not(:hover, [aria-expanded='true'], [data-active='true']),
   .ws-main [role='toolbar'] form[role='search'] .ws-btn:not(:hover) {
     border-color: transparent;
   }
