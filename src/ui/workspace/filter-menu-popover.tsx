@@ -6,7 +6,7 @@ import {
   CircleDot,
   Flag,
   Hash,
-  Layers,
+  Shapes,
   SlidersHorizontal,
   Tag,
   UserRound,
@@ -133,7 +133,7 @@ function Menu({
   add(
     'types',
     t('shl.wk.filterType'),
-    Layers,
+    Shapes,
     Object.entries(getTypeLabelsT(t)).map(([id, label]) => ({ id, label })),
   );
   add(

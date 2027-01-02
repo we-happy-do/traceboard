@@ -29,6 +29,16 @@ export function wsBtn(options?: VariantProps<typeof wsBtnVariants>, className?: 
   return cn(wsBtnVariants(options), className);
 }
 
+export function wsToolbarIconBtn(active = false, className?: string): string {
+  return cn(
+    'ws-toolbar-icon-btn inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--ws-radius-sm)] border p-0 text-[13px] font-medium whitespace-nowrap no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-55',
+    active
+      ? 'border-primary bg-[var(--ws-primary-soft)] text-primary hover:border-primary hover:bg-[var(--ws-primary-soft)]'
+      : 'border-transparent bg-transparent text-foreground hover:border-[var(--ws-border-strong)] hover:bg-[var(--ws-surface-subtle)] disabled:hover:border-transparent disabled:hover:bg-transparent',
+    className,
+  );
+}
+
 const appChipVariants = cva(
   'app-chip inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs leading-[1.4] font-medium whitespace-nowrap text-[var(--ws-text-secondary)]',
   {
@@ -187,7 +197,7 @@ export const wsTab =
 
 export const wsPopover = 'ws-popover relative inline-flex items-center';
 export const wsPopoverTrigger =
-  'ws-popover-trigger inline-flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-[var(--ws-radius-sm)] border border-border bg-card px-3 text-[13.5px] font-medium whitespace-nowrap text-foreground hover:border-[var(--ws-border-strong)] hover:bg-[var(--ws-surface-subtle)] aria-expanded:border-primary aria-expanded:bg-accent aria-expanded:text-primary';
+  'ws-popover-trigger inline-flex h-8 max-w-full cursor-pointer items-center gap-1.5 rounded-[var(--ws-radius-sm)] border border-border bg-card px-3 text-[13.5px] font-medium whitespace-nowrap text-foreground hover:border-[var(--ws-border-strong)] hover:bg-[var(--ws-surface-subtle)] aria-expanded:border-primary aria-expanded:bg-accent aria-expanded:text-primary';
 export const wsPopoverTriggerLabel = 'ws-popover-trigger-label truncate';
 export const wsPopoverBadge =
   'ws-popover-badge inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-[5px] text-[11px] leading-none font-semibold text-primary-foreground';

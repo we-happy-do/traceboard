@@ -1,6 +1,6 @@
 'use client';
 
-import { Columns3, Download, MoreHorizontal, Search, X } from 'lucide-react';
+import { Bookmark, Download, MoreHorizontal, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { useQueryStates } from 'nuqs';
 import { useState, useTransition } from 'react';
@@ -234,7 +234,7 @@ export function TableToolbar({
             <WorkspacePopover
               key={`${href}:${selectedView ? `${selectedView.id}:${selectedView.name}` : 'default-view'}`}
               label={t('tbl.tb.views')}
-              icon={<Columns3 size={16} strokeWidth={1.75} aria-hidden="true" />}
+              icon={<Bookmark size={16} strokeWidth={1.75} aria-hidden="true" />}
               disabled={isQueryPending}
             >
               {(close) => (
@@ -273,14 +273,14 @@ export function TableToolbar({
                   onChange={handleSearchChange}
                   onCompositionStart={handleCompositionStart}
                   onCompositionEnd={handleCompositionEnd}
-                  className={`h-9 w-40 max-w-full rounded-[var(--ws-radius-sm)] border border-border bg-secondary pl-8 text-sm text-foreground placeholder:text-muted-foreground @max-[900px]:w-20 @max-[900px]:pl-1.5 @max-[900px]:text-xs @min-[1380px]:w-48 ${searchInput.length > 0 ? 'pr-7' : 'pr-2.5'}`}
+                  className={`h-8 w-40 max-w-full rounded-[var(--ws-radius-sm)] border border-border bg-secondary pl-8 text-sm text-foreground placeholder:text-muted-foreground @max-[900px]:w-20 @max-[900px]:pl-1.5 @max-[900px]:text-xs @min-[1380px]:w-48 ${searchInput.length > 0 ? 'pr-7' : 'pr-2.5'}`}
                 />
                 {searchInput.length > 0 && (
                   <button
                     type="button"
                     aria-label={t('tbl.tb.search.clear')}
                     onClick={clearSearch}
-                    className="absolute right-1.5 inline-flex h-6 w-6 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="absolute right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     <X size={14} strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -290,7 +290,7 @@ export function TableToolbar({
                 type="submit"
                 className={wsBtn(
                   undefined,
-                  'h-9 px-2.5 text-sm @max-[900px]:px-1 @max-[900px]:text-xs @min-[1680px]:px-3.5',
+                  'h-8 px-2.5 text-sm @max-[900px]:px-1 @max-[900px]:text-xs @min-[1680px]:px-3.5',
                 )}
               >
                 {t('tbl.tb.search.submit')}
@@ -472,7 +472,7 @@ export function TableToolbar({
             <div className="ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center gap-1.5 @max-[900px]:gap-1 @min-[1680px]:gap-2">
               {!bulkSelectionActive && collapseToggles}
               {bulkSelectionActive
-                ? createItemDialog && <span aria-hidden="true" className="inline-block h-9 w-[6.5rem]" />
+                ? createItemDialog && <span aria-hidden="true" className="inline-block h-8 w-[6.5rem]" />
                 : createItemDialog}
             </div>
           </div>

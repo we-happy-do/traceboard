@@ -1,6 +1,6 @@
 'use client';
 
-import { Columns3, Layers, Search, Settings, X } from 'lucide-react';
+import { LayoutList, Rows3, Search, Workflow, X } from 'lucide-react';
 import Link from 'next/link';
 import { useQueryStates } from 'nuqs';
 import type { CreateItemInlineInput, CreateItemInlineResult } from '@/actions/project';
@@ -20,7 +20,7 @@ import { SERVER_QUERY_OPTIONS, workspaceConfigPatch, workspaceQueryParsers } fro
 import { QuickFilterBar } from '@/ui/workspace/quick-filter-bar';
 import { syncHrefSearchQuery, useWorkspaceSearchSync } from '@/ui/workspace/use-workspace-search-sync';
 import { cn } from '@/lib/utils';
-import { wsBtn } from '@/ui/workspace/styles';
+import { wsBtn, wsToolbarIconBtn } from '@/ui/workspace/styles';
 import { defaultCardFields, type CardFieldPrefs } from '@/shared/board-model';
 import * as bs from './styles';
 
@@ -105,6 +105,7 @@ export function BoardToolbar({
 
   const boardCustomFields = customFields.filter((f) => f.enabled && f.showInBoard);
   const effectiveHref = syncHrefSearchQuery(href, workspaceQuery.q);
+  const swimlaneLabel = swimlanes ? t('board.swimlanesOn') : t('board.swimlanesOff');
 
   return (
     <>
@@ -149,6 +150,7 @@ export function BoardToolbar({
           <QuickFilterBar active={quickFilters} href={effectiveHref} includeOpen={false} />
 
           <FilterMenuPopover
+            iconOnly
             ignoreStatusIds
             label={t('board.filterBtn')}
             filters={currentFilters}
@@ -161,16 +163,20 @@ export function BoardToolbar({
         <div className={cn(bs.toolbarLeft, 'flex-auto')}>
           <Link
             href={toggleHref}
-            className={wsBtn(undefined, swimlanes ? bs.btnActive : undefined)}
+            className={wsToolbarIconBtn(swimlanes)}
+            aria-label={swimlaneLabel}
+            title={swimlaneLabel}
             data-active={swimlanes ? 'true' : undefined}
+            data-icon-only="true"
           >
-            <Layers size={16} strokeWidth={1.75} aria-hidden="true" />
-            {swimlanes ? t('board.swimlanesOn') : t('board.swimlanesOff')}
+            <Rows3 size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span className="sr-only">{swimlaneLabel}</span>
           </Link>
 
           <WorkspacePopover
+            iconOnly
             label={t('board.cardFieldsBtn')}
-            icon={<Columns3 size={16} strokeWidth={1.75} aria-hidden="true" />}
+            icon={<LayoutList size={16} strokeWidth={1.75} aria-hidden="true" />}
             ariaLabel={t('board.cardFieldsBtn')}
           >
             {() => (
@@ -239,9 +245,16 @@ export function BoardToolbar({
           {(admin || (canCreate && createItem)) && (
             <div className={cn(bs.toolbarRight, 'ml-auto')}>
               {admin && onOpenStatusManager && (
-                <button type="button" className={wsBtn()} onClick={onOpenStatusManager}>
-                  <Settings size={16} strokeWidth={1.75} aria-hidden="true" />
-                  {t('board.manageStatusesBtn')}
+                <button
+                  type="button"
+                  className={wsToolbarIconBtn()}
+                  aria-label={t('board.manageStatusesBtn')}
+                  title={t('board.manageStatusesBtn')}
+                  data-icon-only="true"
+                  onClick={onOpenStatusManager}
+                >
+                  <Workflow size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="sr-only">{t('board.manageStatusesBtn')}</span>
                 </button>
               )}
               {canCreate && createItem && (

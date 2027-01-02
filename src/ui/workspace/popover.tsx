@@ -73,10 +73,13 @@ export function WorkspacePopover({
             iconOnly
               ? cn(
                   'h-8 justify-center gap-1 [&>svg]:shrink-0',
-                  hasBadge ? 'min-w-8 bg-[var(--ws-primary-soft)] px-2 text-primary' : 'w-8 px-0',
+                  hasBadge
+                    ? 'min-w-8 border-primary bg-[var(--ws-primary-soft)] px-2 text-primary hover:border-primary hover:bg-[var(--ws-primary-soft)]'
+                    : 'w-8 border-transparent bg-transparent px-0',
                 )
               : 'gap-1 px-2 min-[1760px]:gap-1.5 min-[1760px]:px-3',
           )}
+          data-active={hasBadge ? 'true' : undefined}
           data-icon-only={iconOnly ? 'true' : undefined}
           title={triggerTitle}
           aria-label={ariaLabel}

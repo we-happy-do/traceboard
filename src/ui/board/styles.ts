@@ -4,7 +4,6 @@ export const toolbar = 'mb-3 flex max-w-full flex-wrap items-center justify-betw
 export const toolbarLeft = 'flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1.5';
 export const toolbarRight = 'flex shrink-0 flex-wrap items-center gap-2';
 export const toolbarNote = 'text-[13px] text-[var(--ws-text-secondary)]';
-export const btnActive = 'border-primary bg-accent font-semibold text-primary';
 export const btnSm = 'h-[26px] px-2 text-[12px]';
 export const btnIcon = 'h-7 px-2';
 

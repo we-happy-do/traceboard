@@ -1,13 +1,10 @@
 'use client';
 
-import { FoldVertical, ListCollapse, ListTree, UnfoldVertical } from 'lucide-react';
+import { ChevronsDownUp, ChevronsUpDown, FoldVertical, UnfoldVertical } from 'lucide-react';
 import { useLocale } from '@/ui/i18n/locale-context';
-import { wsBtn } from '@/ui/workspace/styles';
+import { wsToolbarIconBtn } from '@/ui/workspace/styles';
 
-const collapseBtnClass = wsBtn(
-  undefined,
-  'h-9 w-9 shrink-0 justify-center px-0 @max-[1260px]:w-8 @max-[900px]:h-8 @max-[900px]:w-7',
-);
+const collapseBtnClass = wsToolbarIconBtn(false, '@max-[900px]:w-7');
 
 export type GroupCollapseToggleProps = {
   anyExpanded: boolean;
@@ -57,9 +54,9 @@ export function ParentCollapseToggle({ anyExpanded, disabled = false, onToggle }
       onClick={() => onToggle(!anyExpanded)}
     >
       {anyExpanded ? (
-        <ListCollapse size={16} strokeWidth={1.75} aria-hidden="true" />
+        <ChevronsDownUp size={16} strokeWidth={1.75} aria-hidden="true" />
       ) : (
-        <ListTree size={16} strokeWidth={1.75} aria-hidden="true" />
+        <ChevronsUpDown size={16} strokeWidth={1.75} aria-hidden="true" />
       )}
     </button>
   );

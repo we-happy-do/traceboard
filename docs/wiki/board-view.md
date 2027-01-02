@@ -46,8 +46,9 @@ summary: 状态列与负责人泳道规则、表格状态筛选隔离、卡片�
 
 ## 卡片字段、列底快建与就地状态管理
 
+- **工具栏统一规范**：`BoardToolbar` 次级操作（筛选、按负责人分泳道 `Rows3`、卡片字段 `LayoutList`、管理状态 `Workflow`）统一为 32px 无边框幽灵纯图标按钮（`wsToolbarIconBtn` / `WorkspacePopover iconOnly`），保留完整 `title` 悬停提示与 `aria-label` / `sr-only` 可访问名称，筛选激活展示数字角标、泳道开启展示主色浅底高亮。
 - **卡片层次与字段开关**（`src/ui/board/board-helpers.ts`、`src/ui/board/card-schedule-badges.tsx`）：
-  - 卡片顶部展示短编号、优先级与标题，下方展示类型、排期/逾期与负责人；工具栏「卡片字段 ▾」按项目在 `localStorage` 持久化显示开关（编号、类型、优先级、负责人、截止日期、子任务进度与 `show_in_board = true` 的自定义字段）并支持恢复默认（[2026-12-05 @cb15ad5]、[2026-12-13 @34d1193]）。
+  - 卡片顶部展示短编号、优先级与标题，下方展示类型、排期/逾期与负责人；工具栏「卡片字段」按项目在 `localStorage` 持久化显示开关（编号、类型、优先级、负责人、截止日期、子任务进度与 `show_in_board = true` 的自定义字段）并支持恢复默认（[2026-12-05 @cb15ad5]、[2026-12-13 @34d1193]）。
   - `blockedByCount > 0` 时**始终展示 `阻塞 N` 徽章**（无独立关闭开关）；含活跃子任务的父项卡片展示 `childProgress` 与有效汇总 `estimateDays`（Tooltip 注明「由子任务汇总」）；看板卡片仅在有权展示既有附件图片时显示缩略图，无图不占位（[2026-12-10 @1b2804a]、[2026-12-10 @cfe73ac]、[2026-12-13 @34d1193]）。
 - **列底快速新建**（`src/ui/board/column-quick-create.tsx`）：
   - 可写范围（待办池或未归档迭代且项目未归档）下每列底部展示 `+ 快速新建`，自动带入当前列 `statusId` 并按 `applicable_types` 推断合法类型（优先 `task`，其次当前筛选的单一类型，否则取 `applicable_types[0]`）；若项目配置了任意必填字段，回车自动拉起预填好的 `CreateItemDialog`（[2026-12-05 @cb15ad5]、[2026-12-10 @943ae39]）。
