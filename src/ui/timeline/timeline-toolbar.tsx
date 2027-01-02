@@ -21,7 +21,7 @@ import { CreateItemDialog } from '@/ui/workspace/create-item-dialog';
 import { SERVER_QUERY_OPTIONS, workspaceConfigPatch, workspaceQueryParsers } from '@/ui/workspace/query-parsers';
 import { QuickFilterBar } from '@/ui/workspace/quick-filter-bar';
 import { syncHrefSearchQuery, useWorkspaceSearchSync } from '@/ui/workspace/use-workspace-search-sync';
-import { wsBtn } from '@/ui/workspace/styles';
+import { wsBtn, wsToolbarIconBtn } from '@/ui/workspace/styles';
 
 type Props = {
   project: ProjectRef;
@@ -157,6 +157,7 @@ export function TimelineToolbar({
           <QuickFilterBar active={quickFilters} href={effectiveHref} includeOpen />
 
           <FilterMenuPopover
+            iconOnly
             label={t('ins.tl.filter')}
             filters={currentFilters}
             members={members}
@@ -225,13 +226,15 @@ export function TimelineToolbar({
 
           <button
             type="button"
-            className={wsBtn()}
+            className={wsToolbarIconBtn()}
             disabled={!hasTodayInViewport}
+            aria-label={t('ins.tl.today')}
             title={hasTodayInViewport ? t('ins.tl.scrollToday') : t('ins.tl.noTodayInRange')}
+            data-icon-only="true"
             onClick={onScrollToday}
           >
             <Crosshair size={16} strokeWidth={1.75} aria-hidden="true" />
-            <span>{t('ins.tl.today')}</span>
+            <span className="sr-only">{t('ins.tl.today')}</span>
           </button>
 
           <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-transparent px-2.5 text-[13px] font-medium whitespace-nowrap text-foreground hover:border-[var(--ws-border-strong)] hover:bg-[var(--ws-surface-subtle)]">

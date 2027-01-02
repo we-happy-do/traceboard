@@ -27,7 +27,7 @@ summary: CSS Grid 行网格与手调列宽持久化、筛选/分组/排序/保�
 
 - **刷新时的首帧布局**：手调列宽同步到 `/projects` 下的 `tb_table_widths` Cookie，重置最后一列或全部列宽时清除。服务端直接输出列宽和布局，水合时沿用同一快照。两类偏好仍以 `localStorage` 为准，旧用户首次打开表格后自动补写镜像。Cookie 有效期一年，禁用 Cookie 或单项编码后超过 3500 字节时仅在客户端恢复对应偏好。
 - **拖拽、双击与键盘调宽**：`pointermove` 期间仅直写容器 CSS 变量（零 React 重渲染），`data-resizing-col` 点亮整表通高主蓝参考线，松手 1:1 零回弹写入 `localStorage`（键 `kanban:table-column-widths`，`{ v: 1, widths }`，内置列跨项目复用、`cf:<uuid>` 按项目隔离）；非标题列双击智能贴合内容/再双击回默认；`role="separator"` 支持 `ArrowLeft/Right`（16px / Shift 48px）与 `Home/Delete` 重置，列设置面板提供一键「重置列宽」（[2026-12-17 @08b9687]）。
-- **工具栏纯图标化**：`TableToolbar` 的「筛选 / 分组 / 排序 / 更多」采用 `WorkspacePopover` 的 `iconOnly` 紧凑图标按钮（带计数角标与无障碍名），保留「视图」、快捷筛选胶囊与 `+ 新建工作项` 文字锚点（[2026-12-17 @08b9687]）。
+- **工具栏纯图标化与高度统一**：`TableToolbar` 的搜索区、「视图」（`Bookmark`）与次级操作统一对齐为 `32px`（`h-8`）；「筛选 / 分组（`Layers`）/ 排序 / 更多」及分组/父子项折叠按钮（父子项使用 `ChevronsUpDown` / `ChevronsDownUp`）统一采用无边框幽灵纯图标按钮（带计数角标、`title` 与无障碍名），筛选菜单「类型」字段使用 `Shapes` 图标，保留「视图」、快捷筛选胶囊与 `+ 新建工作项` 文字锚点（[2026-12-17 @08b9687]）。
 
 ## 筛选、分组、排序、保存视图与导出
 
