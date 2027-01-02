@@ -10,7 +10,7 @@ summary: 风险分级验证流、DB 不变量/状态机/SQL 预算/变异测试�
 
 具体执行清单与 Verifier 模板见 [风险分级验证工作流](../verification-workflow.md)；全站仅支持桌面浏览器，UI 验收、E2E 与截图统一以 **`1280×800` 与 `1920×1080`** 为准（[2026-12-08 @d7d9ca4]、[2026-12-13 @34d1193]）：
 
-- **内循环（Tier A 常规小改动）**：`npm run check`（依次执行 `format:check`、`lint`、`typecheck`、`test:unit`）+ 定点单测/集成/E2E；凡触及 `src/ui/`、`src/components/ui/` 或页面布局/样式，提 PR 前必须完成双视口截图与逐张视觉巡检并经 Gist 嵌入 PR 正文（[2026-12-07 @d9f2e90]）。
+- **内循环（Tier A 常规小改动）**：`npm run check`（依次执行 `format:check`、`lint`、`typecheck`、`test:unit`）+ 定点单测/集成/E2E；凡触及 `src/ui/`、`src/components/ui/` 或页面布局/样式，提 PR 前必须完成双视口截图与逐张视觉巡检并通过 `gh pr create / edit --attach` 原生附件嵌入 PR 正文（[2026-12-07 @d9f2e90]）。
 - **全量门禁（Tier B 高风险改动）**：红灯测试 → Builder 最小实现 → 独立上下文 Adversarial Verifier 对抗核查 → `npm run verify`（`scripts/verify.sh`）：
   - 自动校验 Node 24（支持 `NODE24_BIN` / `fnm`）、探测 `.next/dev/lock` 冲突并加载 `.env.example`；
   - 默认顺序：无锁跑 `npm run check` → `npm run build` → 持跨 Worktree 锁启动 `postgres-test` 并以 `TEST_WEB_MODE=prod` 跑全量集成与 E2E → 在各 Worktree 独立路径写入 `verify-pass-tree` 印章；

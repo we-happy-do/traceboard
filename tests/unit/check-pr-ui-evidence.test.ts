@@ -27,13 +27,15 @@ describe('check-pr-ui-evidence', () => {
 ## 变更效果
 更新了表格样式
 ## 验收证据
-<!-- 经 gh gist create 上传后以 <img src="https://..."> 嵌入 -->
+<!-- 通过 gh pr create / edit --attach 上传并以 Markdown 图片或 <img src="https://..."> 嵌入 -->
 `;
     const result = evaluatePrUiEvidence(['src/ui/table/bulk-action-bar.tsx'], templateBody);
     expect(result.ok).toBe(false);
     expect(result.uiFiles).toEqual(['src/ui/table/bulk-action-bar.tsx']);
     if (!result.ok) {
       expect(result.reason).toContain('verify:evidence -- --screenshots-only');
+      expect(result.reason).toContain('gh pr create / edit --attach');
+      expect(result.reason).not.toContain('gh gist create');
     }
 
     const localRelativeImg = '![本地截图](test-results/evidence/screenshots/12-settings-1280x800.png)';
@@ -41,10 +43,10 @@ describe('check-pr-ui-evidence', () => {
   });
 
   test('passes when UI files changed and PR body embeds HTTP(S) HTML img or Markdown image', () => {
-    const htmlImgBody = '<img src="https://gist.githubusercontent.com/u/id/raw/03-project-table-1280x800.png" />';
+    const htmlImgBody = '<img src="https://github.com/user-attachments/assets/12345678-1234-4123-8123-123456789abc" />';
     expect(evaluatePrUiEvidence(['src/ui/table/work-table.tsx'], htmlImgBody).ok).toBe(true);
 
-    const mdImgBody = '![表格](https://gist.githubusercontent.com/u/id/raw/03-project-table-1280x800.png)';
+    const mdImgBody = '![表格](https://github.com/user-attachments/assets/12345678-1234-4123-8123-123456789abc)';
     expect(evaluatePrUiEvidence(['src/components/ui/button.tsx'], mdImgBody).ok).toBe(true);
   });
 
